@@ -12,7 +12,7 @@ export default function Logo({ clair = false, taille = 30, slogan = false }) {
     const couleurLoc = clair ? BLANC : JOUR.terracotta;
 
     return (
-        <View>
+        <View style={styles.bloc}>
             <View style={styles.row}>
                 <Svg width={taille} height={taille} viewBox="0 0 24 24" fill="none">
                     {/* Maison : toit pointu + murs, trait épais */}
@@ -50,6 +50,7 @@ export default function Logo({ clair = false, taille = 30, slogan = false }) {
 }
 
 const styles = StyleSheet.create({
+    bloc: { alignItems: 'center' },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     texte: { fontFamily: 'Poppins_700Bold', fontSize: 21, letterSpacing: -0.3 },
     slogan: { ...TYPO.petit, marginTop: 4 },

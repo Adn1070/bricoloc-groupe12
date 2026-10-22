@@ -13,6 +13,7 @@ import BoutonAjouter from './bouton-ajouter';
 import { MISSIONS_INITIALES } from '../data/missions';
 import { CONVERSATIONS_INITIALES } from '../data/conversations';
 import { useTheme } from '../theme';
+import { useUtilisateur } from '../utilisateur';
 import {
     activerNotifications,
     demanderPermissionNotifications,
@@ -31,8 +32,11 @@ function heureActuelle() {
     return `${h}:${m}`;
 }
 
-export default function MainApp({ onLogout }) {
+export default function MainApp() {
     const { colors } = useTheme();
+    // Rôle actif : seul le mode client peut publier une mission
+    const { roleActif } = useUtilisateur();
+    const estClient = roleActif === 'client';
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const [tab, setTab] = useState('missions');
     const [missions, setMissions] = useState(MISSIONS_INITIALES);
@@ -147,7 +151,7 @@ export default function MainApp({ onLogout }) {
                 {tab === 'missions' && !selectedMission && !publierOuvert && (
                     <>
                         <HomeScreen missions={missions} onSelectMission={setSelectedMission} />
-                        <BoutonAjouter onPress={() => setPublierOuvert(true)} />
+                        {estClient && <BoutonAjouter onPress={() => setPublierOuvert(true)} />}
                     </>
                 )}
                 {tab === 'missions' && selectedMission && (
@@ -158,7 +162,7 @@ export default function MainApp({ onLogout }) {
                     />
                 )}
                 {/* Écran Publier ouvert depuis l'accueil, la flèche retour y revient */}
-                {tab === 'missions' && publierOuvert && (
+                {tab === 'missions' && publierOuvert && estClient && (
                     <PublierScreen onPublish={publierMission} onBack={() => setPublierOuvert(false)} />
                 )}
                 {/* Onglet Mes missions (écran provisoire) */}
@@ -176,7 +180,6 @@ export default function MainApp({ onLogout }) {
                 )}
                 {tab === 'profil' && (
                     <ProfilScreen
-                        onLogout={onLogout}
                         notificationsOn={notificationsOn}
                         onChangeNotifications={changerNotifications}
                     />

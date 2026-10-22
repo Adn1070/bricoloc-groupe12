@@ -3,25 +3,36 @@ import {
     View,
     Text,
     TextInput,
+    Image,
     FlatList,
     TouchableOpacity,
     KeyboardAvoidingView,
     Platform,
+    Alert,
     StyleSheet,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BLANC, FONTS, TYPO, initiales, useTheme } from '../theme';
+import Avatar from '../components/avatar';
+import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
+import { useMissions } from '../missions';
+import { ouvrirWhatsApp } from '../utils/whatsapp';
 
-export default function ChatScreen({ conversation, onBack, onSend }) {
+// Conversation avec une personne. onSend(texte, image) envoie un message (texte ou photo),
+// onOuvrirMission(missionId) ouvre la mission liée à la conversation.
+export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMission }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
+    const { missions } = useMissions();
     const listeRef = useRef(null);
     const [texte, setTexte] = useState('');
 
     const peutEnvoyer = texte.trim().length > 0;
+    // Mission liée à la conversation (retrouvée par son titre)
+    const mission = missions.find((m) => m.titre === conversation.mission);
 
     // Envoi : on vide le champ, on transmet le message (le clavier reste ouvert)
     const envoyer = () => {
@@ -32,15 +43,51 @@ export default function ChatScreen({ conversation, onBack, onSend }) {
         setTexte('');
     };
 
-    // Une bulle : à droite en terracotta pour moi, à gauche pour l'autre
+    // Trombone : choisir une photo dans la galerie et l'envoyer comme message image
+    const envoyerPhoto = async () => {
+        const resultat = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+        if (resultat.canceled) return;
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onSend('', resultat.assets[0].uri);
+    };
+
+    // Téléphone : pas encore disponible
+    const appeler = () => Alert.alert('Appel bientôt disponible', "L'appel depuis l'app arrivera avec la version finale.");
+
+    // Menu "…" : voir la mission, WhatsApp ou annuler
+    const ouvrirMenu = () => {
+        Alert.alert(conversation.nom, conversation.mission, [
+            ...(mission ? [{ text: 'Voir la mission', onPress: () => onOuvrirMission(mission.id) }] : []),
+            {
+                text: 'Contacter via WhatsApp',
+                onPress: () => ouvrirWhatsApp(`Bonjour ${conversation.nom}, c'est pour la mission « ${conversation.mission} » sur BricoLoc.`),
+            },
+            { text: 'Annuler', style: 'cancel' },
+        ]);
+    };
+
+    // Une bulle : à droite (orange clair) pour moi, à gauche (blanche bordée) pour l'autre
     const renderMessage = ({ item }) => {
         const deMoi = item.de === 'moi';
         return (
             <View style={[styles.messageBloc, deMoi ? styles.aDroite : styles.aGauche]}>
-                <View style={[styles.bulle, deMoi ? styles.bulleMoi : styles.bulleAutre]}>
-                    <Text style={[styles.bulleTexte, { color: deMoi ? BLANC : colors.texte }]}>{item.texte}</Text>
+                <View style={[styles.bulle, deMoi ? styles.bulleMoi : styles.bulleAutre, item.image && styles.bulleImage]}>
+                    {item.image ? (
+                        <Image source={{ uri: item.image }} style={styles.image} />
+                    ) : (
+                        <Text style={styles.bulleTexte}>{item.texte}</Text>
+                    )}
                 </View>
-                <Text style={styles.heure}>{item.heure}</Text>
+                {/* Heure, et deux coches pour mes messages */}
+                <View style={styles.infoMessage}>
+                    <Text style={styles.heure}>{item.heure}</Text>
+                    {deMoi && (
+                        <View style={styles.coches}>
+                            <Feather name="check" size={12} color={colors.bleuCoche} />
+                            <Feather name="check" size={12} color={colors.bleuCoche} style={styles.coche2} />
+                        </View>
+                    )}
+                </View>
             </View>
         );
     };
@@ -51,19 +98,28 @@ export default function ChatScreen({ conversation, onBack, onSend }) {
             style={[styles.container, { paddingTop: insets.top + 8 }]}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-            {/* En-tête : retour, avatar, nom et mission */}
+            {/* En-tête : retour, avatar, nom + "En ligne", appel et menu */}
             <View style={styles.entete}>
-                <TouchableOpacity style={styles.retour} onPress={onBack}>
+                <TouchableOpacity style={styles.retour} onPress={onBack} hitSlop={8}>
                     <Feather name="arrow-left" size={20} color={colors.texte} />
                 </TouchableOpacity>
-                <View style={styles.avatar}>
-                    <Text style={styles.avatarTexte}>{initiales(conversation.nom)}</Text>
-                </View>
+                <Avatar nom={conversation.nom} taille={42} />
                 <View style={{ flex: 1 }}>
-                    <Text style={styles.nom}>{conversation.nom}</Text>
-                    <Text style={styles.mission} numberOfLines={1}>{conversation.mission}</Text>
+                    <Text style={styles.nom} numberOfLines={1}>{conversation.nom}</Text>
+                    <View style={styles.enLigne}>
+                        <View style={styles.point} />
+                        <Text style={styles.enLigneTexte}>En ligne</Text>
+                    </View>
                 </View>
+                <TouchableOpacity onPress={appeler} hitSlop={10} style={styles.action}>
+                    <Feather name="phone" size={20} color={colors.texte} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={ouvrirMenu} hitSlop={10} style={styles.action}>
+                    <Feather name="more-horizontal" size={22} color={colors.texte} />
+                </TouchableOpacity>
             </View>
+            {/* Mission concernée */}
+            <Text style={styles.mission} numberOfLines={1}>{conversation.mission}</Text>
 
             {/* Messages : défile tout en bas à l'ouverture et à chaque nouveau message */}
             <FlatList
@@ -85,13 +141,16 @@ export default function ChatScreen({ conversation, onBack, onSend }) {
                 }
             />
 
-            {/* Barre de saisie + bouton d'envoi (grisé si le champ est vide) */}
-            <View style={styles.saisie}>
+            {/* Barre du bas : trombone, champ, bouton d'envoi (grisé si le champ est vide) */}
+            <View style={[styles.saisie, { paddingBottom: 12 }]}>
+                <TouchableOpacity onPress={envoyerPhoto} hitSlop={8} style={styles.trombone}>
+                    <Feather name="paperclip" size={20} color={colors.texteSecondaire} />
+                </TouchableOpacity>
                 <TextInput
                     style={styles.input}
                     value={texte}
                     onChangeText={setTexte}
-                    placeholder="Écris ton message"
+                    placeholder="Écrire un message…"
                     placeholderTextColor={colors.texteDiscret}
                     multiline
                 />
@@ -101,7 +160,7 @@ export default function ChatScreen({ conversation, onBack, onSend }) {
                     disabled={!peutEnvoyer}
                     activeOpacity={0.85}
                 >
-                    <Feather name="send" size={18} color={peutEnvoyer ? BLANC : colors.placeholderIcone} />
+                    <Feather name="send" size={18} color={BLANC} />
                 </TouchableOpacity>
             </View>
         </KeyboardAvoidingView>
@@ -111,66 +170,73 @@ export default function ChatScreen({ conversation, onBack, onSend }) {
 const creerStyles = (colors) =>
     StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.fond },
-    entete: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 16,
-        paddingBottom: 12,
-    },
+    // En-tête
+    entete: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
     retour: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
         backgroundColor: colors.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: colors.ombre,
-        shadowOpacity: 0.12,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 4,
-    },
-    avatar: {
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        backgroundColor: colors.terracottaPale,
+        borderWidth: 1,
+        borderColor: colors.bordure,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    avatarTexte: { fontFamily: FONTS.bold, fontSize: 15, color: colors.terracottaTexte },
-    // Typo du design system
     nom: { ...TYPO.h3, color: colors.texte },
-    mission: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 4 },
-    listeContenu: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+    enLigne: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+    point: { width: 8, height: 8, borderRadius: 4, backgroundColor: JOUR.vert },
+    enLigneTexte: { ...TYPO.petit, color: colors.texteDiscret },
+    action: { padding: 4 },
+    mission: {
+        ...TYPO.petit,
+        color: colors.texteSecondaire,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.bordure,
+    },
+    // Messages
+    listeContenu: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
     messageBloc: { maxWidth: '78%', marginBottom: 12 },
     aDroite: { alignSelf: 'flex-end', alignItems: 'flex-end' },
     aGauche: { alignSelf: 'flex-start', alignItems: 'flex-start' },
-    bulle: { borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16 },
-    bulleMoi: { backgroundColor: colors.terracotta, borderBottomRightRadius: 4 },
-    bulleAutre: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
-    bulleTexte: { ...TYPO.texte, lineHeight: 20 },
-    heure: { fontFamily: FONTS.regular, fontSize: 11, color: colors.texteDiscret, marginTop: 4 },
+    bulle: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 },
+    bulleMoi: { backgroundColor: colors.terracottaPale, borderBottomRightRadius: 4 },
+    bulleAutre: {
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        borderBottomLeftRadius: 4,
+    },
+    bulleImage: { padding: 4 },
+    image: { width: 200, height: 150, borderRadius: 12 },
+    bulleTexte: { ...TYPO.texte, lineHeight: 20, color: colors.texte },
+    infoMessage: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+    heure: { ...TYPO.petit, fontSize: 11, color: colors.texteDiscret },
+    coches: { flexDirection: 'row' },
+    coche2: { marginLeft: -7 },
     vide: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-    videTexte: { ...TYPO.texte, color: colors.texteDiscret },
+    videTexte: { ...TYPO.texte, fontFamily: FONTS.semi, color: colors.texteDiscret },
+    // Barre de saisie
     saisie: {
         flexDirection: 'row',
         alignItems: 'flex-end',
         gap: 8,
         paddingHorizontal: 16,
         paddingTop: 8,
-        paddingBottom: 12,
+        borderTopWidth: 1,
+        borderTopColor: colors.bordure,
+        backgroundColor: colors.surface,
     },
+    trombone: { height: 44, justifyContent: 'center' },
     input: {
         flex: 1,
         maxHeight: 110,
-        // Champ de saisie : arrondi 10 avec fine bordure
-        backgroundColor: colors.surface,
+        backgroundColor: colors.fond,
         borderWidth: 1,
         borderColor: colors.bordure,
         borderRadius: 10,
-        paddingHorizontal: 16,
+        paddingHorizontal: 14,
         paddingTop: 12,
         paddingBottom: 12,
         ...TYPO.texte,
@@ -179,10 +245,10 @@ const creerStyles = (colors) =>
     envoyer: {
         width: 44,
         height: 44,
-        borderRadius: 22,
-        backgroundColor: colors.terracotta,
+        borderRadius: 10,
+        backgroundColor: JOUR.terracotta,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    envoyerInactif: { backgroundColor: colors.placeholder },
+    envoyerInactif: { opacity: 0.5 },
 });

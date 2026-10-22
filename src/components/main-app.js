@@ -16,6 +16,8 @@ import CandidatureEnvoyeeScreen from '../screens/candidature-envoyee';
 import MissionRealiseeScreen from '../screens/mission-realisee';
 import PaiementRecuScreen from '../screens/paiement-recu';
 import AvisClientScreen from '../screens/avis-client';
+import EvaluationsScreen from '../screens/evaluations';
+import PaiementsScreen from '../screens/paiements';
 import MessagesScreen from '../screens/messages';
 import ChatScreen from '../screens/chat';
 import ProfilScreen from '../screens/profil';
@@ -133,11 +135,11 @@ export default function MainApp() {
         );
     };
 
-    // Envoi d'un message de ma part (la conversation est lue : nonLus = 0)
-    const envoyerMessage = (conversationId, texte) => {
+    // Envoi d'un message de ma part, texte ou photo (la conversation est lue : nonLus = 0)
+    const envoyerMessage = (conversationId, texte, image = null) => {
         ajouterMessage(
             conversationId,
-            { id: String(Date.now()), texte, de: 'moi', heure: heureActuelle() },
+            { id: String(Date.now()), texte, image, de: 'moi', heure: heureActuelle() },
             () => 0
         );
 
@@ -233,11 +235,15 @@ export default function MainApp() {
                 {nomEcran === 'mission-realisee' && <MissionRealiseeScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'paiement-recu' && <PaiementRecuScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'avis-client' && <AvisClientScreen missionId={missionId} nav={nav} />}
+                {/* Écrans du profil */}
+                {nomEcran === 'evaluations' && <EvaluationsScreen nav={nav} />}
+                {nomEcran === 'paiements' && <PaiementsScreen nav={nav} />}
                 {nomEcran === 'chat' && conversationOuverte && (
                     <ChatScreen
                         conversation={conversationOuverte}
                         onBack={retour}
-                        onSend={(texte) => envoyerMessage(conversationOuverte.id, texte)}
+                        onSend={(texte, image) => envoyerMessage(conversationOuverte.id, texte, image)}
+                        onOuvrirMission={(id) => ouvrir('detail', { missionId: id })}
                     />
                 )}
                 {/* Accueil : la liste, avec le bouton flottant "+" (mode client) pour publier */}
@@ -260,6 +266,7 @@ export default function MainApp() {
                     <ProfilScreen
                         notificationsOn={notificationsOn}
                         onChangeNotifications={changerNotifications}
+                        nav={nav}
                     />
                 )}
             </View>

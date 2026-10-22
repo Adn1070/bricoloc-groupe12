@@ -5,8 +5,9 @@ import { JOUR, TYPO, useTheme } from '../theme';
 
 // Grand cercle vert clair avec une icône verte (coche par défaut) pour les écrans de succès
 export function CercleSucces({ icone = 'check' }) {
+    const { colors } = useTheme();
     return (
-        <View style={styles.cercle}>
+        <View style={[styles.cercle, { backgroundColor: colors.vertPale }]}>
             <Feather name={icone} size={48} color={JOUR.vert} />
         </View>
     );
@@ -46,7 +47,6 @@ const styles = StyleSheet.create({
         width: 112,
         height: 112,
         borderRadius: 56,
-        backgroundColor: '#E3EEE2',
         alignItems: 'center',
         justifyContent: 'center',
     },

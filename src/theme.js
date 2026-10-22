@@ -20,6 +20,8 @@ export const JOUR = {
     terracottaPale: '#FBEDE3',
     terracottaTexte: '#C25F22',
     vert: '#5B8C5A',
+    vertPale: '#E3EEE2', // fond des cercles et lignes de succès
+    bleuCoche: '#2F6690', // coches de lecture du chat
     rouge: '#D9534F',
     boutonFond: '#2B3A42',
     boutonTexte: '#ffffff',
@@ -41,6 +43,8 @@ export const NUIT = {
     terracottaPale: '#3A2A20',
     terracottaTexte: '#F0A070',
     rouge: '#E5706C',
+    vertPale: '#1F3322',
+    bleuCoche: '#7FB2DD',
     boutonFond: '#F2EEE8',
     boutonTexte: '#12181C',
     ombre: '#000000',

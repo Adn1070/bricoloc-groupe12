@@ -53,11 +53,11 @@ export default function AvisClientScreen({ missionId, nav }) {
                 <Text style={styles.date}>{date}</Text>
             )}
 
-            {/* En attendant l'écran des évaluations (étape 6) : retour au profil */}
+            {/* Toutes les évaluations reçues */}
             <Bouton
                 titre="Voir toutes mes évaluations"
                 variante="secondaire"
-                onPress={() => nav.changerOnglet('profil')}
+                onPress={() => nav.ouvrir('evaluations')}
                 style={styles.bouton}
             />
         </ScrollView>

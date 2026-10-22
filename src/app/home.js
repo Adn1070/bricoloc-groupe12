@@ -263,7 +263,7 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
         <View>
             {/* Salutation + bouton du panneau de tri */}
             <View style={styles.entete}>
-                <Text style={styles.titre} numberOfLines={1}>Bonjour {prenom} !</Text>
+                <Text style={styles.titre} numberOfLines={1} adjustsFontSizeToFit>Bonjour {prenom} !</Text>
                 <TouchableOpacity style={styles.boutonRond} onPress={() => setPanneauTri(true)}>
                     <Feather name="sliders" size={19} color={colors.texte} />
                 </TouchableOpacity>
@@ -272,7 +272,7 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
             {/* Lieu et rayon, avec le lien "Modifier" */}
             <View style={styles.lieuLigne}>
                 <Feather name="map-pin" size={14} color={JOUR.terracotta} />
-                <Text style={styles.lieuTexte} numberOfLines={1}>
+                <Text style={styles.lieuTexte} numberOfLines={2}>
                     Missions autour de vous <Text style={styles.lieuGras}>{texteLieu}</Text>
                 </Text>
                 <TouchableOpacity onPress={() => setPanneauRayon(true)} hitSlop={8}>

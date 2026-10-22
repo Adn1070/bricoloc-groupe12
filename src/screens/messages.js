@@ -40,7 +40,8 @@ export default function MessagesScreen({ conversations = [], onOpen }) {
                             <Text style={styles.mission} numberOfLines={1}>{item.mission}</Text>
                             <View style={styles.basRow}>
                                 <Text style={styles.message} numberOfLines={1}>
-                                    {dernier ? dernier.texte : 'Nouvelle conversation'}
+                                    {/* Aperçu du dernier message ("Photo" pour une image) */}
+                                    {dernier ? (dernier.image ? 'Photo' : dernier.texte) : 'Nouvelle conversation'}
                                 </Text>
                                 {/* Badge du nombre de messages non lus */}
                                 {item.nonLus > 0 && (
@@ -88,7 +89,7 @@ const creerStyles = (colors) =>
     hautRow: { flexDirection: 'row', justifyContent: 'space-between' },
     nom: { ...TYPO.h3, color: colors.texte },
     heure: { ...TYPO.petit, color: colors.texteDiscret },
-    mission: { fontFamily: FONTS.semi, fontSize: 12, color: colors.terracottaTexte, marginTop: 4 },
+    mission: { ...TYPO.petit, fontFamily: FONTS.semi, color: colors.terracottaTexte, marginTop: 4 },
     basRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
     message: { flex: 1, ...TYPO.petit, color: colors.texteSecondaire },
     badge: {

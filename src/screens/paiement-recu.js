@@ -29,7 +29,7 @@ export default function PaiementRecuScreen({ missionId, nav }) {
                 </Text>
                 <Text style={[styles.montant, { color: colors.texte }]}>−{formaterPrix(commission)}</Text>
             </View>
-            <View style={[styles.ligne, styles.recu]}>
+            <View style={[styles.ligne, styles.recu, { backgroundColor: colors.vertPale }]}>
                 <Text style={[styles.label, styles.recuTexte]}>Montant reçu</Text>
                 <Text style={[styles.montant, styles.recuTexte]}>{formaterPrix(net)}</Text>
             </View>
@@ -53,6 +53,6 @@ const styles = StyleSheet.create({
     ligne: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: 8 },
     label: { ...TYPO.texte, flex: 1 },
     montant: TYPO.texte,
-    recu: { backgroundColor: '#E3EEE2', borderRadius: 10, marginTop: 4 },
+    recu: { borderRadius: 10, marginTop: 4 },
     recuTexte: { fontFamily: FONTS.bold, fontSize: 16, color: JOUR.vert },
 });

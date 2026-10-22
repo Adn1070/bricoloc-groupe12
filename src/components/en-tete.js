@@ -16,7 +16,7 @@ export default function EnTete({ titre, onBack, style }) {
                     <Feather name="arrow-left" size={20} color={colors.texte} />
                 </TouchableOpacity>
             )}
-            <Text style={[styles.titre, { color: colors.texte }]} numberOfLines={1}>{titre}</Text>
+            <Text style={[styles.titre, { color: colors.texte }]}>{titre}</Text>
         </View>
     );
 }

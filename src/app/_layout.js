@@ -3,14 +3,15 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+// Polices du design system : Inter (texte) et Poppins (titres)
 import {
     useFonts,
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
-} from '@expo-google-fonts/plus-jakarta-sans';
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import { Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import { AnimatedSplashOverlay } from '../components/animated-icon';
 import { AppThemeProvider, useTheme } from '../theme';
 import { configurerNotifications } from '../utils/notifications';
@@ -34,14 +35,15 @@ function Navigation() {
     const { isDark, colors } = useTheme();
 
     const [policesChargees] = useFonts({
-        PlusJakartaSans_400Regular,
-        PlusJakartaSans_500Medium,
-        PlusJakartaSans_600SemiBold,
-        PlusJakartaSans_700Bold,
-        PlusJakartaSans_800ExtraBold,
+        Inter_400Regular,
+        Inter_500Medium,
+        Inter_600SemiBold,
+        Inter_700Bold,
+        Poppins_600SemiBold,
+        Poppins_700Bold,
     });
 
-    // On attend que la police soit prête avant d'afficher l'app
+    // On attend que les polices soient prêtes avant d'afficher l'app
     if (!policesChargees) return null;
 
     return (

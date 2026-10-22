@@ -7,7 +7,9 @@ import PublierScreen from '../screens/publier';
 import MessagesScreen from '../screens/messages';
 import ChatScreen from '../screens/chat';
 import ProfilScreen from '../screens/profil';
+import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
+import BoutonAjouter from './bouton-ajouter';
 import { MISSIONS_INITIALES } from '../data/missions';
 import { CONVERSATIONS_INITIALES } from '../data/conversations';
 import { useTheme } from '../theme';
@@ -38,6 +40,8 @@ export default function MainApp({ onLogout }) {
     const [conversations, setConversations] = useState(CONVERSATIONS_INITIALES);
     const [conversationOuverteId, setConversationOuverteId] = useState(null);
     const [notificationsOn, setNotificationsOn] = useState(notificationsSontActives);
+    // Publier n'est plus un onglet : écran ouvert par le bouton "+" de l'accueil
+    const [publierOuvert, setPublierOuvert] = useState(false);
 
     // Demande la permission de notifier à l'ouverture de l'app principale
     useEffect(() => {
@@ -60,6 +64,7 @@ export default function MainApp({ onLogout }) {
     const changeTab = (nouvelOnglet) => {
         setSelectedMission(null);
         setConversationOuverteId(null);
+        setPublierOuvert(false);
         setTab(nouvelOnglet);
     };
 
@@ -138,8 +143,12 @@ export default function MainApp({ onLogout }) {
     return (
         <View style={styles.container}>
             <View style={styles.contenu}>
-                {tab === 'missions' && !selectedMission && (
-                    <HomeScreen missions={missions} onSelectMission={setSelectedMission} />
+                {/* Accueil : la liste, avec le bouton flottant "+" pour publier */}
+                {tab === 'missions' && !selectedMission && !publierOuvert && (
+                    <>
+                        <HomeScreen missions={missions} onSelectMission={setSelectedMission} />
+                        <BoutonAjouter onPress={() => setPublierOuvert(true)} />
+                    </>
                 )}
                 {tab === 'missions' && selectedMission && (
                     <MissionDetail
@@ -148,7 +157,12 @@ export default function MainApp({ onLogout }) {
                         onContacter={contacter}
                     />
                 )}
-                {tab === 'publier' && <PublierScreen onPublish={publierMission} />}
+                {/* Écran Publier ouvert depuis l'accueil, la flèche retour y revient */}
+                {tab === 'missions' && publierOuvert && (
+                    <PublierScreen onPublish={publierMission} onBack={() => setPublierOuvert(false)} />
+                )}
+                {/* Onglet Mes missions (écran provisoire) */}
+                {tab === 'mes-missions' && <MesMissionsScreen />}
                 {/* Onglet Chat : la discussion ouverte, sinon la liste */}
                 {tab === 'messages' && conversationOuverte && (
                     <ChatScreen

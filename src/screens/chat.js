@@ -12,7 +12,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BLANC, FONTS, initiales, useTheme } from '../theme';
+import { BLANC, FONTS, TYPO, initiales, useTheme } from '../theme';
 
 export default function ChatScreen({ conversation, onBack, onSend }) {
     const { colors } = useTheme();
@@ -140,8 +140,9 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     avatarTexte: { fontFamily: FONTS.bold, fontSize: 15, color: colors.terracottaTexte },
-    nom: { fontFamily: FONTS.bold, fontSize: 16, color: colors.texte },
-    mission: { fontFamily: FONTS.regular, fontSize: 12, color: colors.texteDiscret, marginTop: 4 },
+    // Typo du design system
+    nom: { ...TYPO.h3, color: colors.texte },
+    mission: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 4 },
     listeContenu: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
     messageBloc: { maxWidth: '78%', marginBottom: 12 },
     aDroite: { alignSelf: 'flex-end', alignItems: 'flex-end' },
@@ -149,10 +150,10 @@ const creerStyles = (colors) =>
     bulle: { borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16 },
     bulleMoi: { backgroundColor: colors.terracotta, borderBottomRightRadius: 4 },
     bulleAutre: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
-    bulleTexte: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 20 },
+    bulleTexte: { ...TYPO.texte, lineHeight: 20 },
     heure: { fontFamily: FONTS.regular, fontSize: 11, color: colors.texteDiscret, marginTop: 4 },
     vide: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-    videTexte: { fontFamily: FONTS.semi, fontSize: 14, color: colors.texteDiscret },
+    videTexte: { ...TYPO.texte, color: colors.texteDiscret },
     saisie: {
         flexDirection: 'row',
         alignItems: 'flex-end',
@@ -164,13 +165,15 @@ const creerStyles = (colors) =>
     input: {
         flex: 1,
         maxHeight: 110,
+        // Champ de saisie : arrondi 10 avec fine bordure
         backgroundColor: colors.surface,
-        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        borderRadius: 10,
         paddingHorizontal: 16,
         paddingTop: 12,
         paddingBottom: 12,
-        fontFamily: FONTS.regular,
-        fontSize: 14,
+        ...TYPO.texte,
         color: colors.texte,
     },
     envoyer: {

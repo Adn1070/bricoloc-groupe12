@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { View, Text, TouchableOpacity, Switch, StyleSheet } from 'react-native';
+import { View, Text, Switch, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BLANC, FONTS, useTheme } from '../theme';
+import Bouton from '../components/bouton';
+import { BLANC, FONTS, TYPO, useTheme } from '../theme';
 
 export default function ProfilScreen({ onLogout, notificationsOn, onChangeNotifications }) {
     const { colors, isDark, basculer } = useTheme();
@@ -71,10 +72,8 @@ export default function ProfilScreen({ onLogout, notificationsOn, onChangeNotifi
                 </View>
             </View>
 
-            <TouchableOpacity style={styles.deconnexion} onPress={onLogout}>
-                <Feather name="log-out" size={16} color={colors.rouge} />
-                <Text style={styles.deconnexionTexte}>Se déconnecter</Text>
-            </TouchableOpacity>
+            {/* Déconnexion : bouton secondaire du design system */}
+            <Bouton titre="Se déconnecter" icone="log-out" variante="secondaire" onPress={onLogout} style={styles.deconnexion} />
         </View>
     );
 }
@@ -91,27 +90,20 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     avatarTexte: { fontFamily: FONTS.extra, fontSize: 34, color: BLANC },
-    nom: { fontFamily: FONTS.extra, fontSize: 22, letterSpacing: -0.5, color: colors.texte, marginTop: 16 },
-    role: { fontFamily: FONTS.regular, fontSize: 13, color: colors.texteDiscret, marginTop: 4 },
+    // Typo du design system
+    nom: { ...TYPO.h1, color: colors.texte, marginTop: 16 },
+    role: { ...TYPO.texte, color: colors.texteDiscret, marginTop: 4 },
     carte: {
         alignSelf: 'stretch',
         backgroundColor: colors.surface,
-        borderRadius: 22,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.bordure,
         padding: 16,
         marginTop: 24,
     },
     ligne: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
-    ligneLabel: { flex: 1, fontFamily: FONTS.medium, fontSize: 14, color: colors.texteSecondaire },
+    ligneLabel: { flex: 1, ...TYPO.texte, color: colors.texteSecondaire },
     ligneValeur: { fontFamily: FONTS.bold, fontSize: 14, color: colors.texte },
-    deconnexion: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginTop: 24,
-        paddingVertical: 12,
-        paddingHorizontal: 24,
-        borderRadius: 999,
-        backgroundColor: colors.surface,
-    },
-    deconnexionTexte: { fontFamily: FONTS.bold, fontSize: 14, color: colors.rouge },
+    deconnexion: { marginTop: 24 },
 });

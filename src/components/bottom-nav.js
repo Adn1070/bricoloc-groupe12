@@ -3,11 +3,12 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BLANC, FONTS, useTheme } from '../theme';
+import { BLANC, FONTS, JOUR, useTheme } from '../theme';
 
+// Onglets de la barre du bas (Publier s'ouvre maintenant via le bouton flottant "+")
 const TABS = [
     { key: 'missions', label: 'Accueil', icon: 'home' },
-    { key: 'publier', label: 'Publier', icon: 'plus-circle' },
+    { key: 'mes-missions', label: 'Mes missions', icon: 'clipboard' },
     { key: 'messages', label: 'Chat', icon: 'message-circle' },
     { key: 'profil', label: 'Profil', icon: 'user' },
 ];
@@ -27,7 +28,8 @@ export default function BottomNav({ active, onChange, nonLus = 0 }) {
         <View style={[styles.barre, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             {TABS.map((tab) => {
                 const actif = active === tab.key;
-                const couleur = actif ? colors.terracotta : colors.navInactif;
+                // Actif en orange (libellé en Inter SemiBold), inactifs en gris
+                const couleur = actif ? JOUR.terracotta : colors.navInactif;
                 return (
                     <TouchableOpacity key={tab.key} style={styles.item} onPress={() => changerOnglet(tab.key)}>
                         <View>
@@ -39,7 +41,7 @@ export default function BottomNav({ active, onChange, nonLus = 0 }) {
                                 </View>
                             )}
                         </View>
-                        <Text style={[styles.label, { color: couleur, fontFamily: actif ? FONTS.bold : FONTS.medium }]}>
+                        <Text style={[styles.label, { color: couleur, fontFamily: actif ? FONTS.semi : FONTS.medium }]}>
                             {tab.label}
                         </Text>
                     </TouchableOpacity>

@@ -15,15 +15,15 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { STATUT_LABELS } from '../data/missions';
 import { trouverQuartier } from '../data/quartiers';
 import { distanceKm, formaterDistance } from '../utils/distance';
 import { normaliser } from '../utils/texte';
-import { ARDOISE, BLANC, FONTS, STATUT_STYLE, useTheme } from '../theme';
+import Badge from '../components/badge';
+import { ARDOISE, BLANC, FONTS, TYPO, useTheme } from '../theme';
 
 const FILTRES = [
     { key: 'toutes', label: 'Toutes' },
-    { key: 'publiee', label: 'Disponible' },
+    { key: 'publiee', label: 'Publiée' },
     { key: 'en_cours', label: 'En cours' },
     { key: 'terminee', label: 'Terminée' },
 ];
@@ -253,7 +253,6 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
     );
 
     const renderItem = ({ item }) => {
-        const statut = STATUT_STYLE[item.statut] || STATUT_STYLE.publiee;
         const estFavori = favoris.includes(item.id);
 
         return (
@@ -270,11 +269,8 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                             <Feather name="image" size={34} color={colors.placeholderIcone} />
                         )}
 
-                        <View style={[styles.statut, { backgroundColor: statut.bg }]}>
-                            <Text style={[styles.statutTexte, { color: statut.color }]}>
-                                {STATUT_LABELS[item.statut]}
-                            </Text>
-                        </View>
+                        {/* Badge de statut du design system */}
+                        <Badge statut={item.statut} style={styles.statut} />
 
                         <TouchableOpacity style={styles.coeur} onPress={() => basculerFavori(item.id)}>
                             <Feather
@@ -310,7 +306,7 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
     return (
         <FlatList
             style={styles.liste}
-            contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 24 }}
+            contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 96 }}
             data={missionsAffichees}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
@@ -324,7 +320,7 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                         </View>
                         <Text style={styles.accueilVideTitre}>Un coup de main, près de chez vous !</Text>
                         <Text style={styles.accueilVideTexte}>
-                            Personne n&apos;a encore rien publié par ici. Lance-toi avec la première mission depuis l&apos;onglet Publier.
+                            Personne n&apos;a encore rien publié par ici. Lance-toi avec la première mission grâce au bouton +.
                         </Text>
                     </View>
                 ) : (
@@ -349,8 +345,9 @@ const creerStyles = (colors) =>
         alignItems: 'center',
         marginBottom: 16,
     },
-    bonjour: { fontFamily: FONTS.regular, fontSize: 13, color: colors.texteDiscret },
-    titre: { fontFamily: FONTS.extra, fontSize: 25, letterSpacing: -0.8, color: colors.texte },
+    // Typo du design system : titre d'écran h1, textes courants / petits
+    bonjour: { ...TYPO.petit, color: colors.texteDiscret },
+    titre: { ...TYPO.h1, color: colors.texte },
     enteteDroite: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     boutonTheme: {
         width: 44,
@@ -374,15 +371,16 @@ const creerStyles = (colors) =>
         alignItems: 'center',
         gap: 8,
         backgroundColor: colors.surface,
-        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        borderRadius: 10,
         paddingHorizontal: 16,
         marginBottom: 12,
     },
     rechercheInput: {
         flex: 1,
         paddingVertical: 12,
-        fontFamily: FONTS.regular,
-        fontSize: 14,
+        ...TYPO.texte,
         color: colors.texte,
     },
     localisation: {
@@ -393,7 +391,7 @@ const creerStyles = (colors) =>
         marginBottom: 12,
         paddingHorizontal: 4,
     },
-    localisationTexte: { flex: 1, fontFamily: FONTS.medium, fontSize: 12, color: colors.texteDiscret },
+    localisationTexte: { flex: 1, ...TYPO.petit, color: colors.texteDiscret },
     filtres: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
     tris: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
     piluleTri: {
@@ -412,9 +410,10 @@ const creerStyles = (colors) =>
     piluleActive: { backgroundColor: colors.boutonFond },
     piluleTexte: { fontFamily: FONTS.semi, fontSize: 13, color: colors.texteSecondaire },
     piluleTexteActif: { color: colors.boutonTexte },
+    // Carte : arrondi 14, fine bordure, sans ombre
     carte: {
         backgroundColor: colors.surface,
-        borderRadius: 22,
+        borderRadius: 14,
         overflow: 'hidden',
         marginBottom: 16,
         borderWidth: 1,
@@ -427,15 +426,7 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     photo: { width: '100%', height: '100%' },
-    statut: {
-        position: 'absolute',
-        left: 12,
-        bottom: 10,
-        paddingVertical: 4,
-        paddingHorizontal: 12,
-        borderRadius: 999,
-    },
-    statutTexte: { fontFamily: FONTS.bold, fontSize: 11 },
+    statut: { position: 'absolute', left: 12, bottom: 10 },
     coeur: {
         position: 'absolute',
         top: 10,
@@ -448,9 +439,9 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     corps: { padding: 16 },
-    missionTitre: { fontFamily: FONTS.bold, fontSize: 17, color: colors.texte },
+    missionTitre: { ...TYPO.h3, color: colors.texte },
     lieuRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-    lieu: { fontFamily: FONTS.regular, fontSize: 12, color: colors.texteDiscret },
+    lieu: { ...TYPO.petit, color: colors.texteDiscret },
     basRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -476,23 +467,19 @@ const creerStyles = (colors) =>
         marginBottom: 16,
     },
     accueilVideTitre: {
-        fontFamily: FONTS.extra,
-        fontSize: 20,
-        letterSpacing: -0.5,
+        ...TYPO.h2,
         color: colors.texte,
         textAlign: 'center',
     },
     accueilVideTexte: {
-        fontFamily: FONTS.regular,
-        fontSize: 14,
+        ...TYPO.texte,
         lineHeight: 21,
         color: colors.texteSecondaire,
         textAlign: 'center',
         marginTop: 8,
     },
     vide: {
-        fontFamily: FONTS.regular,
-        fontSize: 14,
+        ...TYPO.texte,
         color: colors.texteDiscret,
         textAlign: 'center',
         marginTop: 32,

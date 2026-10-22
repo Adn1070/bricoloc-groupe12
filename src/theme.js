@@ -70,19 +70,37 @@ export function useTheme() {
     return useContext(ThemeContext);
 }
 
+// Polices du design system : Inter pour le texte, Poppins pour les titres
+// (les anciennes clés sont gardées pour ne rien casser)
 export const FONTS = {
-    regular: 'PlusJakartaSans_400Regular',
-    medium: 'PlusJakartaSans_500Medium',
-    semi: 'PlusJakartaSans_600SemiBold',
-    bold: 'PlusJakartaSans_700Bold',
-    extra: 'PlusJakartaSans_800ExtraBold',
+    regular: 'Inter_400Regular',
+    medium: 'Inter_500Medium',
+    semi: 'Inter_600SemiBold',
+    bold: 'Inter_700Bold',
+    extra: 'Poppins_700Bold',
+    titre: 'Poppins_700Bold',
+    titreSemi: 'Poppins_600SemiBold',
 };
 
-// Couleurs des badges de statut (charte)
-export const STATUT_STYLE = {
-    publiee: { bg: '#ffffff', color: '#5c6b73' },
-    en_cours: { bg: '#2B3A42', color: '#ffffff' },
-    terminee: { bg: '#5B8C5A', color: '#ffffff' },
+// Échelle typographique du design system (la couleur vient toujours de colors)
+export const TYPO = {
+    h1: { fontFamily: 'Poppins_700Bold', fontSize: 22 },
+    h2: { fontFamily: 'Poppins_600SemiBold', fontSize: 18 },
+    h3: { fontFamily: 'Poppins_600SemiBold', fontSize: 16 },
+    texte: { fontFamily: 'Inter_400Regular', fontSize: 14 },
+    petit: { fontFamily: 'Inter_400Regular', fontSize: 12 },
+    bouton: { fontFamily: 'Inter_700Bold', fontSize: 15 },
+};
+
+// Couleurs des badges de statut (identiques en jour et en nuit)
+export const STATUTS_COULEURS = {
+    publiee: { fond: '#E4E1DC', texte: '#4E5E67' },
+    en_candidature: { fond: '#FBE3D2', texte: '#C25F22' },
+    acceptee: { fond: '#DCE9F5', texte: '#2F6690' },
+    en_cours: { fond: '#2B3A42', texte: '#ffffff' },
+    terminee: { fond: '#5B8C5A', texte: '#ffffff' },
+    annulee: { fond: '#F8D7D6', texte: '#B23B37' },
+    refusee: { fond: '#F8D7D6', texte: '#B23B37' },
 };
 
 // "Sofia B." -> "SB"

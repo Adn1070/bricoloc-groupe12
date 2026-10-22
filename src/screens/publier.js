@@ -16,9 +16,11 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ChoixLieu from '../components/choix-lieu';
-import { BLANC, FONTS, useTheme } from '../theme';
+import Bouton from '../components/bouton';
+import { BLANC, FONTS, TYPO, useTheme } from '../theme';
 
-export default function PublierScreen({ onPublish }) {
+// Écran Publier, ouvert par le bouton "+" de l'accueil (onBack : flèche retour)
+export default function PublierScreen({ onPublish, onBack }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
@@ -123,8 +125,16 @@ export default function PublierScreen({ onPublish }) {
             {/* Toucher en dehors des champs ferme le clavier */}
             <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <View>
-            <Text style={styles.titre}>Publier une mission</Text>
-            <Text style={styles.sousTitre}>Décris ce dont tu as besoin, un voisin s'en occupe.</Text>
+            {/* En-tête : flèche retour vers l'accueil + titre */}
+            <View style={styles.entete}>
+                {onBack && (
+                    <TouchableOpacity style={styles.retour} onPress={onBack} hitSlop={8}>
+                        <Feather name="arrow-left" size={20} color={colors.texte} />
+                    </TouchableOpacity>
+                )}
+                <Text style={styles.titre}>Publier une mission</Text>
+            </View>
+            <Text style={styles.sousTitre}>Décris ce dont tu as besoin, un voisin s&apos;en occupe.</Text>
 
             <View style={styles.carte}>
                 <Text style={styles.label}>Photo</Text>
@@ -198,9 +208,7 @@ export default function PublierScreen({ onPublish }) {
                     </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.bouton} onPress={handleSubmit} activeOpacity={0.85}>
-                    <Text style={styles.boutonTexte}>Publier la mission</Text>
-                </TouchableOpacity>
+                <Bouton titre="Publier la mission" onPress={handleSubmit} style={styles.bouton} />
             </View>
             </View>
             </TouchableWithoutFeedback>
@@ -219,15 +227,27 @@ export default function PublierScreen({ onPublish }) {
 const creerStyles = (colors) =>
     StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.fond },
-    titre: { fontFamily: FONTS.extra, fontSize: 25, letterSpacing: -0.8, color: colors.texte },
+    entete: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    retour: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    // Typo du design system
+    titre: { ...TYPO.h1, color: colors.texte },
     sousTitre: {
-        fontFamily: FONTS.regular,
-        fontSize: 13,
+        ...TYPO.texte,
         color: colors.texteDiscret,
         marginTop: 4,
         marginBottom: 16,
     },
-    carte: { backgroundColor: colors.surface, borderRadius: 22, padding: 16 },
+    // Carte : arrondi 14, fine bordure, sans ombre
+    carte: { backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.bordure, padding: 16 },
     label: {
         fontFamily: FONTS.semi,
         fontSize: 12,
@@ -239,15 +259,14 @@ const creerStyles = (colors) =>
         backgroundColor: colors.inputFond,
         borderWidth: 1,
         borderColor: colors.bordure,
-        borderRadius: 14,
+        borderRadius: 10,
         padding: 16,
-        fontFamily: FONTS.regular,
-        fontSize: 14,
+        ...TYPO.texte,
         color: colors.texte,
     },
     inputLong: { minHeight: 90, textAlignVertical: 'top' },
     champLieu: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    champLieuTexte: { flex: 1, fontFamily: FONTS.regular, fontSize: 14, color: colors.texte },
+    champLieuTexte: { flex: 1, ...TYPO.texte, color: colors.texte },
     vide: {
         height: 130,
         borderRadius: 16,
@@ -280,12 +299,5 @@ const creerStyles = (colors) =>
         borderRadius: 999,
     },
     photoBoutonTexte: { fontFamily: FONTS.bold, fontSize: 13, color: colors.terracottaTexte },
-    bouton: {
-        backgroundColor: colors.terracotta,
-        borderRadius: 999,
-        paddingVertical: 16,
-        alignItems: 'center',
-        marginTop: 24,
-    },
-    boutonTexte: { fontFamily: FONTS.bold, fontSize: 15, color: BLANC },
+    bouton: { marginTop: 24 },
 });

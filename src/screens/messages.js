@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BLANC, FONTS, initiales, useTheme } from '../theme';
+import { BLANC, FONTS, TYPO, initiales, useTheme } from '../theme';
 
 export default function MessagesScreen({ conversations = [], onOpen }) {
     const { colors } = useTheme();
@@ -60,10 +60,9 @@ export default function MessagesScreen({ conversations = [], onOpen }) {
 const creerStyles = (colors) =>
     StyleSheet.create({
     liste: { flex: 1, backgroundColor: colors.fond },
+    // Typo du design system : titre d'écran h1, carte h3, petits textes
     titre: {
-        fontFamily: FONTS.extra,
-        fontSize: 25,
-        letterSpacing: -0.8,
+        ...TYPO.h1,
         color: colors.texte,
         marginBottom: 16,
     },
@@ -71,7 +70,9 @@ const creerStyles = (colors) =>
         flexDirection: 'row',
         gap: 12,
         backgroundColor: colors.surface,
-        borderRadius: 20,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.bordure,
         padding: 16,
         marginBottom: 12,
     },
@@ -85,11 +86,11 @@ const creerStyles = (colors) =>
     },
     avatarTexte: { fontFamily: FONTS.bold, fontSize: 16, color: colors.terracottaTexte },
     hautRow: { flexDirection: 'row', justifyContent: 'space-between' },
-    nom: { fontFamily: FONTS.bold, fontSize: 15, color: colors.texte },
-    heure: { fontFamily: FONTS.regular, fontSize: 12, color: colors.texteDiscret },
+    nom: { ...TYPO.h3, color: colors.texte },
+    heure: { ...TYPO.petit, color: colors.texteDiscret },
     mission: { fontFamily: FONTS.semi, fontSize: 12, color: colors.terracottaTexte, marginTop: 4 },
     basRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-    message: { flex: 1, fontFamily: FONTS.regular, fontSize: 13, color: colors.texteSecondaire },
+    message: { flex: 1, ...TYPO.petit, color: colors.texteSecondaire },
     badge: {
         minWidth: 20,
         height: 20,
@@ -101,5 +102,5 @@ const creerStyles = (colors) =>
     },
     badgeTexte: { fontFamily: FONTS.bold, fontSize: 11, color: BLANC },
     vide: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 64 },
-    videTexte: { fontFamily: FONTS.semi, fontSize: 14, color: colors.texteDiscret },
+    videTexte: { ...TYPO.texte, color: colors.texteDiscret },
 });

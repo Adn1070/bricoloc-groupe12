@@ -4,17 +4,17 @@ import MapView, { Circle } from 'react-native-maps';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { STATUT_LABELS } from '../data/missions';
 import { trouverQuartier } from '../data/quartiers';
 import { formaterDistance } from '../utils/distance';
 import { envoyerNotification } from '../utils/notifications';
-import { ARDOISE, BLANC, FONTS, STATUT_STYLE, initiales, useTheme } from '../theme';
+import Badge from '../components/badge';
+import Bouton from '../components/bouton';
+import { ARDOISE, BLANC, FONTS, TYPO, initiales, useTheme } from '../theme';
 
 export default function MissionDetail({ mission, onBack, onContacter }) {
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const statut = STATUT_STYLE[mission.statut] || STATUT_STYLE.publiee;
     const peutPostuler = mission.statut === 'publiee';
 
     // Coordonnées de la mission, sinon celles de son quartier (null si inconnu)
@@ -53,11 +53,8 @@ export default function MissionDetail({ mission, onBack, onContacter }) {
                 </View>
 
                 <View style={styles.feuille}>
-                    <View style={[styles.statut, { backgroundColor: statut.bg === '#ffffff' ? colors.terracotta : statut.bg }]}>
-                        <Text style={[styles.statutTexte, { color: BLANC }]}>
-                            {STATUT_LABELS[mission.statut]}
-                        </Text>
-                    </View>
+                    {/* Badge de statut du design system */}
+                    <Badge statut={mission.statut} />
 
                     <Text style={styles.titre}>{mission.titre}</Text>
 
@@ -137,15 +134,13 @@ export default function MissionDetail({ mission, onBack, onContacter }) {
                     <Text style={styles.prixLabel}>Prix proposé</Text>
                     <Text style={styles.prix}>{mission.prix} €</Text>
                 </View>
-                {peutPostuler ? (
-                    <TouchableOpacity style={styles.postuler} onPress={postuler} activeOpacity={0.85}>
-                        <Text style={styles.postulerTexte}>Postuler</Text>
-                    </TouchableOpacity>
-                ) : (
-                    <View style={[styles.postuler, { backgroundColor: colors.placeholder }]}>
-                        <Text style={[styles.postulerTexte, { color: colors.texteDiscret }]}>Indisponible</Text>
-                    </View>
-                )}
+                {/* Bouton du design system, désactivé si la mission n'est plus disponible */}
+                <Bouton
+                    titre={peutPostuler ? 'Postuler' : 'Indisponible'}
+                    onPress={postuler}
+                    desactive={!peutPostuler}
+                    style={styles.postuler}
+                />
             </View>
         </View>
     );
@@ -184,18 +179,10 @@ const creerStyles = (colors) =>
         marginTop: -28,
         padding: 16,
     },
-    statut: {
-        alignSelf: 'flex-start',
-        paddingVertical: 4,
-        paddingHorizontal: 12,
-        borderRadius: 999,
-    },
-    statutTexte: { fontFamily: FONTS.bold, fontSize: 12 },
+    // Typo du design system : titre d'écran h1, sections h2
     titre: {
-        fontFamily: FONTS.extra,
-        fontSize: 26,
-        lineHeight: 32,
-        letterSpacing: -0.9,
+        ...TYPO.h1,
+        lineHeight: 30,
         color: colors.texte,
         marginTop: 12,
     },
@@ -204,7 +191,9 @@ const creerStyles = (colors) =>
         alignItems: 'center',
         gap: 12,
         backgroundColor: colors.surface,
-        borderRadius: 20,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.bordure,
         padding: 16,
         marginTop: 16,
     },
@@ -217,8 +206,8 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     vendeurInitiales: { fontFamily: FONTS.bold, fontSize: 15, color: colors.terracottaTexte },
-    vendeurNom: { fontFamily: FONTS.bold, fontSize: 15, color: colors.texte },
-    vendeurLieu: { fontFamily: FONTS.regular, fontSize: 12, color: colors.texteDiscret, marginTop: 4 },
+    vendeurNom: { ...TYPO.h3, color: colors.texte },
+    vendeurLieu: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 4 },
     chat: {
         width: 40,
         height: 40,
@@ -228,20 +217,18 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     sectionTitre: {
-        fontFamily: FONTS.bold,
-        fontSize: 16,
+        ...TYPO.h2,
         color: colors.texte,
         marginTop: 24,
         marginBottom: 8,
     },
     description: {
-        fontFamily: FONTS.regular,
-        fontSize: 14,
+        ...TYPO.texte,
         lineHeight: 23,
         color: colors.texteSecondaire,
     },
-    carteZone: { height: 160, borderRadius: 20, overflow: 'hidden' },
-    legendeZone: { fontFamily: FONTS.regular, fontSize: 12, color: colors.texteDiscret, marginTop: 8 },
+    carteZone: { height: 160, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: colors.bordure },
+    legendeZone: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 8 },
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
     tag: {
         flexDirection: 'row',
@@ -257,26 +244,19 @@ const creerStyles = (colors) =>
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        gap: 16,
         backgroundColor: colors.surface,
-        borderRadius: 24,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.bordure,
         marginHorizontal: 12,
         marginBottom: 12,
         paddingVertical: 12,
         paddingLeft: 16,
         paddingRight: 12,
-        shadowColor: colors.ombre,
-        shadowOpacity: 0.1,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 3 },
-        elevation: 5,
     },
-    prixLabel: { fontFamily: FONTS.regular, fontSize: 12, color: colors.texteDiscret },
+    prixLabel: { ...TYPO.petit, color: colors.texteDiscret },
     prix: { fontFamily: FONTS.extra, fontSize: 27, color: colors.texte },
-    postuler: {
-        backgroundColor: colors.terracotta,
-        paddingVertical: 16,
-        paddingHorizontal: 32,
-        borderRadius: 999,
-    },
-    postulerTexte: { fontFamily: FONTS.bold, fontSize: 15, color: BLANC },
+    // Le bouton prend la place restante à droite du prix
+    postuler: { flex: 1, alignSelf: 'auto' },
 });

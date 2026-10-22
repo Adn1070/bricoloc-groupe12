@@ -5,7 +5,8 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BLANC, FONTS, useTheme } from '../theme';
+import Bouton from './bouton';
+import { FONTS, TYPO, useTheme } from '../theme';
 
 // Centre de Bruxelles, utilisé si on n'a pas de position de départ
 const BRUXELLES = { latitude: 50.8467, longitude: 4.3525 };
@@ -143,9 +144,8 @@ export default function ChoixLieu({ visible, onClose, onConfirm, positionInitial
                     <TouchableOpacity style={[styles.boutonRond, styles.maPosition]} onPress={allerMaPosition}>
                         <Feather name="navigation" size={19} color={colors.terracotta} />
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.confirmer} onPress={confirmer} activeOpacity={0.85}>
-                        <Text style={styles.confirmerTexte}>Confirmer cet emplacement</Text>
-                    </TouchableOpacity>
+                    {/* Bouton principal du design system */}
+                    <Bouton titre="Confirmer cet emplacement" onPress={confirmer} />
                 </View>
             </View>
         </Modal>
@@ -182,8 +182,9 @@ const creerStyles = (colors) =>
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
+        // Champ de saisie : arrondi 10
         backgroundColor: colors.surface,
-        borderRadius: 999,
+        borderRadius: 10,
         paddingHorizontal: 16,
         shadowColor: colors.ombre,
         shadowOpacity: 0.12,
@@ -194,8 +195,7 @@ const creerStyles = (colors) =>
     rechercheInput: {
         flex: 1,
         paddingVertical: 12,
-        fontFamily: FONTS.regular,
-        fontSize: 14,
+        ...TYPO.texte,
         color: colors.texte,
     },
     introuvable: {
@@ -213,11 +213,4 @@ const creerStyles = (colors) =>
     },
     bas: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
     maPosition: { alignSelf: 'flex-end', marginBottom: 12 },
-    confirmer: {
-        backgroundColor: colors.terracotta,
-        borderRadius: 999,
-        paddingVertical: 16,
-        alignItems: 'center',
-    },
-    confirmerTexte: { fontFamily: FONTS.bold, fontSize: 15, color: BLANC },
 });

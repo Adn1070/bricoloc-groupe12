@@ -15,7 +15,8 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MainApp from '../components/main-app';
 import Logo from '../components/logo';
-import { BLANC, FONTS, useTheme } from '../theme';
+import Bouton from '../components/bouton';
+import { BLANC, FONTS, TYPO, useTheme } from '../theme';
 
 export default function LoginScreen() {
   const { colors } = useTheme();
@@ -112,9 +113,8 @@ export default function LoginScreen() {
                 onSubmitEditing={Keyboard.dismiss}
             />
 
-            <TouchableOpacity style={styles.bouton} onPress={handleSubmit} activeOpacity={0.85}>
-              <Text style={styles.boutonTexte}>{isSignup ? "S'inscrire" : 'Se connecter'}</Text>
-            </TouchableOpacity>
+            {/* Bouton principal du design system */}
+            <Bouton titre={isSignup ? "S'inscrire" : 'Se connecter'} onPress={handleSubmit} style={styles.bouton} />
 
             <TouchableOpacity onPress={() => setIsSignup(!isSignup)}>
               <Text style={styles.lien}>
@@ -152,31 +152,28 @@ const creerStyles = (colors) =>
     paddingHorizontal: 24,
     paddingBottom: 40,
   },
+  // Accroche de connexion en Poppins (titre)
   titre: {
-    fontFamily: FONTS.extra,
-    fontSize: 32,
+    fontFamily: FONTS.titre,
+    fontSize: 30,
     lineHeight: 38,
-    letterSpacing: -1,
     color: BLANC,
     marginTop: 32,
   },
   sousTitre: {
-    fontFamily: FONTS.regular,
-    fontSize: 14,
+    ...TYPO.texte,
     color: '#fbe6d8',
     marginTop: 12,
   },
   carte: {
+    // Carte : arrondi 14, fine bordure, sans ombre
     backgroundColor: colors.surface,
-    borderRadius: 22,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.bordure,
     padding: 16,
     marginHorizontal: 16,
     marginTop: -24,
-    shadowColor: colors.ombre,
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
   },
   label: {
     fontFamily: FONTS.semi,
@@ -189,20 +186,12 @@ const creerStyles = (colors) =>
     backgroundColor: colors.inputFond,
     borderWidth: 1,
     borderColor: colors.bordure,
-    borderRadius: 14,
+    borderRadius: 10,
     padding: 16,
-    fontFamily: FONTS.regular,
-    fontSize: 14,
+    ...TYPO.texte,
     color: colors.texte,
   },
-  bouton: {
-    backgroundColor: colors.boutonFond,
-    borderRadius: 999,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  boutonTexte: { fontFamily: FONTS.bold, fontSize: 15, color: colors.boutonTexte },
+  bouton: { marginTop: 16 },
   lien: {
     fontFamily: FONTS.semi,
     fontSize: 13,
@@ -211,7 +200,7 @@ const creerStyles = (colors) =>
     marginTop: 16,
   },
   minis: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: 16, marginBottom: 32 },
-  mini: { flex: 1, backgroundColor: colors.surface, borderRadius: 18, padding: 16 },
-  miniTitre: { fontFamily: FONTS.bold, fontSize: 14, color: colors.texte, marginTop: 8 },
-  miniTexte: { fontFamily: FONTS.regular, fontSize: 12, color: colors.texteDiscret, marginTop: 4 },
+  mini: { flex: 1, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.bordure, padding: 16 },
+  miniTitre: { ...TYPO.h3, color: colors.texte, marginTop: 8 },
+  miniTexte: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 4 },
 });

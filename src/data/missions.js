@@ -1,7 +1,12 @@
+// Libellés de tous les statuts d'une mission (design system)
 export const STATUT_LABELS = {
-    publiee: 'Disponible',
+    publiee: 'Publiée',
+    en_candidature: 'En candidature',
+    acceptee: 'Acceptée',
     en_cours: 'En cours',
     terminee: 'Terminée',
+    annulee: 'Annulée',
+    refusee: 'Refusée',
 };
 
 // Missions de démonstration (les plus récentes en premier)

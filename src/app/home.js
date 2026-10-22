@@ -12,6 +12,7 @@ import {
     StyleSheet,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,21 +20,40 @@ import { trouverQuartier } from '../data/quartiers';
 import { distanceKm, formaterDistance } from '../utils/distance';
 import { normaliser } from '../utils/texte';
 import Badge from '../components/badge';
-import { ARDOISE, BLANC, FONTS, TYPO, useTheme } from '../theme';
+import PanneauBas from '../components/panneau-bas';
+import { BLANC, FONTS, JOUR, STATUTS_COULEURS, TYPO, useTheme } from '../theme';
+import { useUtilisateur } from '../utilisateur';
 
-const FILTRES = [
-    { key: 'toutes', label: 'Toutes' },
-    { key: 'publiee', label: 'Publiée' },
-    { key: 'en_cours', label: 'En cours' },
-    { key: 'terminee', label: 'Terminée' },
-];
-
+// Tris proposés dans le panneau "sliders"
 const TRIS = [
     { key: 'proches', label: 'Plus proches' },
     { key: 'recentes', label: 'Récentes' },
     { key: 'prix_croissant', label: 'Prix croissant' },
     { key: 'prix_decroissant', label: 'Prix décroissant' },
 ];
+
+// Rayons proposés (null = toute la ville)
+const RAYONS = [
+    { valeur: 1, label: '1 km' },
+    { valeur: 3, label: '3 km' },
+    { valeur: 5, label: '5 km' },
+    { valeur: 10, label: '10 km' },
+    { valeur: null, label: 'Toute la ville' },
+];
+
+// Tranches de prix du menu "Prix"
+const PRIX = [
+    { key: 'tous', label: 'Tous les prix', test: () => true },
+    { key: 'moins_20', label: 'Moins de 20 €', test: (p) => p < 20 },
+    { key: '20_50', label: '20 à 50 €', test: (p) => p >= 20 && p <= 50 },
+    { key: 'plus_50', label: 'Plus de 50 €', test: (p) => p > 50 },
+];
+
+// Seules les missions encore ouvertes apparaissent à l'accueil
+const STATUTS_OUVERTS = ['publiee', 'en_candidature'];
+
+// Quartier de l'utilisateur pour la puce "Mon quartier"
+const QUARTIER_PAR_DEFAUT = 'Ixelles';
 
 // Apparition discrète d'une carte : fondu + léger glissement vers le haut (250 ms)
 function Apparition({ children }) {
@@ -47,16 +67,45 @@ function Apparition({ children }) {
     return <Animated.View style={{ opacity: progression, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
+// Cœur Feather dessiné en SVG pour pouvoir le remplir quand la mission est en favori
+function Coeur({ plein, couleur, taille = 20 }) {
+    return (
+        <Svg width={taille} height={taille} viewBox="0 0 24 24">
+            <Path
+                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                stroke={plein ? JOUR.rouge : couleur}
+                fill={plein ? JOUR.rouge : 'none'}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </Svg>
+    );
+}
+
 export default function HomeScreen({ missions = [], onSelectMission }) {
-    const { colors, isDark, basculer } = useTheme();
+    const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const [filtre, setFiltre] = useState('toutes');
+    const { utilisateur, roleActif } = useUtilisateur();
     const [favoris, setFavoris] = useState([]);
     const [recherche, setRecherche] = useState('');
     const [tri, setTri] = useState('recentes');
     const [position, setPosition] = useState(null);
     const [permissionRefusee, setPermissionRefusee] = useState(false);
+    // Filtres : zone ('tous' | 'quartier' | 'rayon'), rayon en km et tranche de prix
+    const [zone, setZone] = useState('tous');
+    const [rayon, setRayon] = useState(5);
+    const [prix, setPrix] = useState('tous');
+    // Panneaux et menus ouverts
+    const [panneauTri, setPanneauTri] = useState(false);
+    const [panneauRayon, setPanneauRayon] = useState(false);
+    const [menuPrix, setMenuPrix] = useState(false);
+    const [aideRayon, setAideRayon] = useState(false);
+
+    // Prénom = premier mot du nom ; quartier de l'utilisateur
+    const prenom = (utilisateur?.nom ?? '').trim().split(' ')[0];
+    const monQuartier = utilisateur?.quartier ?? QUARTIER_PAR_DEFAUT;
 
     // Localisation automatique, une seule fois à l'ouverture de l'écran
     useEffect(() => {
@@ -119,12 +168,22 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
         return { ...m, distanceKm: distance };
     });
 
-    // 1. Filtre par statut + recherche (titre, description, quartier)
+    // 1. Filtres : missions ouvertes, recherche, zone et prix
     const motCle = normaliser(recherche.trim());
+    const tranchePrix = PRIX.find((p) => p.key === prix) ?? PRIX[0];
     const missionsFiltrees = missionsAvecDistance.filter((m) => {
-        const bonStatut = filtre === 'toutes' || m.statut === filtre;
+        // Seulement les missions ouvertes
+        if (!STATUTS_OUVERTS.includes(m.statut)) return false;
+        // En mode bricoleur, on ne voit pas ses propres missions
+        if (roleActif === 'bricoleur' && m.auteurId === 'moi') return false;
+        // Recherche sans accents (titre, description, quartier)
         const texteMission = normaliser(`${m.titre} ${m.description || ''} ${m.quartier}`);
-        return bonStatut && texteMission.includes(motCle);
+        if (!texteMission.includes(motCle)) return false;
+        // Zone : mon quartier, ou dans le rayon choisi
+        if (zone === 'quartier' && normaliser(m.quartier) !== normaliser(monQuartier)) return false;
+        if (zone === 'rayon' && rayon !== null && (m.distanceKm === null || m.distanceKm > rayon)) return false;
+        // Tranche de prix
+        return tranchePrix.test(m.prix);
     });
 
     // 2. Tri sur une copie du tableau ("Récentes" garde l'ordre d'origine)
@@ -146,45 +205,95 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
     // "Plus proches" n'apparaît que si on connaît la position
     const trisVisibles = position ? TRIS : TRIS.filter((t) => t.key !== 'proches');
 
+    // Textes du lieu et du rayon ("Ma position, 5 km")
+    const texteRayon = rayon === null ? 'toute la ville' : `${rayon} km`;
+    const texteLieu = `${position ? 'Ma position' : 'Bruxelles'}, ${texteRayon}`;
+
     const basculerFavori = (id) => {
         // Petit choc quand on ajoute ou retire un favori
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setFavoris(favoris.includes(id) ? favoris.filter((f) => f !== id) : [...favoris, id]);
     };
 
-    const changerFiltre = (cle) => {
-        // Vibration de sélection au changement de filtre
+    // Puces de zone : vibration de sélection, "Tous" remet aussi le prix à zéro
+    const changerZone = (cle) => {
         Haptics.selectionAsync();
-        setFiltre(cle);
+        setAideRayon(false);
+        setMenuPrix(false);
+        setZone(cle);
+        if (cle === 'tous') setPrix('tous');
     };
 
+    // Puce rayon : grisée sans position, un appui affiche une aide
+    const appuyerRayon = () => {
+        if (!position) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            setAideRayon(true);
+            return;
+        }
+        changerZone('rayon');
+    };
+
+    // Menu "Prix" : ouverture / choix d'une tranche
+    const ouvrirMenuPrix = () => {
+        Haptics.selectionAsync();
+        setAideRayon(false);
+        setMenuPrix(!menuPrix);
+    };
+    const choisirPrix = (cle) => {
+        Haptics.selectionAsync();
+        setPrix(cle);
+        setMenuPrix(false);
+    };
+
+    // Tri choisi dans le panneau : vibration puis fermeture
     const changerTri = (cle) => {
-        // Vibration de sélection au changement de tri
         Haptics.selectionAsync();
         setTri(cle);
+        setPanneauTri(false);
     };
 
-    const changerTheme = () => {
-        // Petit choc au passage jour / nuit
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        basculer();
+    // Rayon choisi dans le panneau : vibration puis fermeture
+    const changerRayon = (valeur) => {
+        Haptics.selectionAsync();
+        setRayon(valeur);
+        setPanneauRayon(false);
     };
+
+    // Une puce de filtre (active en orange)
+    const puce = (cle, label, actif, onPress, { grisee = false, chevron = false } = {}) => (
+        <TouchableOpacity
+            key={cle}
+            onPress={onPress}
+            style={[styles.puce, actif && styles.puceActive, grisee && styles.puceGrisee]}
+            activeOpacity={0.85}
+        >
+            <Text style={[styles.puceTexte, actif && styles.puceTexteActif]}>{label}</Text>
+            {chevron && <Feather name="chevron-down" size={14} color={actif ? BLANC : colors.texteSecondaire} />}
+        </TouchableOpacity>
+    );
+
+    const prixLabel = prix === 'tous' ? 'Prix' : tranchePrix.label;
 
     const entete = (
         <View>
+            {/* Salutation + bouton du panneau de tri */}
             <View style={styles.entete}>
-                <View>
-                    <Text style={styles.bonjour}>Bonjour Adnane</Text>
-                    <Text style={styles.titre}>Près de chez vous</Text>
-                </View>
-                <View style={styles.enteteDroite}>
-                    <TouchableOpacity style={styles.boutonTheme} onPress={changerTheme}>
-                        <Feather name={isDark ? 'sun' : 'moon'} size={19} color={colors.texte} />
-                    </TouchableOpacity>
-                    <View style={styles.avatar}>
-                        <Text style={styles.avatarTexte}>A</Text>
-                    </View>
-                </View>
+                <Text style={styles.titre} numberOfLines={1}>Bonjour {prenom} !</Text>
+                <TouchableOpacity style={styles.boutonRond} onPress={() => setPanneauTri(true)}>
+                    <Feather name="sliders" size={19} color={colors.texte} />
+                </TouchableOpacity>
+            </View>
+
+            {/* Lieu et rayon, avec le lien "Modifier" */}
+            <View style={styles.lieuLigne}>
+                <Feather name="map-pin" size={14} color={JOUR.terracotta} />
+                <Text style={styles.lieuTexte} numberOfLines={1}>
+                    Missions autour de vous <Text style={styles.lieuGras}>{texteLieu}</Text>
+                </Text>
+                <TouchableOpacity onPress={() => setPanneauRayon(true)} hitSlop={8}>
+                    <Text style={styles.modifier}>Modifier</Text>
+                </TouchableOpacity>
             </View>
 
             {/* Barre de recherche */}
@@ -194,7 +303,7 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                     style={styles.rechercheInput}
                     value={recherche}
                     onChangeText={setRecherche}
-                    placeholder="Rechercher une mission ou un quartier"
+                    placeholder="Rechercher une mission, un quartier…"
                     placeholderTextColor={colors.texteDiscret}
                     autoCorrect={false}
                     // "Rechercher" ferme le clavier
@@ -212,90 +321,90 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
             {permissionRefusee && (
                 <TouchableOpacity style={styles.localisation} onPress={() => Linking.openSettings()}>
                     <Feather name="map-pin" size={13} color={colors.texteDiscret} />
-                    <Text style={styles.localisationTexte}>
+                    <Text style={styles.aideTexte}>
                         Active la localisation pour voir les missions proches de toi
                     </Text>
                 </TouchableOpacity>
             )}
 
-            {/* Filtres par statut */}
-            <View style={styles.filtres}>
-                {FILTRES.map((f) => {
-                    const actif = filtre === f.key;
-                    return (
-                        <TouchableOpacity
-                            key={f.key}
-                            onPress={() => changerFiltre(f.key)}
-                            style={[styles.pilule, actif && styles.piluleActive]}
-                        >
-                            <Text style={[styles.piluleTexte, actif && styles.piluleTexteActif]}>{f.label}</Text>
-                        </TouchableOpacity>
-                    );
+            {/* Puces de filtre */}
+            <View style={styles.puces}>
+                {puce('tous', 'Tous', zone === 'tous' && prix === 'tous', () => changerZone('tous'))}
+                {puce('quartier', 'Mon quartier', zone === 'quartier', () => changerZone('quartier'))}
+                {puce('rayon', rayon === null ? 'Toute la ville' : `< ${rayon} km`, zone === 'rayon', appuyerRayon, {
+                    grisee: !position,
                 })}
+                {puce('prix', prixLabel, prix !== 'tous', ouvrirMenuPrix, { chevron: true })}
             </View>
 
-            {/* Pilules de tri */}
-            <View style={styles.tris}>
-                {trisVisibles.map((t) => {
-                    const actif = tri === t.key;
-                    return (
-                        <TouchableOpacity
-                            key={t.key}
-                            onPress={() => changerTri(t.key)}
-                            style={[styles.piluleTri, actif && styles.piluleActive]}
-                        >
-                            <Text style={[styles.piluleTriTexte, actif && styles.piluleTexteActif]}>{t.label}</Text>
+            {/* Aide quand la puce rayon est grisée */}
+            {aideRayon && (
+                <Text style={[styles.aideTexte, styles.aideRayon]}>
+                    Active la localisation pour filtrer les missions par distance.
+                </Text>
+            )}
+
+            {/* Petit menu des tranches de prix */}
+            {menuPrix && (
+                <View style={styles.menuPrix}>
+                    {PRIX.map((p) => (
+                        <TouchableOpacity key={p.key} style={styles.menuLigne} onPress={() => choisirPrix(p.key)}>
+                            <Text style={[styles.menuTexte, prix === p.key && styles.menuTexteActif]}>{p.label}</Text>
+                            {prix === p.key && <Feather name="check" size={16} color={JOUR.terracotta} />}
                         </TouchableOpacity>
-                    );
-                })}
-            </View>
+                    ))}
+                </View>
+            )}
         </View>
     );
 
+    // Carte de mission en ligne : photo à gauche, infos à droite
     const renderItem = ({ item }) => {
         const estFavori = favoris.includes(item.id);
+        // Nombre de candidatures (tableau ou nombre selon les données)
+        const nbCandidatures = Array.isArray(item.candidatures) ? item.candidatures.length : item.candidatures ?? 0;
 
         return (
             <Apparition>
-                <TouchableOpacity
-                    style={styles.carte}
-                    activeOpacity={0.9}
-                    onPress={() => onSelectMission(item)}
-                >
+                <TouchableOpacity style={styles.carte} activeOpacity={0.9} onPress={() => onSelectMission(item)}>
                     <View style={styles.photoZone}>
                         {item.photo ? (
                             <Image source={{ uri: item.photo }} style={styles.photo} />
                         ) : (
-                            <Feather name="image" size={34} color={colors.placeholderIcone} />
+                            <Feather name="image" size={26} color={colors.placeholderIcone} />
                         )}
-
-                        {/* Badge de statut du design system */}
-                        <Badge statut={item.statut} style={styles.statut} />
-
-                        <TouchableOpacity style={styles.coeur} onPress={() => basculerFavori(item.id)}>
-                            <Feather
-                                name="heart"
-                                size={17}
-                                color={estFavori ? colors.rouge : ARDOISE}
-                            />
-                        </TouchableOpacity>
                     </View>
 
                     <View style={styles.corps}>
-                        <Text style={styles.missionTitre}>{item.titre}</Text>
+                        {/* Titre + cœur favori */}
+                        <View style={styles.hautRow}>
+                            <Text style={styles.missionTitre} numberOfLines={2}>{item.titre}</Text>
+                            <TouchableOpacity onPress={() => basculerFavori(item.id)} hitSlop={10}>
+                                <Coeur plein={estFavori} couleur={colors.texteDiscret} />
+                            </TouchableOpacity>
+                        </View>
+
+                        {/* Quartier et distance si elle est connue */}
                         <View style={styles.lieuRow}>
                             <Feather name="map-pin" size={12} color={colors.texteDiscret} />
-                            <Text style={styles.lieu}>
+                            <Text style={styles.lieu} numberOfLines={1}>
                                 {item.quartier}
-                                {/* Distance seulement si elle est connue */}
-                                {item.distanceKm !== null && ` · ${formaterDistance(item.distanceKm)}`} · {item.client}
+                                {item.distanceKm !== null && ` · ${formaterDistance(item.distanceKm)}`}
                             </Text>
                         </View>
+
+                        {/* Prix + badge (candidatures, sinon statut) */}
                         <View style={styles.basRow}>
                             <Text style={styles.prix}>{item.prix} €</Text>
-                            <View style={styles.voir}>
-                                <Text style={styles.voirTexte}>Voir</Text>
-                            </View>
+                            {nbCandidatures > 0 ? (
+                                <Badge
+                                    texte={`${nbCandidatures} candidature${nbCandidatures > 1 ? 's' : ''}`}
+                                    fond={STATUTS_COULEURS.en_candidature.fond}
+                                    couleur={STATUTS_COULEURS.en_candidature.texte}
+                                />
+                            ) : (
+                                <Badge statut={item.statut} />
+                            )}
                         </View>
                     </View>
                 </TouchableOpacity>
@@ -304,68 +413,70 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
     };
 
     return (
-        <FlatList
-            style={styles.liste}
-            contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 96 }}
-            data={missionsAffichees}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            ListHeaderComponent={entete}
-            ListEmptyComponent={
-                missions.length === 0 ? (
-                    // Aucune mission du tout : invitation à publier la première
-                    <View style={styles.accueilVide}>
-                        <View style={styles.accueilVideIcone}>
-                            <Feather name="tool" size={26} color={colors.terracotta} />
+        <View style={styles.liste}>
+            <FlatList
+                contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 96 }}
+                data={missionsAffichees}
+                keyExtractor={(item) => item.id}
+                renderItem={renderItem}
+                ListHeaderComponent={entete}
+                ListEmptyComponent={
+                    // Aucune mission ne passe les filtres
+                    <View style={styles.vide}>
+                        <View style={styles.videIcone}>
+                            <Feather name="search" size={26} color={JOUR.terracotta} />
                         </View>
-                        <Text style={styles.accueilVideTitre}>Un coup de main, près de chez vous !</Text>
-                        <Text style={styles.accueilVideTexte}>
-                            Personne n&apos;a encore rien publié par ici. Lance-toi avec la première mission grâce au bouton +.
-                        </Text>
+                        <Text style={styles.videTitre}>Aucune mission ne correspond</Text>
+                        <Text style={styles.videTexte}>Essaie un autre filtre ou un rayon plus grand.</Text>
                     </View>
-                ) : (
-                    // Des missions existent, mais aucune ne passe les filtres
-                    <Text style={styles.vide}>Aucune mission ne correspond à ta recherche.</Text>
-                )
-            }
-            // Le clavier se ferme quand on fait glisser, les boutons restent cliquables
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            showsVerticalScrollIndicator={false}
-        />
+                }
+                // Le clavier se ferme quand on fait glisser, les boutons restent cliquables
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+            />
+
+            {/* Panneau de tri */}
+            <PanneauBas visible={panneauTri} titre="Trier les missions" onClose={() => setPanneauTri(false)}>
+                {trisVisibles.map((t) => (
+                    <TouchableOpacity key={t.key} style={styles.menuLigne} onPress={() => changerTri(t.key)}>
+                        <Text style={[styles.menuTexte, tri === t.key && styles.menuTexteActif]}>{t.label}</Text>
+                        {tri === t.key && <Feather name="check" size={18} color={JOUR.terracotta} />}
+                    </TouchableOpacity>
+                ))}
+            </PanneauBas>
+
+            {/* Panneau du rayon de recherche */}
+            <PanneauBas visible={panneauRayon} titre="Rayon de recherche" onClose={() => setPanneauRayon(false)}>
+                <View style={styles.puces}>
+                    {RAYONS.map((r) => puce(r.label, r.label, rayon === r.valeur, () => changerRayon(r.valeur)))}
+                </View>
+            </PanneauBas>
+        </View>
     );
 }
 
 const creerStyles = (colors) =>
     StyleSheet.create({
     liste: { flex: 1, backgroundColor: colors.fond },
-    entete: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    // Typo du design system : titre d'écran h1, textes courants / petits
-    bonjour: { ...TYPO.petit, color: colors.texteDiscret },
-    titre: { ...TYPO.h1, color: colors.texte },
-    enteteDroite: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    boutonTheme: {
+    // En-tête
+    entete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+    titre: { ...TYPO.h1, flex: 1, color: colors.texte },
+    boutonRond: {
         width: 44,
         height: 44,
         borderRadius: 22,
         backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.bordure,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    avatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: colors.terracotta,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    avatarTexte: { fontFamily: FONTS.bold, fontSize: 17, color: BLANC },
+    lieuLigne: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 16 },
+    lieuTexte: { ...TYPO.petit, flex: 1, color: colors.texteDiscret },
+    lieuGras: { fontFamily: FONTS.bold, color: colors.texte },
+    modifier: { ...TYPO.petit, fontFamily: FONTS.semi, color: JOUR.terracotta },
+    // Recherche
     recherche: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -377,87 +488,71 @@ const creerStyles = (colors) =>
         paddingHorizontal: 16,
         marginBottom: 12,
     },
-    rechercheInput: {
-        flex: 1,
-        paddingVertical: 12,
-        ...TYPO.texte,
-        color: colors.texte,
-    },
-    localisation: {
+    rechercheInput: { flex: 1, paddingVertical: 12, ...TYPO.texte, color: colors.texte },
+    localisation: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, marginBottom: 12, paddingHorizontal: 4 },
+    aideTexte: { flex: 1, ...TYPO.petit, color: colors.texteDiscret },
+    aideRayon: { marginTop: -4, marginBottom: 12, paddingHorizontal: 4 },
+    // Puces de filtre
+    puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+    puce: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        marginTop: -4,
-        marginBottom: 12,
-        paddingHorizontal: 4,
-    },
-    localisationTexte: { flex: 1, ...TYPO.petit, color: colors.texteDiscret },
-    filtres: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-    tris: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-    piluleTri: {
+        gap: 4,
         backgroundColor: colors.surface,
-        paddingVertical: 4,
-        paddingHorizontal: 12,
-        borderRadius: 999,
-    },
-    piluleTriTexte: { fontFamily: FONTS.semi, fontSize: 12, color: colors.texteSecondaire },
-    pilule: {
-        backgroundColor: colors.surface,
-        paddingVertical: 8,
-        paddingHorizontal: 16,
-        borderRadius: 999,
-    },
-    piluleActive: { backgroundColor: colors.boutonFond },
-    piluleTexte: { fontFamily: FONTS.semi, fontSize: 13, color: colors.texteSecondaire },
-    piluleTexteActif: { color: colors.boutonTexte },
-    // Carte : arrondi 14, fine bordure, sans ombre
-    carte: {
-        backgroundColor: colors.surface,
-        borderRadius: 14,
-        overflow: 'hidden',
-        marginBottom: 16,
         borderWidth: 1,
         borderColor: colors.bordure,
+        paddingVertical: 8,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+    },
+    puceActive: { backgroundColor: JOUR.terracotta, borderColor: JOUR.terracotta },
+    puceGrisee: { opacity: 0.45 },
+    puceTexte: { ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texteSecondaire },
+    puceTexteActif: { color: BLANC },
+    // Menus (prix et tri)
+    menuPrix: {
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        borderRadius: 14,
+        paddingHorizontal: 16,
+        marginTop: -8,
+        marginBottom: 16,
+    },
+    menuLigne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
+    menuTexte: { ...TYPO.texte, color: colors.texte },
+    menuTexteActif: { fontFamily: FONTS.semi, color: JOUR.terracotta },
+    // Carte de mission en ligne
+    carte: {
+        flexDirection: 'row',
+        gap: 12,
+        backgroundColor: colors.surface,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        padding: 12,
+        marginBottom: 12,
     },
     photoZone: {
-        height: 124,
+        width: 84,
+        height: 84,
+        borderRadius: 10,
+        overflow: 'hidden',
         backgroundColor: colors.placeholder,
         alignItems: 'center',
         justifyContent: 'center',
     },
     photo: { width: '100%', height: '100%' },
-    statut: { position: 'absolute', left: 12, bottom: 10 },
-    coeur: {
-        position: 'absolute',
-        top: 10,
-        right: 10,
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        backgroundColor: 'rgba(255,255,255,0.92)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    corps: { padding: 16 },
-    missionTitre: { ...TYPO.h3, color: colors.texte },
+    corps: { flex: 1, justifyContent: 'space-between' },
+    hautRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    missionTitre: { ...TYPO.h3, flex: 1, lineHeight: 21, color: colors.texte },
     lieuRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-    lieu: { ...TYPO.petit, color: colors.texteDiscret },
-    basRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginTop: 12,
-    },
-    prix: { fontFamily: FONTS.extra, fontSize: 20, color: colors.texte },
-    voir: {
-        backgroundColor: colors.terracottaPale,
-        paddingVertical: 8,
-        paddingHorizontal: 16,
-        borderRadius: 999,
-    },
-    voirTexte: { fontFamily: FONTS.bold, fontSize: 12, color: colors.terracottaTexte },
-    accueilVide: { alignItems: 'center', paddingHorizontal: 24, marginTop: 32 },
-    accueilVideIcone: {
+    lieu: { ...TYPO.petit, flex: 1, color: colors.texteDiscret },
+    basRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+    prix: { fontFamily: FONTS.bold, fontSize: 18, color: colors.texte },
+    // État vide
+    vide: { alignItems: 'center', paddingHorizontal: 24, marginTop: 32 },
+    videIcone: {
         width: 64,
         height: 64,
         borderRadius: 32,
@@ -466,22 +561,6 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
         marginBottom: 16,
     },
-    accueilVideTitre: {
-        ...TYPO.h2,
-        color: colors.texte,
-        textAlign: 'center',
-    },
-    accueilVideTexte: {
-        ...TYPO.texte,
-        lineHeight: 21,
-        color: colors.texteSecondaire,
-        textAlign: 'center',
-        marginTop: 8,
-    },
-    vide: {
-        ...TYPO.texte,
-        color: colors.texteDiscret,
-        textAlign: 'center',
-        marginTop: 32,
-    },
+    videTitre: { ...TYPO.h3, color: colors.texte, textAlign: 'center' },
+    videTexte: { ...TYPO.petit, color: colors.texteSecondaire, textAlign: 'center', marginTop: 4 },
 });

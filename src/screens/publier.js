@@ -103,6 +103,8 @@ export default function PublierScreen({ onPublish, onBack }) {
             photo,
             statut: 'publiee',
             client: 'Moi',
+            // Auteur de la mission (caché de l'accueil en mode bricoleur)
+            auteurId: 'moi',
         });
         setTitre('');
         setDescription('');

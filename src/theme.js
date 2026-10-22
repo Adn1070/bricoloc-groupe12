@@ -1,0 +1,97 @@
+import { createContext, useContext, useMemo, useState } from 'react';
+import { useColorScheme } from 'react-native';
+
+// Couleurs fixes (texte blanc sur terracotta, boutons ronds posés sur les photos)
+export const BLANC = '#ffffff';
+export const ARDOISE = '#2B3A42';
+
+export const JOUR = {
+    fond: '#F4F1EC',
+    surface: '#ffffff',
+    texte: '#2B3A42',
+    texteSecondaire: '#4e5e67',
+    texteDiscret: '#8d99a1',
+    bordure: '#e7e1d8',
+    inputFond: '#F4F1EC',
+    placeholder: '#e9e3d9',
+    placeholderIcone: '#b7afa2',
+    navInactif: '#9aa5ab',
+    terracotta: '#E07A3E',
+    terracottaPale: '#FBEDE3',
+    terracottaTexte: '#C25F22',
+    vert: '#5B8C5A',
+    rouge: '#D9534F',
+    boutonFond: '#2B3A42',
+    boutonTexte: '#ffffff',
+    ombre: '#2B3A42',
+};
+
+export const NUIT = {
+    ...JOUR,
+    fond: '#12181C',
+    surface: '#1C262C',
+    texte: '#F2EEE8',
+    texteSecondaire: '#B5C0C6',
+    texteDiscret: '#7F8D95',
+    bordure: '#2E3B43',
+    inputFond: '#12181C',
+    placeholder: '#26323A',
+    placeholderIcone: '#52626B',
+    navInactif: '#6F7E86',
+    terracottaPale: '#3A2A20',
+    terracottaTexte: '#F0A070',
+    rouge: '#E5706C',
+    boutonFond: '#F2EEE8',
+    boutonTexte: '#12181C',
+    ombre: '#000000',
+};
+
+const ThemeContext = createContext({ isDark: false, colors: JOUR, basculer: () => {} });
+
+// Suit le thème du téléphone, jusqu'à ce que l'utilisateur force jour ou nuit
+export function AppThemeProvider({ children }) {
+    const schemaSysteme = useColorScheme();
+    const [choix, setChoix] = useState(null); // null = suit le système
+    const isDark = choix ?? schemaSysteme === 'dark';
+
+    const valeur = useMemo(
+        () => ({
+            isDark,
+            colors: isDark ? NUIT : JOUR,
+            basculer: () => setChoix(!isDark),
+        }),
+        [isDark]
+    );
+
+    return <ThemeContext.Provider value={valeur}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme() {
+    return useContext(ThemeContext);
+}
+
+export const FONTS = {
+    regular: 'PlusJakartaSans_400Regular',
+    medium: 'PlusJakartaSans_500Medium',
+    semi: 'PlusJakartaSans_600SemiBold',
+    bold: 'PlusJakartaSans_700Bold',
+    extra: 'PlusJakartaSans_800ExtraBold',
+};
+
+// Couleurs des badges de statut (charte)
+export const STATUT_STYLE = {
+    publiee: { bg: '#ffffff', color: '#5c6b73' },
+    en_cours: { bg: '#2B3A42', color: '#ffffff' },
+    terminee: { bg: '#5B8C5A', color: '#ffffff' },
+};
+
+// "Sofia B." -> "SB"
+export function initiales(nom = '') {
+    return nom
+        .split(' ')
+        .filter(Boolean)
+        .map((mot) => mot[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+}

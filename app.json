@@ -17,7 +17,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "config": {
+        "googleMaps": {
+          "apiKey": "À_REMPLACER_PAR_TA_CLE_GOOGLE_MAPS"
+        }
+      }
     },
     "web": {
       "output": "static",
@@ -31,6 +36,19 @@
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Brico Loc utilise ta position pour afficher les missions près de chez toi."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#E07A3E"
         }
       ]
     ],

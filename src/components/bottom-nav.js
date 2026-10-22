@@ -1,0 +1,83 @@
+import { useMemo } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BLANC, FONTS, useTheme } from '../theme';
+
+const TABS = [
+    { key: 'missions', label: 'Accueil', icon: 'home' },
+    { key: 'publier', label: 'Publier', icon: 'plus-circle' },
+    { key: 'messages', label: 'Chat', icon: 'message-circle' },
+    { key: 'profil', label: 'Profil', icon: 'user' },
+];
+
+export default function BottomNav({ active, onChange, nonLus = 0 }) {
+    const { colors } = useTheme();
+    const styles = useMemo(() => creerStyles(colors), [colors]);
+    const insets = useSafeAreaInsets();
+
+    const changerOnglet = (cle) => {
+        // Vibration de sélection au changement d'onglet
+        Haptics.selectionAsync();
+        onChange(cle);
+    };
+
+    return (
+        <View style={[styles.barre, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+            {TABS.map((tab) => {
+                const actif = active === tab.key;
+                const couleur = actif ? colors.terracotta : colors.navInactif;
+                return (
+                    <TouchableOpacity key={tab.key} style={styles.item} onPress={() => changerOnglet(tab.key)}>
+                        <View>
+                            <Feather name={tab.icon} size={22} color={couleur} />
+                            {/* Badge des messages non lus sur l'onglet Chat */}
+                            {tab.key === 'messages' && nonLus > 0 && (
+                                <View style={styles.badge}>
+                                    <Text style={styles.badgeTexte}>{nonLus > 9 ? '9+' : nonLus}</Text>
+                                </View>
+                            )}
+                        </View>
+                        <Text style={[styles.label, { color: couleur, fontFamily: actif ? FONTS.bold : FONTS.medium }]}>
+                            {tab.label}
+                        </Text>
+                    </TouchableOpacity>
+                );
+            })}
+        </View>
+    );
+}
+
+const creerStyles = (colors) =>
+    StyleSheet.create({
+    barre: {
+        flexDirection: 'row',
+        backgroundColor: colors.surface,
+        borderTopLeftRadius: 26,
+        borderTopRightRadius: 26,
+        paddingTop: 12,
+        shadowColor: colors.ombre,
+        shadowOpacity: 0.08,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: -3 },
+        elevation: 8,
+    },
+    item: { flex: 1, alignItems: 'center', gap: 4 },
+    label: { fontSize: 11 },
+    badge: {
+        position: 'absolute',
+        top: -5,
+        right: -10,
+        minWidth: 18,
+        height: 18,
+        borderRadius: 9,
+        paddingHorizontal: 4,
+        borderWidth: 2,
+        borderColor: colors.surface,
+        backgroundColor: colors.terracotta,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    badgeTexte: { fontFamily: FONTS.bold, fontSize: 9, color: BLANC },
+});

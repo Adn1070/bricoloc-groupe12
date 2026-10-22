@@ -1,3 +1,6 @@
+import { BRICOLEURS } from './bricoleurs';
+import { joursAvant } from '../utils/dates';
+
 // Libellés de tous les statuts d'une mission (design system)
 export const STATUT_LABELS = {
     publiee: 'Publiée',
@@ -9,8 +12,81 @@ export const STATUT_LABELS = {
     refusee: 'Refusée',
 };
 
+// Statut affiché selon l'étape de la mission
+// (publiee devient en_candidature dès qu'il y a des candidatures)
+export function statutDeMission(mission) {
+    switch (mission.etape) {
+        case 'acceptee':
+        case 'rdv_fixe':
+            return 'acceptee';
+        case 'en_cours':
+        case 'attente_paiement':
+            return 'en_cours';
+        case 'terminee':
+            return 'terminee';
+        default:
+            return mission.candidatures?.length > 0 ? 'en_candidature' : 'publiee';
+    }
+}
+
+// Complète une mission avec tous les champs du modèle et recalcule son statut
+// auteurId, client { id, nom }, photos, duree ('< 1h' | 'Environ 2h' | 'Demi-journée'),
+// materiel ('fourni' | 'a_apporter'), datePublication, candidatures, bricoleurAccepte,
+// etape ('publiee' | 'acceptee' | 'rdv_fixe' | 'en_cours' | 'attente_paiement' | 'terminee'),
+// rendezVous, paiement { prix, commission, net, moyen, date },
+// avisClient (avis laissé par le client), avisBricoleur (avis laissé par le bricoleur)
+export function completerMission(mission) {
+    const complete = {
+        auteurId: mission.client?.id ?? null,
+        photos: mission.photo ? [mission.photo] : [],
+        photo: mission.photos?.[0] ?? null,
+        duree: 'Environ 2h',
+        materiel: 'fourni',
+        datePublication: new Date().toISOString(),
+        candidatures: [],
+        bricoleurAccepte: null,
+        etape: 'publiee',
+        rendezVous: null,
+        paiement: null,
+        avisClient: null,
+        avisBricoleur: null,
+        ...mission,
+    };
+    return { ...complete, statut: statutDeMission(complete) };
+}
+
+// Candidature d'exemple en attente, pour un bricoleur donné
+export function candidatureDe(bricoleur, prix) {
+    return {
+        id: `cand-${bricoleur.id}-${Date.now()}`,
+        bricoleur,
+        message: bricoleur.message,
+        disponibilite: bricoleur.disponibilite,
+        tarif: prix,
+        statut: 'en_attente',
+        date: new Date().toISOString(),
+    };
+}
+
+// Mission publiée par l'utilisateur avec déjà 3 candidatures (démo rapide)
+const MA_MISSION = {
+    id: 'moi-1',
+    titre: 'Monter un meuble IKEA',
+    description: "Une commode MALM 6 tiroirs à monter dans la chambre. Toutes les pièces et la notice sont là.",
+    prix: 50,
+    quartier: 'Ixelles',
+    latitude: 50.8333,
+    longitude: 4.3667,
+    auteurId: 'moi',
+    client: { id: 'moi', nom: 'Moi' },
+    duree: 'Environ 2h',
+    materiel: 'a_apporter',
+    datePublication: joursAvant(1),
+    candidatures: BRICOLEURS.map((b, index) => ({ ...candidatureDe(b, 50), id: `cand-demo-${index}` })),
+};
+
 // Missions de démonstration (les plus récentes en premier)
-export const MISSIONS_INITIALES = [
+const EXEMPLES = [
     {
         id: '1',
         titre: 'Monter une armoire IKEA',
@@ -19,8 +95,8 @@ export const MISSIONS_INITIALES = [
         quartier: 'Ixelles',
         latitude: 50.8333,
         longitude: 4.3667,
-        statut: 'publiee',
-        client: 'Sofia B.',
+        client: { id: 'c1', nom: 'Sofia B.' },
+        datePublication: joursAvant(1),
     },
     {
         id: '2',
@@ -30,8 +106,8 @@ export const MISSIONS_INITIALES = [
         quartier: 'Schaerbeek',
         latitude: 50.867,
         longitude: 4.373,
-        statut: 'publiee',
-        client: 'Karim L.',
+        client: { id: 'c2', nom: 'Karim L.' },
+        datePublication: joursAvant(2),
     },
     {
         id: '3',
@@ -41,8 +117,8 @@ export const MISSIONS_INITIALES = [
         quartier: 'Saint-Gilles',
         latitude: 50.8274,
         longitude: 4.3453,
-        statut: 'publiee',
-        client: 'Mehdi A.',
+        client: { id: 'c3', nom: 'Mehdi A.' },
+        datePublication: joursAvant(3),
     },
     {
         id: '4',
@@ -52,8 +128,8 @@ export const MISSIONS_INITIALES = [
         quartier: 'Uccle',
         latitude: 50.8003,
         longitude: 4.3365,
-        statut: 'publiee',
-        client: 'Agnieszka W.',
+        client: { id: 'c4', nom: 'Agnieszka W.' },
+        datePublication: joursAvant(4),
     },
     {
         id: '5',
@@ -63,8 +139,9 @@ export const MISSIONS_INITIALES = [
         quartier: 'Woluwe-Saint-Lambert',
         latitude: 50.849,
         longitude: 4.429,
-        statut: 'en_cours',
-        client: 'Thomas V.',
+        etape: 'en_cours',
+        client: { id: 'c5', nom: 'Thomas V.' },
+        datePublication: joursAvant(5),
     },
     {
         id: '6',
@@ -74,8 +151,8 @@ export const MISSIONS_INITIALES = [
         quartier: 'Forest',
         latitude: 50.81,
         longitude: 4.325,
-        statut: 'publiee',
-        client: 'Fatou D.',
+        client: { id: 'c6', nom: 'Fatou D.' },
+        datePublication: joursAvant(6),
     },
     {
         id: '7',
@@ -85,8 +162,8 @@ export const MISSIONS_INITIALES = [
         quartier: 'Jette',
         latitude: 50.878,
         longitude: 4.326,
-        statut: 'publiee',
-        client: 'Luca R.',
+        client: { id: 'c7', nom: 'Luca R.' },
+        datePublication: joursAvant(7),
     },
     {
         id: '8',
@@ -96,7 +173,12 @@ export const MISSIONS_INITIALES = [
         quartier: 'Etterbeek',
         latitude: 50.8352,
         longitude: 4.389,
-        statut: 'terminee',
-        client: 'Julie D.',
+        etape: 'terminee',
+        client: { id: 'c8', nom: 'Julie D.' },
+        datePublication: joursAvant(8),
     },
 ];
+
+// Missions de démonstration, complétées avec tous les champs du modèle
+export const MISSIONS_INITIALES = [MA_MISSION, ...EXEMPLES].map(completerMission);
+

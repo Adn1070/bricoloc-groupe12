@@ -10,12 +10,25 @@ import { envoyerNotification } from '../utils/notifications';
 import Badge from '../components/badge';
 import Bouton from '../components/bouton';
 import { ARDOISE, BLANC, FONTS, TYPO, initiales, useTheme } from '../theme';
+import { useMissions } from '../missions';
+import MissionDetailClient from './mission-detail-client';
 
-export default function MissionDetail({ mission, onBack, onContacter }) {
+// Détail d'une mission : vue client pour mes missions, sinon vue bricoleur (postuler)
+// distanceKm : distance calculée sur l'accueil (optionnelle)
+export default function MissionDetail({ missionId, distanceKm, nav }) {
+    const { trouverMission } = useMissions();
+    const mission = trouverMission(missionId);
+    if (!mission) return null;
+    if (mission.auteurId === 'moi') return <MissionDetailClient mission={mission} nav={nav} />;
+    return <DetailBricoleur mission={{ ...mission, distanceKm }} nav={nav} />;
+}
+
+// Vue bricoleur : description, zone et bouton Postuler
+function DetailBricoleur({ mission, nav }) {
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const peutPostuler = mission.statut === 'publiee';
+    const peutPostuler = mission.statut === 'publiee' || mission.statut === 'en_candidature';
 
     // Coordonnées de la mission, sinon celles de son quartier (null si inconnu)
     const zone =
@@ -32,14 +45,14 @@ export default function MissionDetail({ mission, onBack, onContacter }) {
         // Sera remplacé par une vraie notification push envoyée par le serveur quand l'API existera.
         envoyerNotification(
             'Candidature acceptée',
-            `${mission.client} a accepté ta candidature pour « ${mission.titre} ».`,
+            `${mission.client?.nom} a accepté ta candidature pour « ${mission.titre} ».`,
             8
         );
     };
 
     return (
         <View style={styles.container}>
-            <TouchableOpacity style={[styles.retour, { top: insets.top + 8 }]} onPress={onBack}>
+            <TouchableOpacity style={[styles.retour, { top: insets.top + 8 }]} onPress={nav.retour}>
                 <Feather name="arrow-left" size={20} color={ARDOISE} />
             </TouchableOpacity>
 
@@ -60,10 +73,10 @@ export default function MissionDetail({ mission, onBack, onContacter }) {
 
                     <View style={styles.vendeur}>
                         <View style={styles.vendeurAvatar}>
-                            <Text style={styles.vendeurInitiales}>{initiales(mission.client)}</Text>
+                            <Text style={styles.vendeurInitiales}>{initiales(mission.client?.nom)}</Text>
                         </View>
                         <View style={{ flex: 1 }}>
-                            <Text style={styles.vendeurNom}>{mission.client}</Text>
+                            <Text style={styles.vendeurNom}>{mission.client?.nom}</Text>
                             <Text style={styles.vendeurLieu}>
                                 {mission.quartier}
                                 {/* Distance calculée sur l'accueil, si la position est connue */}
@@ -75,7 +88,7 @@ export default function MissionDetail({ mission, onBack, onContacter }) {
                             onPress={() => {
                                 // Petit choc puis ouverture de la conversation avec le client
                                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                onContacter(mission);
+                                nav.ouvrirChat(mission.client?.nom, mission.titre);
                             }}
                         >
                             <Feather name="message-circle" size={18} color={BLANC} />

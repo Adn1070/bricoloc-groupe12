@@ -1,28 +1,31 @@
 import { useMemo } from 'react';
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import { BLANC, JOUR, TYPO, useTheme } from '../theme';
 
 // Bouton du design system : pleine largeur, hauteur 52, 4 variantes
 // 'principal' (orange), 'secondaire' (contour orange), 'plein' (ardoise / clair la nuit), 'positif' (vert + WhatsApp)
-export default function Bouton({ titre, onPress, variante = 'principal', icone, desactive = false, style }) {
+// compact : petit bouton (hauteur 36) ; chargement : roue d'attente à la place de l'icône
+export default function Bouton({ titre, onPress, variante = 'principal', icone, desactive = false, compact = false, chargement = false, style }) {
     const { colors } = useTheme();
     const v = useMemo(() => variantes(colors)[variante] || variantes(colors).principal, [colors, variante]);
 
     return (
         <TouchableOpacity
-            style={[styles.bouton, v.bouton, desactive && styles.desactive, style]}
+            style={[styles.bouton, v.bouton, compact && styles.compact, desactive && styles.desactive, style]}
             onPress={onPress}
-            disabled={desactive}
+            disabled={desactive || chargement}
             activeOpacity={0.85}
         >
             {/* Icône : WhatsApp pour la variante positive, sinon une icône Feather optionnelle */}
-            {variante === 'positif' ? (
+            {chargement ? (
+                <ActivityIndicator color={v.texte} />
+            ) : variante === 'positif' ? (
                 <FontAwesome name="whatsapp" size={20} color={v.texte} />
             ) : (
                 icone && <Feather name={icone} size={18} color={v.texte} />
             )}
-            <Text style={[styles.texte, { color: v.texte }]}>{titre}</Text>
+            <Text style={[styles.texte, compact && styles.texteCompact, { color: v.texte }]}>{titre}</Text>
         </TouchableOpacity>
     );
 }
@@ -48,6 +51,8 @@ const styles = StyleSheet.create({
         gap: 8,
         paddingHorizontal: 16,
     },
+    compact: { alignSelf: 'auto', height: 36, borderRadius: 10, paddingHorizontal: 14 },
+    texteCompact: { fontSize: 13 },
     desactive: { opacity: 0.5 },
     texte: TYPO.bouton,
 });

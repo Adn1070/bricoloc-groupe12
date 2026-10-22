@@ -4,16 +4,22 @@ import * as Haptics from 'expo-haptics';
 import HomeScreen from '../app/home';
 import MissionDetail from '../screens/mission-detail';
 import PublierScreen from '../screens/publier';
+import MissionPublieeScreen from '../screens/mission-publiee';
+import BricoleurAccepteScreen from '../screens/bricoleur-accepte';
+import SuiviMissionScreen from '../screens/suivi-mission';
+import PaiementScreen from '../screens/paiement';
+import MissionTermineeScreen from '../screens/mission-terminee';
+import EvaluationScreen from '../screens/evaluation';
 import MessagesScreen from '../screens/messages';
 import ChatScreen from '../screens/chat';
 import ProfilScreen from '../screens/profil';
 import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
 import BoutonAjouter from './bouton-ajouter';
-import { MISSIONS_INITIALES } from '../data/missions';
 import { CONVERSATIONS_INITIALES } from '../data/conversations';
 import { useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
+import { useMissions } from '../missions';
 import {
     activerNotifications,
     demanderPermissionNotifications,
@@ -38,14 +44,29 @@ export default function MainApp() {
     const { roleActif } = useUtilisateur();
     const estClient = roleActif === 'client';
     const styles = useMemo(() => creerStyles(colors), [colors]);
+    // Missions partagées (contexte), voir src/missions.js
+    const { missions, publierMission } = useMissions();
     const [tab, setTab] = useState('missions');
-    const [missions, setMissions] = useState(MISSIONS_INITIALES);
-    const [selectedMission, setSelectedMission] = useState(null);
     const [conversations, setConversations] = useState(CONVERSATIONS_INITIALES);
-    const [conversationOuverteId, setConversationOuverteId] = useState(null);
     const [notificationsOn, setNotificationsOn] = useState(notificationsSontActives);
-    // Publier n'est plus un onglet : écran ouvert par le bouton "+" de l'accueil
-    const [publierOuvert, setPublierOuvert] = useState(false);
+
+    // Navigation par états avec une petite pile d'écrans :
+    // chaque onglet affiche son écran de base, et on empile par-dessus les écrans
+    // ouverts (détail, publier, suivi, paiement…). Le haut de la pile est affiché.
+    // ouvrir(nom, params) empile, retour() dépile, retourAccueil() revient à l'accueil.
+    // Changer d'onglet vide la pile.
+    const [pile, setPile] = useState([]);
+    const ecran = pile[pile.length - 1] ?? null;
+
+    // Empile un écran ({ remplacer: true } remplace l'écran du haut, ex. après publication)
+    const ouvrir = (nom, params = {}, { remplacer = false } = {}) => {
+        setPile((p) => [...(remplacer ? p.slice(0, -1) : p), { nom, params }]);
+    };
+    const retour = () => setPile((p) => p.slice(0, -1));
+    const retourAccueil = () => {
+        setPile([]);
+        setTab('missions');
+    };
 
     // Demande la permission de notifier à l'ouverture de l'app principale
     useEffect(() => {
@@ -58,29 +79,29 @@ export default function MainApp() {
         activerNotifications(actif);
     };
 
-    // Copie de l'id ouvert, lisible plus tard dans le minuteur de la simulation
+    // Conversation affichée (haut de la pile), et sa copie lisible dans le minuteur de la simulation
+    const conversationOuverteId = ecran?.nom === 'chat' ? ecran.params.conversationId : null;
     const conversationOuverteRef = useRef(null);
     useEffect(() => {
         conversationOuverteRef.current = conversationOuverteId;
     }, [conversationOuverteId]);
 
-    // Changer d'onglet ferme la mission et la conversation ouvertes
+    // Changer d'onglet vide la pile (ferme les écrans ouverts)
     const changeTab = (nouvelOnglet) => {
-        setSelectedMission(null);
-        setConversationOuverteId(null);
-        setPublierOuvert(false);
+        setPile([]);
         setTab(nouvelOnglet);
     };
 
-    const publierMission = (nouvelleMission) => {
-        setMissions([nouvelleMission, ...missions]);
-        changeTab('missions');
+    // Publication : la mission est ajoutée, l'écran de confirmation remplace le formulaire
+    const publier = (donnees) => {
+        const mission = publierMission(donnees);
+        ouvrir('mission-publiee', { missionId: mission.id }, { remplacer: true });
     };
 
     // Ouvre une conversation et marque ses messages comme lus
     const ouvrirConversation = (id) => {
         setConversations((liste) => liste.map((c) => (c.id === id ? { ...c, nonLus: 0 } : c)));
-        setConversationOuverteId(id);
+        ouvrir('chat', { conversationId: id });
     };
 
     // Ajoute un message à une conversation
@@ -123,23 +144,28 @@ export default function MainApp() {
         }, 1500);
     };
 
-    // Contacter le client d'une mission : conversation existante ou nouvelle
-    const contacter = (mission) => {
-        const existante = conversations.find(
-            (c) => c.nom === mission.client && c.mission === mission.titre
-        );
-        let id = existante?.id;
-        if (!existante) {
-            id = `c${Date.now()}`;
-            const nouvelle = { id, nom: mission.client, mission: mission.titre, nonLus: 0, messages: [] };
-            setConversations((liste) => [nouvelle, ...liste]);
-        }
-        changeTab('messages');
-        ouvrirConversation(id);
+    // Conversation avec une personne pour une mission : existante, sinon créée. Renvoie son id.
+    const creerConversation = (nom, titreMission) => {
+        const existante = conversations.find((c) => c.nom === nom && c.mission === titreMission);
+        if (existante) return existante.id;
+        const id = `c${Date.now()}`;
+        const nouvelle = { id, nom, mission: titreMission, nonLus: 0, messages: [] };
+        setConversations((liste) => [nouvelle, ...liste]);
+        return id;
     };
+
+    // Ouvre (ou crée) la conversation avec une personne, par-dessus l'écran actuel
+    const ouvrirChat = (nom, titreMission) => ouvrirConversation(creerConversation(nom, titreMission));
+
+    // Fonctions de navigation passées aux écrans
+    const nav = { ouvrir, retour, retourAccueil, ouvrirChat, creerConversation };
 
     // Conversation actuellement ouverte (ou undefined)
     const conversationOuverte = conversations.find((c) => c.id === conversationOuverteId);
+
+    // Écran du haut de la pile (null = écran de base de l'onglet) et sa mission
+    const nomEcran = ecran?.nom ?? null;
+    const missionId = ecran?.params.missionId;
 
     // Total des messages non lus, pour le badge de l'onglet Chat
     const totalNonLus = conversations.reduce((total, c) => total + c.nonLus, 0);
@@ -147,38 +173,42 @@ export default function MainApp() {
     return (
         <View style={styles.container}>
             <View style={styles.contenu}>
-                {/* Accueil : la liste, avec le bouton flottant "+" pour publier */}
-                {tab === 'missions' && !selectedMission && !publierOuvert && (
-                    <>
-                        <HomeScreen missions={missions} onSelectMission={setSelectedMission} />
-                        {estClient && <BoutonAjouter onPress={() => setPublierOuvert(true)} />}
-                    </>
+                {/* Un écran est ouvert : il passe devant l'écran de base de l'onglet */}
+                {nomEcran === 'detail' && (
+                    <MissionDetail missionId={missionId} distanceKm={ecran.params.distanceKm} nav={nav} />
                 )}
-                {tab === 'missions' && selectedMission && (
-                    <MissionDetail
-                        mission={selectedMission}
-                        onBack={() => setSelectedMission(null)}
-                        onContacter={contacter}
-                    />
-                )}
-                {/* Écran Publier ouvert depuis l'accueil, la flèche retour y revient */}
-                {tab === 'missions' && publierOuvert && estClient && (
-                    <PublierScreen onPublish={publierMission} onBack={() => setPublierOuvert(false)} />
-                )}
-                {/* Onglet Mes missions (écran provisoire) */}
-                {tab === 'mes-missions' && <MesMissionsScreen />}
-                {/* Onglet Chat : la discussion ouverte, sinon la liste */}
-                {tab === 'messages' && conversationOuverte && (
+                {/* Publier n'est accessible qu'en mode client */}
+                {nomEcran === 'publier' && estClient && <PublierScreen onPublish={publier} onBack={retour} />}
+                {nomEcran === 'mission-publiee' && <MissionPublieeScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'bricoleur-accepte' && <BricoleurAccepteScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'suivi' && <SuiviMissionScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'paiement' && <PaiementScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'mission-terminee' && <MissionTermineeScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'evaluation' && <EvaluationScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'chat' && conversationOuverte && (
                     <ChatScreen
                         conversation={conversationOuverte}
-                        onBack={() => setConversationOuverteId(null)}
+                        onBack={retour}
                         onSend={(texte) => envoyerMessage(conversationOuverte.id, texte)}
                     />
                 )}
-                {tab === 'messages' && !conversationOuverte && (
+                {/* Accueil : la liste, avec le bouton flottant "+" (mode client) pour publier */}
+                {!ecran && tab === 'missions' && (
+                    <>
+                        <HomeScreen
+                            missions={missions}
+                            onSelectMission={(m) => ouvrir('detail', { missionId: m.id, distanceKm: m.distanceKm })}
+                        />
+                        {estClient && <BoutonAjouter onPress={() => ouvrir('publier')} />}
+                    </>
+                )}
+                {/* Onglet Mes missions */}
+                {!ecran && tab === 'mes-missions' && <MesMissionsScreen nav={nav} />}
+                {/* Onglet Chat : la liste des conversations */}
+                {!ecran && tab === 'messages' && (
                     <MessagesScreen conversations={conversations} onOpen={ouvrirConversation} />
                 )}
-                {tab === 'profil' && (
+                {!ecran && tab === 'profil' && (
                     <ProfilScreen
                         notificationsOn={notificationsOn}
                         onChangeNotifications={changerNotifications}

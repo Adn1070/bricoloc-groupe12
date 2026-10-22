@@ -20,6 +20,7 @@ import Logo from '../components/logo';
 import Bouton from '../components/bouton';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { UtilisateurProvider } from '../utilisateur';
+import { MissionsProvider } from '../missions';
 
 // Les 3 rôles proposés à la connexion
 const ROLES = [
@@ -122,11 +123,13 @@ export default function LoginScreen() {
     setErreurs({});
   };
 
-  // Connecté : l'app principale, avec l'utilisateur accessible partout
+  // Connecté : l'app principale, avec l'utilisateur et les missions accessibles partout
   if (utilisateur) {
     return (
       <UtilisateurProvider utilisateur={utilisateur} onDeconnexion={deconnexion}>
-        <MainApp />
+        <MissionsProvider>
+          <MainApp />
+        </MissionsProvider>
       </UtilisateurProvider>
     );
   }

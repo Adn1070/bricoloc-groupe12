@@ -1,0 +1,222 @@
+import { useMemo, useState } from 'react';
+import { View, Text, Image, ScrollView, TouchableOpacity, Alert, StyleSheet, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Avatar from '../components/avatar';
+import Badge from '../components/badge';
+import Bouton from '../components/bouton';
+import { FONTS, JOUR, TYPO, useTheme } from '../theme';
+import { useMissions } from '../missions';
+import { ilYA } from '../utils/dates';
+import { ouvrirWhatsApp } from '../utils/whatsapp';
+
+// Une candidature reçue : bricoleur, note, distance, message et boutons Accepter / Refuser
+function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, styles, colors }) {
+    const [ouvert, setOuvert] = useState(false);
+    const { bricoleur } = candidature;
+    const refusee = candidature.statut === 'refusee';
+    const acceptee = candidature.statut === 'acceptee';
+
+    return (
+        <View style={[styles.candidature, refusee && styles.candidatureRefusee]}>
+            <View style={styles.candidatureHaut}>
+                <Avatar nom={bricoleur.nom} />
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.candidatNom}>{bricoleur.nom}</Text>
+                    {/* Note, nombre d'avis et distance */}
+                    <View style={styles.noteLigne}>
+                        <Feather name="star" size={13} color={JOUR.terracotta} />
+                        <Text style={styles.noteTexte}>
+                            {String(bricoleur.note).replace('.', ',')}{' '}
+                            <Text style={styles.discret}>({bricoleur.nbAvis} avis) · {bricoleur.distanceKm} km</Text>
+                        </Text>
+                    </View>
+                </View>
+                {refusee && <Badge statut="refusee" />}
+                {acceptee && <Badge statut="acceptee" />}
+            </View>
+
+            {/* Message sur 2 lignes, en entier au toucher */}
+            <TouchableOpacity onPress={() => setOuvert(!ouvert)} activeOpacity={0.8}>
+                <Text style={styles.message} numberOfLines={ouvert ? undefined : 2}>
+                    {candidature.message}
+                </Text>
+            </TouchableOpacity>
+            {candidature.disponibilite && (
+                <Text style={styles.discret}>Disponible : {candidature.disponibilite}</Text>
+            )}
+
+            {/* Réponse du client tant qu'aucun bricoleur n'est accepté */}
+            {peutRepondre && candidature.statut === 'en_attente' && (
+                <View style={styles.reponses}>
+                    <Bouton titre="Accepter" compact onPress={onAccepter} style={{ flex: 1 }} />
+                    <Bouton titre="Refuser" compact variante="secondaire" onPress={onRefuser} style={{ flex: 1 }} />
+                </View>
+            )}
+        </View>
+    );
+}
+
+// Détail d'une mission que j'ai publiée : infos et candidatures reçues
+export default function MissionDetailClient({ mission, nav }) {
+    const { colors } = useTheme();
+    const styles = useMemo(() => creerStyles(colors), [colors]);
+    const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    const { accepterCandidature, refuserCandidature } = useMissions();
+    const accepte = mission.bricoleurAccepte;
+
+    // Accepter : confirmation, puis les autres candidatures sont refusées,
+    // la conversation avec le bricoleur est préparée et on affiche la confirmation
+    const accepter = (candidature) => {
+        Alert.alert('Accepter ce bricoleur ?', `${candidature.bricoleur.nom} sera prévenu et les autres candidatures seront refusées.`, [
+            { text: 'Annuler', style: 'cancel' },
+            {
+                text: 'Accepter',
+                onPress: () => {
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    accepterCandidature(mission.id, candidature.id);
+                    nav.creerConversation(candidature.bricoleur.nom, mission.titre);
+                    nav.ouvrir('bricoleur-accepte', { missionId: mission.id });
+                },
+            },
+        ]);
+    };
+
+    // Refuser : petit choc, la candidature est grisée
+    const refuser = (candidature) => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        refuserCandidature(mission.id, candidature.id);
+    };
+
+    return (
+        <View style={styles.container}>
+            <TouchableOpacity style={[styles.retour, { top: insets.top + 8 }]} onPress={nav.retour}>
+                <Feather name="arrow-left" size={20} color={colors.texte} />
+            </TouchableOpacity>
+
+            <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+                {/* Photos de la mission (défilement horizontal) */}
+                {mission.photos.length > 0 ? (
+                    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+                        {mission.photos.map((uri) => (
+                            <Image key={uri} source={{ uri }} style={[styles.photo, { width }]} />
+                        ))}
+                    </ScrollView>
+                ) : (
+                    <View style={[styles.photo, styles.photoVide]}>
+                        <Feather name="image" size={40} color={colors.placeholderIcone} />
+                    </View>
+                )}
+
+                <View style={styles.contenu}>
+                    {/* Titre, statut, lieu, date et prix */}
+                    <Text style={styles.titre}>{mission.titre}</Text>
+                    <Badge statut={mission.statut} style={styles.badge} />
+                    <View style={styles.infoLigne}>
+                        <Feather name="map-pin" size={13} color={colors.texteDiscret} />
+                        <Text style={styles.discret}>{mission.quartier}</Text>
+                        <Text style={styles.discret}>· Publiée {ilYA(mission.datePublication)}</Text>
+                    </View>
+                    <Text style={styles.prix}>{mission.prix} €</Text>
+
+                    {/* Mission acceptée : accès au suivi */}
+                    {mission.etape !== 'publiee' && (
+                        <Bouton
+                            titre="Suivre la mission"
+                            icone="clipboard"
+                            onPress={() => nav.ouvrir('suivi', { missionId: mission.id })}
+                            style={styles.suivre}
+                        />
+                    )}
+
+                    {/* Candidatures reçues */}
+                    <Text style={styles.sectionTitre}>Candidatures ({mission.candidatures.length})</Text>
+                    {mission.candidatures.length === 0 && (
+                        <Text style={styles.discret}>
+                            {"Aucune candidature pour l'instant. Tu seras notifié dès qu'un bricoleur postule."}
+                        </Text>
+                    )}
+                    {mission.candidatures.map((c) => (
+                        <CarteCandidature
+                            key={c.id}
+                            candidature={c}
+                            peutRepondre={!accepte}
+                            onAccepter={() => accepter(c)}
+                            onRefuser={() => refuser(c)}
+                            styles={styles}
+                            colors={colors}
+                        />
+                    ))}
+
+                    {/* Contact avec le bricoleur accepté */}
+                    {accepte && (
+                        <View style={styles.contact}>
+                            <Bouton
+                                titre="Contacter via WhatsApp"
+                                variante="positif"
+                                onPress={() => ouvrirWhatsApp(`Bonjour ${accepte.nom}, c'est pour la mission « ${mission.titre} » sur BricoLoc.`)}
+                            />
+                            <Bouton
+                                titre="Ouvrir le chat"
+                                variante="plein"
+                                icone="message-circle"
+                                onPress={() => nav.ouvrirChat(accepte.nom, mission.titre)}
+                            />
+                        </View>
+                    )}
+                </View>
+            </ScrollView>
+        </View>
+    );
+}
+
+const creerStyles = (colors) =>
+    StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.fond },
+    retour: {
+        position: 'absolute',
+        left: 16,
+        zIndex: 10,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: colors.surface,
+        alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: colors.ombre,
+        shadowOpacity: 0.12,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 4,
+    },
+    photo: { height: 220, backgroundColor: colors.placeholder },
+    photoVide: { alignItems: 'center', justifyContent: 'center' },
+    contenu: { padding: 16 },
+    titre: { ...TYPO.h1, color: colors.texte },
+    badge: { marginTop: 8 },
+    infoLigne: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 },
+    discret: { ...TYPO.petit, color: colors.texteDiscret },
+    prix: { fontFamily: FONTS.bold, fontSize: 22, color: colors.texte, marginTop: 8 },
+    suivre: { marginTop: 16 },
+    sectionTitre: { ...TYPO.h2, color: colors.texte, marginTop: 24, marginBottom: 12 },
+    // Carte d'une candidature
+    candidature: {
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        borderRadius: 14,
+        padding: 12,
+        marginBottom: 12,
+        gap: 8,
+    },
+    candidatureRefusee: { opacity: 0.5 },
+    candidatureHaut: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    candidatNom: { ...TYPO.h3, color: colors.texte },
+    noteLigne: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+    noteTexte: { ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texte },
+    message: { ...TYPO.texte, lineHeight: 20, color: colors.texteSecondaire },
+    reponses: { flexDirection: 'row', gap: 8, marginTop: 4 },
+    contact: { gap: 12, marginTop: 12 },
+});

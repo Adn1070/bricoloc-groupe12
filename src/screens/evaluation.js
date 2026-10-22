@@ -9,32 +9,17 @@ import {
     TouchableWithoutFeedback,
     StyleSheet,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
 import Bouton from '../components/bouton';
+import Etoile from '../components/etoile';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 
 // Libellé affiché selon la note choisie
 const LIBELLES = { 1: 'Décevant', 2: 'Moyen', 3: 'Correct', 4: 'Très bon travail !', 5: 'Excellent !' };
 const MAX_CARACTERES = 300;
-
-// Étoile Feather dessinée en SVG pour pouvoir la remplir
-function Etoile({ pleine, couleurVide, taille = 40 }) {
-    return (
-        <Svg width={taille} height={taille} viewBox="0 0 24 24">
-            <Path
-                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-                stroke={pleine ? JOUR.terracotta : couleurVide}
-                fill={pleine ? JOUR.terracotta : 'none'}
-                strokeWidth={1.6}
-                strokeLinejoin="round"
-            />
-        </Svg>
-    );
-}
 
 // Évaluation du bricoleur par le client, à la fin de la mission
 export default function EvaluationScreen({ missionId, nav }) {

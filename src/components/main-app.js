@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
 import HomeScreen from '../app/home';
 import MissionDetail from '../screens/mission-detail';
 import PublierScreen from '../screens/publier';
@@ -10,6 +11,11 @@ import SuiviMissionScreen from '../screens/suivi-mission';
 import PaiementScreen from '../screens/paiement';
 import MissionTermineeScreen from '../screens/mission-terminee';
 import EvaluationScreen from '../screens/evaluation';
+import MaCandidatureScreen from '../screens/ma-candidature';
+import CandidatureEnvoyeeScreen from '../screens/candidature-envoyee';
+import MissionRealiseeScreen from '../screens/mission-realisee';
+import PaiementRecuScreen from '../screens/paiement-recu';
+import AvisClientScreen from '../screens/avis-client';
 import MessagesScreen from '../screens/messages';
 import ChatScreen from '../screens/chat';
 import ProfilScreen from '../screens/profil';
@@ -71,6 +77,18 @@ export default function MainApp() {
     // Demande la permission de notifier à l'ouverture de l'app principale
     useEffect(() => {
         demanderPermissionNotifications();
+    }, []);
+
+    // Toucher une notification ouvre l'écran concerné (data { ecran, missionId }),
+    // par-dessus l'onglet Mes missions
+    useEffect(() => {
+        const abonnement = Notifications.addNotificationResponseReceivedListener((reponse) => {
+            const { ecran: nom, missionId } = reponse.notification.request.content.data ?? {};
+            if (!nom) return;
+            setTab('mes-missions');
+            setPile([{ nom, params: { missionId } }]);
+        });
+        return () => abonnement.remove();
     }, []);
 
     // Interrupteur "Notifications" du profil
@@ -157,8 +175,32 @@ export default function MainApp() {
     // Ouvre (ou crée) la conversation avec une personne, par-dessus l'écran actuel
     const ouvrirChat = (nom, titreMission) => ouvrirConversation(creerConversation(nom, titreMission));
 
+    // Message reçu d'une personne (SIMULATION côté client) : conversation trouvée ou créée,
+    // message ajouté et compté comme non lu. Tout se fait dans le setState pour rester à jour
+    // même quand c'est appelé plus tard par un minuteur.
+    const recevoirMessage = (nom, titreMission, texte) => {
+        const message = { id: `${Date.now()}-recu`, texte, de: 'autre', heure: heureActuelle() };
+        setConversations((liste) => {
+            const existante = liste.find((c) => c.nom === nom && c.mission === titreMission);
+            if (existante) {
+                return liste.map((c) =>
+                    c.id === existante.id ? { ...c, messages: [...c.messages, message], nonLus: c.nonLus + 1 } : c
+                );
+            }
+            return [{ id: `c${Date.now()}`, nom, mission: titreMission, nonLus: 1, messages: [message] }, ...liste];
+        });
+    };
+
     // Fonctions de navigation passées aux écrans
-    const nav = { ouvrir, retour, retourAccueil, ouvrirChat, creerConversation };
+    const nav = {
+        ouvrir,
+        retour,
+        retourAccueil,
+        ouvrirChat,
+        creerConversation,
+        recevoirMessage,
+        changerOnglet: changeTab,
+    };
 
     // Conversation actuellement ouverte (ou undefined)
     const conversationOuverte = conversations.find((c) => c.id === conversationOuverteId);
@@ -185,6 +227,12 @@ export default function MainApp() {
                 {nomEcran === 'paiement' && <PaiementScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'mission-terminee' && <MissionTermineeScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'evaluation' && <EvaluationScreen missionId={missionId} nav={nav} />}
+                {/* Écrans du parcours bricoleur */}
+                {nomEcran === 'ma-candidature' && <MaCandidatureScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'candidature-envoyee' && <CandidatureEnvoyeeScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'mission-realisee' && <MissionRealiseeScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'paiement-recu' && <PaiementRecuScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'avis-client' && <AvisClientScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'chat' && conversationOuverte && (
                     <ChatScreen
                         conversation={conversationOuverte}

@@ -3,17 +3,27 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JOUR, TYPO, useTheme } from '../theme';
 
-// Grand cercle vert clair avec une coche verte (écrans de succès)
-export function CercleSucces() {
+// Grand cercle vert clair avec une icône verte (coche par défaut) pour les écrans de succès
+export function CercleSucces({ icone = 'check' }) {
     return (
         <View style={styles.cercle}>
-            <Feather name="check" size={48} color={JOUR.vert} />
+            <Feather name={icone} size={48} color={JOUR.vert} />
         </View>
     );
 }
 
-// Écran de résultat centré : visuel, titre h1, texte, puis les boutons (children) en bas
-export default function EcranResultat({ visuel, titre, texte, children }) {
+// Variante orange clair avec une icône orange (ex. "award")
+export function CercleOrange({ icone }) {
+    const { colors } = useTheme();
+    return (
+        <View style={[styles.cercle, { backgroundColor: colors.terracottaPale }]}>
+            <Feather name={icone} size={48} color={JOUR.terracotta} />
+        </View>
+    );
+}
+
+// Écran de résultat centré : visuel, titre h1, texte, contenu optionnel, puis les boutons (children) en bas
+export default function EcranResultat({ visuel, titre, texte, contenu, children }) {
     const { colors } = useTheme();
     const insets = useSafeAreaInsets();
     return (
@@ -22,6 +32,7 @@ export default function EcranResultat({ visuel, titre, texte, children }) {
                 {visuel}
                 <Text style={[styles.titre, { color: colors.texte }]}>{titre}</Text>
                 {texte && <Text style={[styles.texte, { color: colors.texteSecondaire }]}>{texte}</Text>}
+                {contenu}
             </View>
             <View style={styles.boutons}>{children}</View>
         </View>

@@ -19,6 +19,9 @@ const ETAPES = [
     { key: 'terminee', label: 'Mission terminée' },
 ];
 
+// Libellés adaptés côté bricoleur (le client, lui, doit payer)
+const LIBELLES_BRICOLEUR = { attente_paiement: 'En attente de validation' };
+
 // Titre de l'écran selon l'étape
 const TITRES = {
     acceptee: 'Mission acceptée',
@@ -35,12 +38,12 @@ const CRENEAUX = [
     { label: 'Cette semaine', texte: 'Rendez-vous fixé : jeudi à 10h' },
 ];
 
-// Suivi d'une mission acceptée (client, et bricoleur plus tard)
+// Suivi d'une mission acceptée, côté client ou côté bricoleur
 export default function SuiviMissionScreen({ missionId, nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { trouverMission, fixerRendezVous } = useMissions();
+    const { trouverMission, fixerRendezVous, changerEtape, signalerFinTravail } = useMissions();
     const { roleActif } = useUtilisateur();
     const mission = trouverMission(missionId);
     if (!mission) return null;
@@ -48,7 +51,10 @@ export default function SuiviMissionScreen({ missionId, nav }) {
     // Côté client : on voit le bricoleur ; côté bricoleur : on voit le client
     const estMaMission = mission.auteurId === 'moi';
     const modeClient = estMaMission && roleActif === 'client';
+    const modeBricoleur = !estMaMission && mission.bricoleurAccepte?.id === 'moi';
     const autrePersonne = estMaMission ? mission.bricoleurAccepte?.nom : mission.client?.nom;
+    // Libellé d'une étape (adapté côté bricoleur)
+    const libelle = (cle, defaut) => (modeBricoleur && LIBELLES_BRICOLEUR[cle]) || defaut;
 
     // Position de la mission dans la frise (terminée = tout est fait)
     const indexActuel = ETAPES.findIndex((e) => e.key === mission.etape);
@@ -72,6 +78,21 @@ export default function SuiviMissionScreen({ missionId, nav }) {
         ]);
     };
 
+    // Actions du bricoleur : confirmer le rendez-vous, démarrer, signaler la fin
+    const confirmerRendezVous = () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        changerEtape(mission.id, 'rdv_fixe', { rendezVous: 'Rendez-vous fixé : demain à 14h' });
+    };
+    const demarrer = () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        changerEtape(mission.id, 'en_cours');
+    };
+    const signalerFin = () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        signalerFinTravail(mission.id);
+        nav.ouvrir('mission-realisee', { missionId: mission.id });
+    };
+
     return (
         <ScrollView
             style={styles.container}
@@ -85,7 +106,7 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                 <View style={styles.cercle}>
                     <Feather name="clipboard" size={30} color={JOUR.terracotta} />
                 </View>
-                <Text style={styles.titre}>{TITRES[mission.etape] ?? 'Mission'}</Text>
+                <Text style={styles.titre}>{libelle(mission.etape, TITRES[mission.etape] ?? 'Mission')}</Text>
                 {mission.rendezVous && <Text style={styles.rdv}>{mission.rendezVous}</Text>}
             </View>
 
@@ -120,7 +141,7 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                                     etat === 'actuelle' && { fontFamily: FONTS.semi, color: colors.texte },
                                 ]}
                             >
-                                {etape.label}
+                                {libelle(etape.key, etape.label)}
                             </Text>
                         </View>
                     );
@@ -135,7 +156,28 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                 {modeClient && mission.etape === 'attente_paiement' && (
                     <Bouton titre="Valider et payer" onPress={() => nav.ouvrir('paiement', { missionId })} />
                 )}
+                {/* Actions du bricoleur selon l'étape */}
+                {modeBricoleur && mission.etape === 'acceptee' && (
+                    <Bouton titre="Confirmer le rendez-vous" icone="calendar" onPress={confirmerRendezVous} />
+                )}
+                {modeBricoleur && mission.etape === 'rdv_fixe' && (
+                    <Bouton titre="Démarrer la mission" icone="play" onPress={demarrer} />
+                )}
+                {modeBricoleur && mission.etape === 'en_cours' && (
+                    <Bouton titre="Signaler la fin du travail" icone="check-circle" onPress={signalerFin} />
+                )}
+                {modeBricoleur && mission.etape === 'terminee' && (
+                    <Bouton titre="Voir le paiement" onPress={() => nav.ouvrir('paiement-recu', { missionId })} />
+                )}
                 <Bouton titre="Voir les détails" variante="secondaire" onPress={() => nav.ouvrir('detail', { missionId })} />
+                {modeBricoleur && (
+                    <Bouton
+                        titre="Contacter le client"
+                        variante="secondaire"
+                        icone="message-circle"
+                        onPress={() => nav.ouvrirChat(mission.client?.nom, mission.titre)}
+                    />
+                )}
             </View>
         </ScrollView>
     );

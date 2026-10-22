@@ -12,7 +12,6 @@ import {
     StyleSheet,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +20,7 @@ import { distanceKm, formaterDistance } from '../utils/distance';
 import { normaliser } from '../utils/texte';
 import Badge from '../components/badge';
 import PanneauBas from '../components/panneau-bas';
+import Coeur from '../components/coeur';
 import { BLANC, FONTS, JOUR, STATUTS_COULEURS, TYPO, useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 
@@ -65,22 +65,6 @@ function Apparition({ children }) {
 
     const translateY = progression.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
     return <Animated.View style={{ opacity: progression, transform: [{ translateY }] }}>{children}</Animated.View>;
-}
-
-// Cœur Feather dessiné en SVG pour pouvoir le remplir quand la mission est en favori
-function Coeur({ plein, couleur, taille = 20 }) {
-    return (
-        <Svg width={taille} height={taille} viewBox="0 0 24 24">
-            <Path
-                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                stroke={plein ? JOUR.rouge : couleur}
-                fill={plein ? JOUR.rouge : 'none'}
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </Svg>
-    );
 }
 
 export default function HomeScreen({ missions = [], onSelectMission }) {

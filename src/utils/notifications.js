@@ -49,14 +49,15 @@ export async function demanderPermissionNotifications() {
 }
 
 // Programme une notification locale dans delaiSecondes (1 s par défaut),
-// seulement si les notifications sont activées et autorisées
-export async function envoyerNotification(titre, texte, delaiSecondes) {
+// seulement si les notifications sont activées et autorisées.
+// data { ecran, missionId } : écran ouvert quand on touche la notification (voir main-app.js)
+export async function envoyerNotification(titre, texte, delaiSecondes, data = {}) {
     if (!notificationsActives) return;
     try {
         const autorisee = await demanderPermissionNotifications();
         if (!autorisee) return;
         await Notifications.scheduleNotificationAsync({
-            content: { title: titre, body: texte },
+            content: { title: titre, body: texte, data },
             trigger: {
                 type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
                 seconds: delaiSecondes || 1,

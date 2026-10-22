@@ -1,19 +1,31 @@
-import { useMemo } from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
+import {
+    View,
+    Text,
+    Image,
+    FlatList,
+    ScrollView,
+    TouchableOpacity,
+    StyleSheet,
+    useWindowDimensions,
+} from 'react-native';
 import MapView, { Circle } from 'react-native-maps';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trouverQuartier } from '../data/quartiers';
 import { formaterDistance } from '../utils/distance';
-import { envoyerNotification } from '../utils/notifications';
+import { ilYA } from '../utils/dates';
+import Avatar from '../components/avatar';
 import Badge from '../components/badge';
 import Bouton from '../components/bouton';
-import { ARDOISE, BLANC, FONTS, TYPO, initiales, useTheme } from '../theme';
+import Coeur from '../components/coeur';
+import { ARDOISE, BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
+import { useUtilisateur } from '../utilisateur';
 import MissionDetailClient from './mission-detail-client';
 
-// Détail d'une mission : vue client pour mes missions, sinon vue bricoleur (postuler)
+// Détail d'une mission : vue client pour mes missions, sinon vue bricoleur (candidater)
 // distanceKm : distance calculée sur l'accueil (optionnelle)
 export default function MissionDetail({ missionId, distanceKm, nav }) {
     const { trouverMission } = useMissions();
@@ -23,12 +35,21 @@ export default function MissionDetail({ missionId, distanceKm, nav }) {
     return <DetailBricoleur mission={{ ...mission, distanceKm }} nav={nav} />;
 }
 
-// Vue bricoleur : description, zone et bouton Postuler
+// Vue bricoleur : photos, infos, zone, client et bouton "Candidater"
 function DetailBricoleur({ mission, nav }) {
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const peutPostuler = mission.statut === 'publiee' || mission.statut === 'en_candidature';
+    const { width } = useWindowDimensions();
+    const { roleActif } = useUtilisateur();
+    const [photoActive, setPhotoActive] = useState(0);
+    const [favori, setFavori] = useState(false);
+
+    // Ma candidature à cette mission (si j'ai déjà candidaté)
+    const maCandidature = mission.candidatures.find((c) => c.bricoleur.id === 'moi');
+    const suisAccepte = mission.bricoleurAccepte?.id === 'moi';
+    const ouverte = mission.statut === 'publiee' || mission.statut === 'en_candidature';
+    const modeBricoleur = roleActif === 'bricoleur';
 
     // Coordonnées de la mission, sinon celles de son quartier (null si inconnu)
     const zone =
@@ -36,69 +57,89 @@ function DetailBricoleur({ mission, nav }) {
             ? { latitude: mission.latitude, longitude: mission.longitude }
             : trouverQuartier(mission.quartier);
 
-    const postuler = () => {
-        // Vibration de succès : candidature envoyée
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Alert.alert('Candidature envoyée', `Ta candidature pour "${mission.titre}" a bien été envoyée.`);
-
-        // SIMULATION pour la démo : le client "accepte" 8 s plus tard.
-        // Sera remplacé par une vraie notification push envoyée par le serveur quand l'API existera.
-        envoyerNotification(
-            'Candidature acceptée',
-            `${mission.client?.nom} a accepté ta candidature pour « ${mission.titre} ».`,
-            8
-        );
+    // Favori : petit choc
+    const basculerFavori = () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        setFavori(!favori);
     };
+
+    // Numéro de la photo affichée, mis à jour à la fin du glissement
+    const changerPhoto = (evenement) => {
+        setPhotoActive(Math.round(evenement.nativeEvent.contentOffset.x / width));
+    };
+
+    // Puces d'information : durée, lieu, matériel
+    const infos = [
+        { icone: 'clock', texte: mission.duree },
+        { icone: 'home', texte: 'À domicile' },
+        { icone: 'tool', texte: mission.materiel === 'fourni' ? 'Pas de matériel requis' : 'Outils à apporter' },
+    ];
 
     return (
         <View style={styles.container}>
-            <TouchableOpacity style={[styles.retour, { top: insets.top + 8 }]} onPress={nav.retour}>
-                <Feather name="arrow-left" size={20} color={ARDOISE} />
-            </TouchableOpacity>
-
             <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={styles.photoZone}>
-                    {mission.photo ? (
-                        <Image source={{ uri: mission.photo }} style={styles.photo} />
+                {/* Carrousel de photos, avec retour, cœur et compteur par-dessus */}
+                <View>
+                    {mission.photos.length > 0 ? (
+                        <FlatList
+                            data={mission.photos}
+                            keyExtractor={(uri) => uri}
+                            horizontal
+                            pagingEnabled
+                            showsHorizontalScrollIndicator={false}
+                            onMomentumScrollEnd={changerPhoto}
+                            renderItem={({ item }) => <Image source={{ uri: item }} style={[styles.photo, { width }]} />}
+                        />
                     ) : (
-                        <Feather name="image" size={44} color={colors.placeholderIcone} />
+                        <View style={[styles.photo, styles.photoVide]}>
+                            <Feather name="image" size={44} color={colors.placeholderIcone} />
+                        </View>
+                    )}
+                    <TouchableOpacity style={[styles.boutonRond, styles.retour, { top: insets.top + 8 }]} onPress={nav.retour}>
+                        <Feather name="arrow-left" size={20} color={ARDOISE} />
+                    </TouchableOpacity>
+                    <TouchableOpacity style={[styles.boutonRond, styles.coeur, { top: insets.top + 8 }]} onPress={basculerFavori}>
+                        <Coeur plein={favori} couleur={ARDOISE} />
+                    </TouchableOpacity>
+                    {mission.photos.length > 1 && (
+                        <View style={styles.compteur}>
+                            <Text style={styles.compteurTexte}>
+                                {photoActive + 1}/{mission.photos.length}
+                            </Text>
+                        </View>
                     )}
                 </View>
 
-                <View style={styles.feuille}>
-                    {/* Badge de statut du design system */}
-                    <Badge statut={mission.statut} />
-
+                <View style={styles.contenu}>
+                    {/* Titre, statut, lieu, distance, prix et date */}
                     <Text style={styles.titre}>{mission.titre}</Text>
-
-                    <View style={styles.vendeur}>
-                        <View style={styles.vendeurAvatar}>
-                            <Text style={styles.vendeurInitiales}>{initiales(mission.client?.nom)}</Text>
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.vendeurNom}>{mission.client?.nom}</Text>
-                            <Text style={styles.vendeurLieu}>
-                                {mission.quartier}
-                                {/* Distance calculée sur l'accueil, si la position est connue */}
-                                {mission.distanceKm != null && ` · à ${formaterDistance(mission.distanceKm)} de vous`}
-                            </Text>
-                        </View>
-                        <TouchableOpacity
-                            style={styles.chat}
-                            onPress={() => {
-                                // Petit choc puis ouverture de la conversation avec le client
-                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                nav.ouvrirChat(mission.client?.nom, mission.titre);
-                            }}
-                        >
-                            <Feather name="message-circle" size={18} color={BLANC} />
-                        </TouchableOpacity>
+                    <Badge statut={mission.statut} style={styles.badge} />
+                    <View style={styles.infoLigne}>
+                        <Feather name="map-pin" size={14} color={JOUR.terracotta} />
+                        <Text style={styles.infoTexte}>
+                            {mission.quartier}
+                            {mission.distanceKm != null && ` · À ${formaterDistance(mission.distanceKm)} de vous`}
+                        </Text>
+                    </View>
+                    <Text style={styles.prix}>{mission.prix} €</Text>
+                    <View style={styles.infoLigne}>
+                        <Feather name="calendar" size={14} color={colors.texteDiscret} />
+                        <Text style={styles.infoTexte}>Publié {ilYA(mission.datePublication)}</Text>
                     </View>
 
+                    {/* Description */}
                     <Text style={styles.sectionTitre}>Description</Text>
-                    <Text style={styles.description}>
-                        {mission.description || 'Aucune description fournie.'}
-                    </Text>
+                    <Text style={styles.description}>{mission.description || 'Aucune description fournie.'}</Text>
+
+                    {/* Puces d'information */}
+                    <View style={styles.puces}>
+                        {infos.map((info) => (
+                            <View key={info.icone} style={styles.puce}>
+                                <Feather name={info.icone} size={13} color={colors.texteSecondaire} />
+                                <Text style={styles.puceTexte}>{info.texte}</Text>
+                            </View>
+                        ))}
+                    </View>
 
                     {/* Zone approximative : un cercle de 300 m plutôt que l'adresse exacte */}
                     {zone && (
@@ -129,31 +170,67 @@ function DetailBricoleur({ mission, nav }) {
                         </>
                     )}
 
-                    <View style={styles.tags}>
-                        <View style={styles.tag}>
-                            <Feather name="map-pin" size={12} color={colors.texteSecondaire} />
-                            <Text style={styles.tagTexte}>{mission.quartier}</Text>
+                    {/* Carte du client, avec accès au chat */}
+                    <View style={styles.client}>
+                        <Avatar nom={mission.client?.nom} />
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.clientNom}>{mission.client?.nom}</Text>
+                            <Text style={styles.infoTexte}>Client · {mission.quartier}</Text>
                         </View>
-                        <View style={styles.tag}>
-                            <Feather name="tool" size={12} color={colors.texteSecondaire} />
-                            <Text style={styles.tagTexte}>Montage</Text>
-                        </View>
+                        <TouchableOpacity
+                            style={styles.chat}
+                            onPress={() => {
+                                // Petit choc puis ouverture de la conversation avec le client
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                nav.ouvrirChat(mission.client?.nom, mission.titre);
+                            }}
+                        >
+                            <Feather name="message-circle" size={18} color={BLANC} />
+                        </TouchableOpacity>
                     </View>
                 </View>
             </ScrollView>
 
-            <View style={styles.barre}>
-                <View>
-                    <Text style={styles.prixLabel}>Prix proposé</Text>
-                    <Text style={styles.prix}>{mission.prix} €</Text>
-                </View>
-                {/* Bouton du design system, désactivé si la mission n'est plus disponible */}
-                <Bouton
-                    titre={peutPostuler ? 'Postuler' : 'Indisponible'}
-                    onPress={postuler}
-                    desactive={!peutPostuler}
-                    style={styles.postuler}
-                />
+            {/* Bas de l'écran : candidater, ou état de ma candidature */}
+            <View style={[styles.barre, { paddingBottom: 12 }]}>
+                {maCandidature ? (
+                    <View style={styles.barreLigne}>
+                        {/* Badge selon le statut de ma candidature (en attente, acceptée, refusée) */}
+                        {maCandidature.statut === 'en_attente' ? (
+                            <Badge statut="en_candidature" texte="En attente" />
+                        ) : (
+                            <Badge statut={maCandidature.statut} />
+                        )}
+                        {suisAccepte ? (
+                            <Bouton
+                                titre="Suivre la mission"
+                                compact
+                                onPress={() => nav.ouvrir('suivi', { missionId: mission.id })}
+                                style={{ flex: 1 }}
+                            />
+                        ) : (
+                            <Bouton
+                                titre="Voir ma candidature"
+                                variante="secondaire"
+                                compact
+                                onPress={() => nav.ouvrir('ma-candidature', { missionId: mission.id })}
+                                style={{ flex: 1 }}
+                            />
+                        )}
+                    </View>
+                ) : (
+                    <>
+                        <Bouton
+                            titre="Candidater à cette mission"
+                            onPress={() => nav.ouvrir('ma-candidature', { missionId: mission.id })}
+                            desactive={!ouverte || !modeBricoleur}
+                        />
+                        {/* Candidater est réservé au mode bricoleur */}
+                        {ouverte && !modeBricoleur && (
+                            <Text style={styles.aide}>Passe en mode bricoleur (Profil) pour candidater.</Text>
+                        )}
+                    </>
+                )}
             </View>
         </View>
     );
@@ -162,10 +239,11 @@ function DetailBricoleur({ mission, nav }) {
 const creerStyles = (colors) =>
     StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.fond },
-    retour: {
+    // Carrousel
+    photo: { height: 268, backgroundColor: colors.placeholder },
+    photoVide: { alignItems: 'center', justifyContent: 'center' },
+    boutonRond: {
         position: 'absolute',
-        left: 16,
-        zIndex: 10,
         width: 44,
         height: 44,
         borderRadius: 22,
@@ -178,28 +256,44 @@ const creerStyles = (colors) =>
         shadowOffset: { width: 0, height: 2 },
         elevation: 4,
     },
-    photoZone: {
-        height: 268,
-        backgroundColor: colors.placeholder,
+    retour: { left: 16 },
+    coeur: { right: 16 },
+    compteur: {
+        position: 'absolute',
+        right: 12,
+        bottom: 12,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        borderRadius: 10,
+        paddingVertical: 2,
+        paddingHorizontal: 8,
+    },
+    compteurTexte: { ...TYPO.petit, fontFamily: FONTS.semi, color: BLANC },
+    // Infos
+    contenu: { padding: 16 },
+    titre: { ...TYPO.h1, lineHeight: 30, color: colors.texte },
+    badge: { marginTop: 8 },
+    infoLigne: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+    infoTexte: { ...TYPO.petit, color: colors.texteDiscret },
+    prix: { fontFamily: FONTS.bold, fontSize: 22, color: colors.texte, marginTop: 8 },
+    sectionTitre: { ...TYPO.h2, color: colors.texte, marginTop: 24, marginBottom: 8 },
+    description: { ...TYPO.texte, lineHeight: 23, color: colors.texteSecondaire },
+    puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+    puce: {
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: 6,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        borderRadius: 999,
     },
-    photo: { width: '100%', height: '100%' },
-    feuille: {
-        backgroundColor: colors.fond,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        marginTop: -28,
-        padding: 16,
-    },
-    // Typo du design system : titre d'écran h1, sections h2
-    titre: {
-        ...TYPO.h1,
-        lineHeight: 30,
-        color: colors.texte,
-        marginTop: 12,
-    },
-    vendeur: {
+    puceTexte: { ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texteSecondaire },
+    carteZone: { height: 160, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: colors.bordure },
+    legendeZone: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 8 },
+    // Carte du client
+    client: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
@@ -208,19 +302,9 @@ const creerStyles = (colors) =>
         borderWidth: 1,
         borderColor: colors.bordure,
         padding: 16,
-        marginTop: 16,
+        marginTop: 24,
     },
-    vendeurAvatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: colors.terracottaPale,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    vendeurInitiales: { fontFamily: FONTS.bold, fontSize: 15, color: colors.terracottaTexte },
-    vendeurNom: { ...TYPO.h3, color: colors.texte },
-    vendeurLieu: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 4 },
+    clientNom: { ...TYPO.h3, color: colors.texte },
     chat: {
         width: 40,
         height: 40,
@@ -229,47 +313,14 @@ const creerStyles = (colors) =>
         alignItems: 'center',
         justifyContent: 'center',
     },
-    sectionTitre: {
-        ...TYPO.h2,
-        color: colors.texte,
-        marginTop: 24,
-        marginBottom: 8,
-    },
-    description: {
-        ...TYPO.texte,
-        lineHeight: 23,
-        color: colors.texteSecondaire,
-    },
-    carteZone: { height: 160, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: colors.bordure },
-    legendeZone: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 8 },
-    tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-    tag: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: colors.surface,
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        borderRadius: 999,
-    },
-    tagTexte: { fontFamily: FONTS.semi, fontSize: 12, color: colors.texteSecondaire },
+    // Barre du bas
     barre: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: 16,
         backgroundColor: colors.surface,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: colors.bordure,
-        marginHorizontal: 12,
-        marginBottom: 12,
-        paddingVertical: 12,
-        paddingLeft: 16,
-        paddingRight: 12,
+        borderTopWidth: 1,
+        borderTopColor: colors.bordure,
+        paddingHorizontal: 16,
+        paddingTop: 12,
     },
-    prixLabel: { ...TYPO.petit, color: colors.texteDiscret },
-    prix: { fontFamily: FONTS.extra, fontSize: 27, color: colors.texte },
-    // Le bouton prend la place restante à droite du prix
-    postuler: { flex: 1, alignSelf: 'auto' },
+    barreLigne: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    aide: { ...TYPO.petit, color: colors.texteDiscret, textAlign: 'center', marginTop: 8 },
 });

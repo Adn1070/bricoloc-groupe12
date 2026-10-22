@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { BRICOLEURS } from './data/bricoleurs';
 import { DELAIS } from './data/config';
 import { MISSIONS_INITIALES, candidatureDe, completerMission } from './data/missions';
-import { calculerMontants } from './utils/prix';
+import { calculerMontants, formaterPrix } from './utils/prix';
 import { envoyerNotification } from './utils/notifications';
 
 const MissionsContext = createContext(null);
@@ -39,7 +39,8 @@ export function MissionsProvider({ children }) {
                 envoyerNotification(
                     'Nouvelle candidature',
                     `${bricoleur.nom} a candidaté à votre mission « ${mission.titre} »`,
-                    1
+                    1,
+                    { ecran: 'detail', missionId: mission.id }
                 );
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             }, DELAIS.candidature * 1000 * (index + 1));
@@ -117,6 +118,70 @@ export function MissionsProvider({ children }) {
         modifier(missionId, () => (auteur === 'client' ? { avisClient: avecDate } : { avisBricoleur: avecDate }));
     };
 
+    // --- Parcours bricoleur ---
+
+    // Candidature de l'utilisateur (bricoleur) à une mission, puis SIMULATION :
+    // le client l'accepte après DELAIS.acceptationBricoleur.
+    // onAcceptee(mission) : appelé à l'acceptation (ex. créer la conversation avec le client)
+    const candidater = (missionId, { message, disponibilite, tarif }, utilisateur, onAcceptee) => {
+        const candidature = {
+            id: `cand-moi-${Date.now()}`,
+            bricoleur: { id: 'moi', nom: utilisateur?.nom ?? 'Moi', note: null, nbAvis: 0, distanceKm: null },
+            message,
+            disponibilite,
+            tarif,
+            statut: 'en_attente',
+            date: new Date().toISOString(),
+        };
+        ajouterCandidature(missionId, candidature);
+
+        setTimeout(() => {
+            accepterCandidature(missionId, candidature.id);
+            const mission = missionsRef.current.find((m) => m.id === missionId);
+            envoyerNotification(
+                'Bricoloc',
+                `Le client a accepté votre candidature pour la mission « ${mission?.titre} » !`,
+                1,
+                { ecran: 'suivi', missionId }
+            );
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            if (mission) onAcceptee?.(mission);
+        }, DELAIS.acceptationBricoleur * 1000);
+    };
+
+    // Le bricoleur signale la fin du travail, puis SIMULATION :
+    // le client valide et paie (DELAIS.paiementClient), puis laisse un avis (DELAIS.avisClient)
+    const signalerFinTravail = (missionId) => {
+        changerEtape(missionId, 'attente_paiement');
+
+        setTimeout(() => {
+            enregistrerPaiement(missionId, 'carte');
+            const mission = missionsRef.current.find((m) => m.id === missionId);
+            const { net } = calculerMontants(mission?.prix ?? 0);
+            envoyerNotification(
+                'Paiement reçu',
+                `${formaterPrix(net)} ont été versés pour « ${mission?.titre} ».`,
+                1,
+                { ecran: 'paiement-recu', missionId }
+            );
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }, DELAIS.paiementClient * 1000);
+
+        setTimeout(() => {
+            laisserAvis(
+                missionId,
+                { note: 5, commentaire: 'Parfait ! Ponctuel, efficace et très sympa. Je recommande !' },
+                'client'
+            );
+            const mission = missionsRef.current.find((m) => m.id === missionId);
+            envoyerNotification('Nouvel avis', `Le client a laissé un avis sur « ${mission?.titre} ».`, 1, {
+                ecran: 'avis-client',
+                missionId,
+            });
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }, (DELAIS.paiementClient + DELAIS.avisClient) * 1000);
+    };
+
     const valeur = {
         missions,
         trouverMission: (id) => missions.find((m) => m.id === id),
@@ -128,6 +193,8 @@ export function MissionsProvider({ children }) {
         fixerRendezVous,
         enregistrerPaiement,
         laisserAvis,
+        candidater,
+        signalerFinTravail,
     };
 
     return <MissionsContext.Provider value={valeur}>{children}</MissionsContext.Provider>;

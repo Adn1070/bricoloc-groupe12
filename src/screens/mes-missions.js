@@ -6,20 +6,33 @@ import Badge from '../components/badge';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
+import { useUtilisateur } from '../utilisateur';
 
 // Onglet "Mes missions" (version simple, sera complétée plus tard) :
-// les missions que j'ai publiées, pour retrouver leurs candidatures ou leur suivi
+// mode client = les missions que j'ai publiées ; mode bricoleur = celles où j'ai candidaté
 export default function MesMissionsScreen({ nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
     const { missions } = useMissions();
-    const mesMissions = missions.filter((m) => m.auteurId === 'moi');
+    const { roleActif } = useUtilisateur();
+    const modeBricoleur = roleActif === 'bricoleur';
+    const mesMissions = missions.filter((m) =>
+        modeBricoleur ? m.candidatures.some((c) => c.bricoleur.id === 'moi') : m.auteurId === 'moi'
+    );
 
-    // Mission encore ouverte : détail (candidatures) ; sinon : suivi
+    // Écran à ouvrir selon l'avancement de la mission
     const ouvrirMission = (mission) => {
-        nav.ouvrir(mission.etape === 'publiee' ? 'detail' : 'suivi', { missionId: mission.id });
+        const suisAccepte = mission.bricoleurAccepte?.id === 'moi';
+        let ecran = 'suivi';
+        if (mission.etape === 'publiee') ecran = 'detail';
+        else if (modeBricoleur && !suisAccepte) ecran = 'detail'; // candidature refusée
+        else if (modeBricoleur && mission.etape === 'terminee') ecran = 'paiement-recu';
+        nav.ouvrir(ecran, { missionId: mission.id });
     };
+
+    // Ligne sous le titre : nombre de candidatures (client) ou nom du client (bricoleur)
+    const ligne = (m) => (modeBricoleur ? `Client : ${m.client?.nom}` : `${m.candidatures.length} candidature(s)`);
 
     return (
         <FlatList
@@ -30,7 +43,7 @@ export default function MesMissionsScreen({ nav }) {
             ListHeaderComponent={<Text style={styles.titre}>Mes missions</Text>}
             renderItem={({ item }) => (
                 <TouchableOpacity onPress={() => ouvrirMission(item)} activeOpacity={0.85} style={styles.ligne}>
-                    <MiniCarteMission mission={item} ligne={`${item.candidatures.length} candidature(s)`} />
+                    <MiniCarteMission mission={item} ligne={ligne(item)} />
                     <Badge statut={item.statut} style={styles.badge} />
                 </TouchableOpacity>
             )}

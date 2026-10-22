@@ -1,8 +1,33 @@
 import Bouton from '../components/bouton';
-import EcranResultat, { CercleSucces } from '../components/ecran-resultat';
+import EcranResultat, { CercleOrange, CercleSucces } from '../components/ecran-resultat';
+import { useMissions } from '../missions';
 
-// Fin de mission côté client, après le paiement
+// Fin de mission : côté client (après le paiement) ou côté bricoleur (après le paiement reçu)
 export default function MissionTermineeScreen({ missionId, nav }) {
+    const { trouverMission } = useMissions();
+    const mission = trouverMission(missionId);
+    const modeBricoleur = mission?.auteurId !== 'moi';
+
+    // Côté bricoleur : consulter l'avis du client (dès qu'il est arrivé)
+    if (modeBricoleur) {
+        return (
+            <EcranResultat
+                visuel={<CercleOrange icone="award" />}
+                titre="Mission terminée !"
+                texte="Merci pour votre travail. Vous pouvez consulter votre avis et continuer à chercher d'autres missions."
+            >
+                <Bouton
+                    titre="Voir mon avis"
+                    icone="star"
+                    onPress={() => nav.ouvrir('avis-client', { missionId })}
+                    desactive={!mission?.avisClient}
+                />
+                <Bouton titre="Retour à l'accueil" variante="secondaire" onPress={nav.retourAccueil} />
+            </EcranResultat>
+        );
+    }
+
+    // Côté client : laisser un avis sur le bricoleur
     return (
         <EcranResultat
             visuel={<CercleSucces />}

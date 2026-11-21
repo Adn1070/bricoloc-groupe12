@@ -161,6 +161,7 @@
 | `push.php` | POST `{push_token}` : enregistre le jeton Expo du téléphone dans `Utilisateur.push_token` (retiré d'un autre compte qui l'aurait ; `null` à la déconnexion). L'envoi se fait par `envoyer_push()` dans `commun.php` (service Expo, timeout 5 s, échec noté dans `Journal_Erreur`) : appelé par `candidatures.php` (nouvelle candidature → client ; acceptée / refusée → bricoleur). Clé `cle` (`cand-<id>-nouvelle|acceptee|refusee`) dans les données pour éviter les doublons avec les notifications locales |
 | `journal.php` | POST `{niveau: erreur|plantage|api, message, details, ecran, plateforme, version_app, utilisateur_id}` → table `Journal_Erreur` (max 300/h) |
 | `rapport.php` | Page HTML du **rapport de bugs** (24 h, plus fréquents, 100 derniers), protégée par `?cle=CLE_RAPPORT` |
+| `candidature_date.sql` | `ALTER TABLE Candidature ADD date_disponible DATETIME` : disponibilité précise choisie dans le calendrier (`components/calendrier.js`, grille du mois + heures 8h–20h, 60 jours max). L'ENUM `disponibilite` est déduit de la date par le serveur |
 | `journal.sql` | Création de `Journal_Erreur` (déjà exécutée le 21/11) |
 | `tester.html` | Page de test navigateur (connexion / publier / liste) — **à supprimer du serveur avant la remise finale** |
 | `test.php` | Ancien test de connexion BDD — supprimé du serveur ; contient le mot de passe BDD en clair → **à supprimer aussi du Mac** |

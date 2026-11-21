@@ -350,12 +350,13 @@ export function MissionsProvider({ children }) {
     // Mission du serveur : la candidature est enregistrée en base, et le client répond depuis son téléphone.
     // Mission d'exemple (ou serveur injoignable) : SIMULATION, le client accepte après DELAIS.acceptationBricoleur.
     // onAcceptee(mission) : appelé à l'acceptation (ex. créer la conversation avec le client)
-    const candidater = (missionId, { message, disponibilite, tarif }, utilisateur, onAcceptee) => {
+    const candidater = (missionId, { message, disponibilite, dateDisponible, tarif }, utilisateur, onAcceptee) => {
         const candidature = {
             id: `cand-moi-${Date.now()}`,
             bricoleur: { id: 'moi', nom: utilisateur?.nom ?? 'Moi', note: null, nbAvis: 0, distanceKm: null },
             message,
             disponibilite,
+            dateDisponible,
             tarif,
             statut: 'en_attente',
             date: new Date().toISOString(),
@@ -365,7 +366,7 @@ export function MissionsProvider({ children }) {
         const mission = missionsRef.current.find((m) => m.id === missionId);
         if (mission?.idServeur && jeton) {
             aLAcceptation.current[mission.idServeur] = onAcceptee;
-            candidaterApi(mission.idServeur, { message, disponibilite, tarif }, jeton)
+            candidaterApi(mission.idServeur, { message, dateDisponible, tarif }, jeton)
                 .then((idServeur) => {
                     console.log(`[API] Candidature enregistrée en base (id ${idServeur})`);
                     rechargerMissions(true);

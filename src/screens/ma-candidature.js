@@ -4,7 +4,6 @@ import {
     Text,
     TextInput,
     ScrollView,
-    TouchableOpacity,
     Keyboard,
     TouchableWithoutFeedback,
     StyleSheet,
@@ -14,14 +13,15 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Badge from '../components/badge';
 import Bouton from '../components/bouton';
+import Calendrier from '../components/calendrier';
 import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
-import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
+import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
+import { formaterDispo } from '../utils/dates';
 
 const MAX_MESSAGE = 500;
-const DISPONIBILITES = ["Aujourd'hui", 'Demain', 'Cette semaine'];
 
 // Formulaire de candidature du bricoleur (ou lecture seule si j'ai déjà candidaté)
 export default function MaCandidatureScreen({ missionId, nav }) {
@@ -35,16 +35,11 @@ export default function MaCandidatureScreen({ missionId, nav }) {
 
     // Champs pré-remplis avec la candidature existante, sinon vides
     const [message, setMessage] = useState(existante?.message ?? '');
-    const [disponibilite, setDisponibilite] = useState(existante?.disponibilite ?? null);
+    // Date et heure précises choisies dans le calendrier
+    const [dateDispo, setDateDispo] = useState(null);
     const [tarif, setTarif] = useState(existante?.tarif ? String(existante.tarif) : '');
     const lectureSeule = Boolean(existante);
     if (!mission) return null;
-
-    // Choix d'une disponibilité : vibration de sélection
-    const choisirDisponibilite = (valeur) => {
-        Haptics.selectionAsync();
-        setDisponibilite(valeur);
-    };
 
     // Envoi : candidature ajoutée à la mission, puis écran de confirmation.
     // À l'acceptation (SIMULATION, voir missions.js), la conversation avec le client démarre.
@@ -52,7 +47,12 @@ export default function MaCandidatureScreen({ missionId, nav }) {
         const montant = Number(tarif.replace(',', '.'));
         candidater(
             mission.id,
-            { message: message.trim(), disponibilite, tarif: montant > 0 ? montant : null },
+            {
+                message: message.trim(),
+                disponibilite: formaterDispo(dateDispo),
+                dateDisponible: dateDispo,
+                tarif: montant > 0 ? montant : null,
+            },
             utilisateur,
             (m) =>
                 nav.recevoirMessage(
@@ -107,25 +107,24 @@ export default function MaCandidatureScreen({ missionId, nav }) {
                         {message.length}/{MAX_MESSAGE}
                     </Text>
 
-                    {/* Disponibilités : 3 tuiles, une obligatoire */}
-                    <Text style={styles.label}>Mes disponibilités</Text>
-                    <View style={styles.tuiles}>
-                        {DISPONIBILITES.map((d) => {
-                            const actif = disponibilite === d;
-                            return (
-                                <TouchableOpacity
-                                    key={d}
-                                    style={[styles.tuile, actif && styles.tuileActive]}
-                                    onPress={() => choisirDisponibilite(d)}
-                                    disabled={lectureSeule}
-                                    activeOpacity={0.85}
-                                >
-                                    <Feather name="calendar" size={18} color={actif ? BLANC : JOUR.terracotta} />
-                                    <Text style={[styles.tuileTexte, { color: actif ? BLANC : colors.texte }]}>{d}</Text>
-                                </TouchableOpacity>
-                            );
-                        })}
-                    </View>
+                    {/* Disponibilité : jour et heure précis dans le calendrier (obligatoire) */}
+                    <Text style={styles.label}>Ma disponibilité</Text>
+                    {lectureSeule ? (
+                        <View style={styles.resume}>
+                            <Feather name="calendar" size={18} color={JOUR.terracotta} />
+                            <Text style={styles.resumeTexte}>{existante.disponibilite}</Text>
+                        </View>
+                    ) : (
+                        <>
+                            <Calendrier valeur={dateDispo} onChange={setDateDispo} />
+                            {dateDispo && (
+                                <View style={[styles.resume, styles.resumeChoisi]}>
+                                    <Feather name="check-circle" size={18} color={JOUR.terracotta} />
+                                    <Text style={styles.resumeTexte}>Disponible {formaterDispo(dateDispo)}</Text>
+                                </View>
+                            )}
+                        </>
+                    )}
 
                     {/* Tarif proposé (facultatif) */}
                     <Text style={styles.label}>Mon tarif (facultatif)</Text>
@@ -150,7 +149,7 @@ export default function MaCandidatureScreen({ missionId, nav }) {
                             titre="Envoyer ma candidature"
                             icone="send"
                             onPress={envoyer}
-                            desactive={!disponibilite}
+                            desactive={!dateDispo}
                             style={styles.bouton}
                         />
                     )}
@@ -176,20 +175,19 @@ const creerStyles = (colors) =>
     },
     inputLong: { minHeight: 120, textAlignVertical: 'top' },
     compteur: { ...TYPO.petit, color: colors.texteDiscret, textAlign: 'right', marginTop: 4 },
-    // Tuiles de disponibilité
-    tuiles: { flexDirection: 'row', gap: 8 },
-    tuile: {
-        flex: 1,
+    // Résumé de la disponibilité choisie
+    resume: {
+        flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        paddingVertical: 14,
-        borderRadius: 12,
+        gap: 10,
+        backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.bordure,
-        backgroundColor: colors.surface,
+        borderRadius: 10,
+        padding: 14,
     },
-    tuileActive: { backgroundColor: JOUR.terracotta, borderColor: JOUR.terracotta },
-    tuileTexte: { ...TYPO.petit, fontFamily: FONTS.semi },
+    resumeChoisi: { marginTop: 12, backgroundColor: colors.terracottaPale, borderColor: JOUR.terracotta },
+    resumeTexte: { ...TYPO.texte, fontFamily: FONTS.semi, color: colors.texte, flex: 1 },
     // Tarif
     champLigne: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0, minHeight: 50 },
     champInterne: { flex: 1, paddingVertical: 14, ...TYPO.texte, color: colors.texte },

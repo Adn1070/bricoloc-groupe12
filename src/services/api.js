@@ -1,4 +1,5 @@
 import { journaliser } from './journal';
+import { codeDisponibilite, depuisDateSql, formaterDispo, versDateSql } from '../utils/dates';
 
 // =============================================================
 // api.js — Communication entre l'app et l'API PHP du serveur
@@ -142,9 +143,8 @@ export function versMissionApp(m, monIdServeur) {
 
 // --- Candidatures ---
 
-// Disponibilités : valeurs de la base <-> libellés des tuiles de l'app
+// Anciennes disponibilités (avant le calendrier) : valeurs de la base -> libellés
 const DISPOS_API = { aujourdhui: "Aujourd'hui", demain: 'Demain', cette_semaine: 'Cette semaine' };
-const DISPOS_APP = { "Aujourd'hui": 'aujourdhui', Demain: 'demain', 'Cette semaine': 'cette_semaine' };
 
 // Transforme une candidature de l'API au format des écrans
 function versCandidatureApp(c, monIdServeur) {
@@ -162,7 +162,11 @@ function versCandidatureApp(c, monIdServeur) {
             distanceKm: null,
         },
         message: c.message || '',
-        disponibilite: DISPOS_API[c.disponibilite] || c.disponibilite,
+        // Date précise si elle existe (calendrier), sinon l'ancienne disponibilité approximative
+        disponibilite: c.date_disponible
+            ? formaterDispo(depuisDateSql(c.date_disponible))
+            : DISPOS_API[c.disponibilite] || c.disponibilite,
+        dateDisponible: depuisDateSql(c.date_disponible),
         tarif: c.tarif_propose != null ? Number(c.tarif_propose) : null,
         statut: c.statut,
         date: (c.date_candidature || '').replace(' ', 'T'),
@@ -170,7 +174,7 @@ function versCandidatureApp(c, monIdServeur) {
 }
 
 // Envoie la candidature du bricoleur : renvoie l'id créé en base
-export async function candidaterApi(missionIdServeur, { message, disponibilite, tarif }, jeton) {
+export async function candidaterApi(missionIdServeur, { message, dateDisponible, tarif }, jeton) {
     const reponse = await appelApi('candidatures.php', {
         methode: 'POST',
         jeton,
@@ -178,7 +182,8 @@ export async function candidaterApi(missionIdServeur, { message, disponibilite, 
             action: 'candidater',
             mission_id: missionIdServeur,
             message,
-            disponibilite: DISPOS_APP[disponibilite] || disponibilite,
+            disponibilite: codeDisponibilite(dateDisponible),
+            date_disponible: versDateSql(dateDisponible),
             tarif_propose: tarif,
         },
     });

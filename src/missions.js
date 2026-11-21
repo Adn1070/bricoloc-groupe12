@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { BRICOLEURS } from './data/bricoleurs';
 import { DELAIS } from './data/config';
@@ -21,8 +21,9 @@ import { journaliser } from './services/journal';
 
 const MissionsContext = createContext(null);
 
-// Toutes les 20 secondes, l'app redemande au serveur les nouvelles candidatures / réponses
-const INTERVALLE_SYNCHRO = 20 * 1000;
+// Toutes les 10 secondes (app ouverte), l'app redemande au serveur les nouvelles candidatures / réponses.
+// iOS et Android mettent l'app en pause en arrière-plan : on revérifie donc aussi dès qu'elle revient à l'écran.
+const INTERVALLE_SYNCHRO = 10 * 1000;
 
 // Ordre des étapes : sert à garder l'étape locale si elle est plus avancée que celle du serveur
 // (rendez-vous, paiement… sont encore simulés dans le téléphone)
@@ -76,15 +77,18 @@ export function MissionsProvider({ children }) {
         if (!avant) return; // premier chargement : pas de notification pour l'historique
 
         depuisServeur.forEach((m) => {
+            // Id de la mission dans le téléphone (une mission publiée ici garde son id local)
+            const idLocal = missionsRef.current.find((x) => x.idServeur === m.idServeur)?.id ?? m.id;
             m.candidatures.forEach((c) => {
                 const ancienStatut = avant.get(c.idServeur);
                 // Client : nouvelle candidature sur ma mission
                 if (m.auteurId === 'moi' && ancienStatut === undefined) {
+                    console.log(`[API] Nouvelle candidature de ${c.bricoleur.nom} sur « ${m.titre} »`);
                     envoyerNotification(
                         'Nouvelle candidature',
                         `${c.bricoleur.nom} a candidaté à votre mission « ${m.titre} »`,
                         1,
-                        { ecran: 'detail', missionId: m.id }
+                        { ecran: 'detail', missionId: idLocal }
                     );
                     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 }
@@ -97,7 +101,7 @@ export function MissionsProvider({ children }) {
                             ? `Le client a accepté votre candidature pour la mission « ${m.titre} » !`
                             : `Votre candidature pour « ${m.titre} » n'a pas été retenue.`,
                         1,
-                        acceptee ? { ecran: 'suivi', missionId: m.id } : undefined
+                        acceptee ? { ecran: 'suivi', missionId: idLocal } : { ecran: 'detail', missionId: idLocal }
                     );
                     Haptics.notificationAsync(
                         acceptee ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
@@ -166,7 +170,14 @@ export function MissionsProvider({ children }) {
         rechargerMissions(true);
         if (!jeton) return undefined;
         const minuteur = setInterval(() => rechargerMissions(true), INTERVALLE_SYNCHRO);
-        return () => clearInterval(minuteur);
+        // Retour de l'app au premier plan : vérification immédiate (notification sans attendre)
+        const abonnement = AppState.addEventListener('change', (etat) => {
+            if (etat === 'active') rechargerMissions(true);
+        });
+        return () => {
+            clearInterval(minuteur);
+            abonnement.remove();
+        };
     }, [rechargerMissions, jeton]);
 
     // Modifie une mission puis recalcule son statut

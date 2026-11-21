@@ -271,11 +271,24 @@ export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
         f.append('photo', { uri: uriReduite, name: 'photo.jpg', type: 'image/jpeg' });
         return f;
     };
+    // Envoi avec XMLHttpRequest et non fetch : depuis le SDK 58, le fetch d'Expo (expo/fetch)
+    // refuse les fichiers au format React Native { uri, name, type } (« Unsupported FormDataPart »).
+    // Renvoie un objet qui imite la réponse de fetch (ok, status, json()).
     const envoyer = () =>
-        fetch(`${API_URL}/photos.php`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${jeton}` },
-            body: formulaire(),
+        new Promise((resoudre, rejeter) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `${API_URL}/photos.php`);
+            xhr.setRequestHeader('Authorization', `Bearer ${jeton}`);
+            xhr.timeout = 30000; // 30 secondes maximum
+            xhr.onload = () =>
+                resoudre({
+                    ok: xhr.status >= 200 && xhr.status < 300,
+                    status: xhr.status,
+                    json: async () => JSON.parse(xhr.responseText),
+                });
+            xhr.onerror = () => rejeter(new Error('Erreur réseau (XMLHttpRequest)'));
+            xhr.ontimeout = () => rejeter(new Error("Délai dépassé pendant l'envoi"));
+            xhr.send(formulaire());
         });
 
     let reponse;

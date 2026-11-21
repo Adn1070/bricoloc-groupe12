@@ -22,7 +22,7 @@ import Bouton from '../components/bouton';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
-import { connexionApi, inscriptionApi, versUtilisateurApp } from '../services/api';
+import { connexionApi, enregistrerJetonPushApi, inscriptionApi, versUtilisateurApp } from '../services/api';
 import { effacerSession, lireSession, sauverSession } from '../services/session';
 
 // Les 3 rôles proposés à la connexion
@@ -164,6 +164,8 @@ export default function LoginScreen() {
 
   // Déconnexion : retour à l'écran de connexion, mot de passe effacé
   const deconnexion = () => {
+    // Ce téléphone ne doit plus recevoir les notifications de ce compte
+    if (jeton) enregistrerJetonPushApi(null, jeton).catch(() => {});
     // On efface le jeton du téléphone : il faudra se reconnecter
     effacerSession();
     setJeton(null);

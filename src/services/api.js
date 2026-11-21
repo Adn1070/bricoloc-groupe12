@@ -265,3 +265,10 @@ export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
     }
     return donnees.url;
 }
+
+// --- Notifications push ---
+
+// Enregistre le jeton push de ce téléphone pour l'utilisateur connecté (null = ne plus rien recevoir)
+export function enregistrerJetonPushApi(jetonPush, jeton) {
+    return appelApi('push.php', { methode: 'POST', jeton, corps: { push_token: jetonPush } });
+}

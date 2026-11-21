@@ -88,7 +88,7 @@ export function MissionsProvider({ children }) {
                         'Nouvelle candidature',
                         `${c.bricoleur.nom} a candidaté à votre mission « ${m.titre} »`,
                         1,
-                        { ecran: 'detail', missionId: idLocal }
+                        { ecran: 'detail', missionId: idLocal, cle: `cand-${c.idServeur}-nouvelle` }
                     );
                     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 }
@@ -101,7 +101,7 @@ export function MissionsProvider({ children }) {
                             ? `Le client a accepté votre candidature pour la mission « ${m.titre} » !`
                             : `Votre candidature pour « ${m.titre} » n'a pas été retenue.`,
                         1,
-                        acceptee ? { ecran: 'suivi', missionId: idLocal } : { ecran: 'detail', missionId: idLocal }
+                        { ecran: acceptee ? 'suivi' : 'detail', missionId: idLocal, cle: `cand-${c.idServeur}-${c.statut}` }
                     );
                     Haptics.notificationAsync(
                         acceptee ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning

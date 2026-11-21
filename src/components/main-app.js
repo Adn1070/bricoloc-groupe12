@@ -30,9 +30,11 @@ import { useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
 import { definirEcranJournal } from '../services/journal';
+import { enregistrerJetonPushApi } from '../services/api';
 import {
     activerNotifications,
     demanderPermissionNotifications,
+    obtenirJetonPush,
     notificationsSontActives,
     envoyerNotification,
 } from '../utils/notifications';
@@ -52,7 +54,7 @@ function heureActuelle() {
 export default function MainApp() {
     const { colors } = useTheme();
     // Rôle actif : seul le mode client peut publier une mission
-    const { roleActif } = useUtilisateur();
+    const { roleActif, jeton } = useUtilisateur();
     const estClient = roleActif === 'client';
     const styles = useMemo(() => creerStyles(colors), [colors]);
     // Missions partagées (contexte), voir src/missions.js
@@ -83,19 +85,37 @@ export default function MainApp() {
         setTab('missions');
     };
 
-    // Demande la permission de notifier à l'ouverture de l'app principale
+    // Demande la permission de notifier à l'ouverture de l'app principale,
+    // puis envoie le jeton push du téléphone au serveur (notifications même app fermée)
     useEffect(() => {
-        demanderPermissionNotifications();
-    }, []);
+        demanderPermissionNotifications().then(async () => {
+            const jetonPush = await obtenirJetonPush();
+            if (!jetonPush || !jeton) return;
+            enregistrerJetonPushApi(jetonPush, jeton)
+                .then(() => console.log('[Push] Jeton push enregistré sur le serveur'))
+                .catch((e) => console.log('[Push] Enregistrement du jeton impossible :', e.message));
+        });
+    }, [jeton]);
+
+    // Missions lues au moment où on touche une notification (sans relancer l'abonnement)
+    const missionsRef = useRef(missions);
+    useEffect(() => {
+        missionsRef.current = missions;
+    }, [missions]);
 
     // Toucher une notification ouvre l'écran concerné (data { ecran, missionId }),
     // par-dessus l'onglet Mes missions
     useEffect(() => {
         const abonnement = Notifications.addNotificationResponseReceivedListener((reponse) => {
-            const { ecran: nom, missionId } = reponse.notification.request.content.data ?? {};
+            const { ecran: nom, missionId, missionIdServeur } = reponse.notification.request.content.data ?? {};
             if (!nom) return;
+            // Push du serveur : il ne connaît que l'id en base → on retrouve la mission du téléphone
+            const id = missionIdServeur
+                ? (missionsRef.current.find((m) => m.idServeur === Number(missionIdServeur))?.id ??
+                  `api-${missionIdServeur}`)
+                : missionId;
             setTab('mes-missions');
-            setPile([{ nom, params: { missionId } }]);
+            setPile([{ nom, params: { missionId: id } }]);
         });
         return () => abonnement.remove();
     }, []);

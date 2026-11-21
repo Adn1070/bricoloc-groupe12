@@ -1,3 +1,4 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { journaliser } from './journal';
 import { codeDisponibilite, depuisDateSql, formaterDispo, versDateSql } from '../utils/dates';
 
@@ -245,22 +246,50 @@ export async function publierMissionApi(mission, jeton) {
 
 // Envoie une photo de mission au serveur (formulaire avec fichier).
 // uri : adresse de la photo dans le téléphone. Renvoie l'adresse publique de la photo.
+// Réduit la photo dans le téléphone AVANT l'envoi (1200 px de large, JPEG compressé) :
+// une photo d'iPhone fait 3 à 5 Mo, réduite elle pèse ~200 Ko → envoi rapide même en 4G/5G
+// et sous la taille maximale acceptée par le serveur.
+async function reduirePhoto(uri) {
+    try {
+        const image = await ImageManipulator.manipulate(uri).resize({ width: 1200 }).renderAsync();
+        const resultat = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
+        return resultat.uri;
+    } catch (e) {
+        journaliser('erreur', 'Réduction de photo impossible', e?.message);
+        return uri; // en secours : la photo d'origine
+    }
+}
+
 export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
-    const formulaire = new FormData();
-    formulaire.append('mission_id', String(missionIdServeur));
-    formulaire.append('jeton', jeton);
-    formulaire.append('photo', { uri, name: 'photo.jpg', type: 'image/jpeg' });
+    const uriReduite = await reduirePhoto(uri);
+
+    // Le formulaire est recréé à chaque essai (un FormData ne se renvoie pas deux fois)
+    const formulaire = () => {
+        const f = new FormData();
+        f.append('mission_id', String(missionIdServeur));
+        f.append('jeton', jeton);
+        f.append('photo', { uri: uriReduite, name: 'photo.jpg', type: 'image/jpeg' });
+        return f;
+    };
+    const envoyer = () =>
+        fetch(`${API_URL}/photos.php`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${jeton}` },
+            body: formulaire(),
+        });
 
     let reponse;
     try {
-        reponse = await fetch(`${API_URL}/photos.php`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${jeton}` },
-            body: formulaire,
-        });
-    } catch (e) {
-        journaliser('api', 'Envoi de photo impossible (réseau)', e?.message);
-        throw new Error("Impossible d'envoyer la photo. Vérifie ta connexion internet.");
+        reponse = await envoyer();
+    } catch {
+        // Réseau mobile instable : on réessaie une fois après 2 secondes
+        try {
+            await new Promise((r) => setTimeout(r, 2000));
+            reponse = await envoyer();
+        } catch (e) {
+            journaliser('api', 'Envoi de photo impossible (réseau)', e?.message);
+            throw new Error("Impossible d'envoyer la photo. Vérifie ta connexion internet.");
+        }
     }
     const donnees = await reponse.json().catch(() => ({}));
     if (!reponse.ok || donnees.ok === false) {

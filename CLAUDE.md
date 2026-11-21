@@ -208,6 +208,12 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 7. Accueil et publication reliés à l'API ; tirer pour actualiser ; logs `[API] ...` dans le terminal Expo. **Validé** : publication avec le compte client, visible avec le compte bricoleur.
 8. Envoi des **photos** de mission (photos.php) et **journal des bugs** (journal.php, rapport.php, table créée, écran « Oups »).
 
+9. **Candidatures sur l'API** (`candidatures.php` : candidater / accepter / refuser / synchro), synchro toutes les 10 s + au retour au premier plan, notifications locales sans doublon.
+10. **Notifications push** (`push.php`, `envoyer_push()` dans commun.php, projet lié à expo.dev : compte `adn1070`, projectId dans app.json).
+11. **Calendrier précis** de disponibilité (jour + heure) : `components/calendrier.js`, colonne `Candidature.date_disponible` (ajoutée le 21/11).
+12. **Bug photos corrigé** : le `fetch` d'Expo SDK 58 refusait les fichiers → envoi par XMLHttpRequest + réduction 1200 px dans le téléphone. Validé sur iPhone.
+13. **V1 Android** : `app.json` (nom « Brico Loc », `be.bricoloc.app`, version 1.0.0 / versionCode 1, icônes et splash générés depuis le logo), `eas.json` (preview = APK, production = app-bundle). Keystore Android créé sur les serveurs EAS. Premier build APK lancé le 21/11 (build 16492cc2).
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs
@@ -235,7 +241,7 @@ bbf0c33 Étape 5 UI/UX : parcours bricoleur
    - Relier `ma-candidature`, `mission-detail-client` (Accepter/Refuser), `mes-missions` à l'API ; garder la simulation seulement en secours.
    - Ensuite si le temps : statut de mission (en cours / réalisée / terminée), avis, messages.
 2. **Tester et corriger** sur iPhone et Android (émulateur), en suivant Reproduire → Comprendre → Valider, et en regardant `rapport.php`.
-3. **Compiler la V1 Android avec EAS** :
+3. **Compiler la V1 Android avec EAS** (✅ config faite, build lancé le 21/11) — reste : clé Google Maps Android (carte grise sans elle), Firebase pour les push Android :
    - `npm install -g eas-cli`, `eas login` (compte expo.dev gratuit à créer par Adnane), `eas build:configure`.
    - `app.json` : `name: "Brico Loc"`, `version: "1.0.0"`, `android.package: "be.bricoloc.app"`, `android.versionCode: 1`, `ios.bundleIdentifier: "be.bricoloc.app"`, icône et splash aux couleurs du design system (le splash est encore bleu `#208AEF` du modèle Expo, l'icône adaptive `#E6F4FE`), textes des permissions en français (déjà présents pour localisation, photos, caméra), clé Google Maps Android.
    - `eas build -p android --profile preview` → **APK**, puis **installation de contrôle** sur un Android (émulateur ou téléphone).

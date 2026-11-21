@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BLANC, FONTS, TYPO, initiales, useTheme } from '../theme';
+import Avatar from '../components/avatar';
+import { BLANC, FONTS, TYPO, useTheme } from '../theme';
 
 export default function MessagesScreen({ conversations = [], onOpen }) {
     const { colors } = useTheme();
@@ -29,9 +30,7 @@ export default function MessagesScreen({ conversations = [], onOpen }) {
                 const dernier = item.messages[item.messages.length - 1];
                 return (
                     <TouchableOpacity style={styles.ligne} onPress={() => onOpen(item.id)} activeOpacity={0.85}>
-                        <View style={styles.avatar}>
-                            <Text style={styles.avatarTexte}>{initiales(item.nom)}</Text>
-                        </View>
+                        <Avatar nom={item.nom} photo={item.photo} taille={48} />
                         <View style={{ flex: 1 }}>
                             <View style={styles.hautRow}>
                                 <Text style={styles.nom}>{item.nom}</Text>
@@ -77,15 +76,6 @@ const creerStyles = (colors) =>
         padding: 16,
         marginBottom: 12,
     },
-    avatar: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: colors.terracottaPale,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    avatarTexte: { fontFamily: FONTS.bold, fontSize: 16, color: colors.terracottaTexte },
     hautRow: { flexDirection: 'row', justifyContent: 'space-between' },
     nom: { ...TYPO.h3, color: colors.texte },
     heure: { ...TYPO.petit, color: colors.texteDiscret },

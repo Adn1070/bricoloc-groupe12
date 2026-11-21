@@ -1,0 +1,149 @@
+// =============================================================
+// api.js — Communication entre l'app et l'API PHP du serveur
+// Toutes les demandes au serveur passent par ici.
+// =============================================================
+
+// Adresse de l'API sur l'hébergement EPHEC
+export const API_URL = 'https://mobile12.mob23.ephec.be/api';
+
+// Envoie une demande à l'API et renvoie la réponse JSON.
+// fichier : 'connexion.php', 'missions.php'…
+// methode : 'GET' ou 'POST' ; corps : données à envoyer ; jeton : badge de connexion
+// En cas de problème, lance une erreur avec un message lisible pour l'utilisateur.
+export async function appelApi(fichier, { methode = 'GET', corps, jeton } = {}) {
+    const entetes = { 'Content-Type': 'application/json' };
+    if (jeton) entetes.Authorization = `Bearer ${jeton}`;
+
+    let reponse;
+    try {
+        reponse = await fetch(`${API_URL}/${fichier}`, {
+            method: methode,
+            headers: entetes,
+            // Le jeton est aussi glissé dans les données : l'hébergement de l'école
+            // supprime parfois l'en-tête Authorization
+            body: methode === 'GET' ? undefined : JSON.stringify({ ...corps, ...(jeton ? { jeton } : {}) }),
+        });
+    } catch {
+        throw new Error('Impossible de joindre le serveur. Vérifie ta connexion internet.');
+    }
+
+    let donnees;
+    try {
+        donnees = await reponse.json();
+    } catch {
+        throw new Error('Réponse du serveur illisible. Réessaie dans un instant.');
+    }
+
+    if (!reponse.ok || donnees.ok === false) {
+        const erreur = new Error(donnees.erreur || 'Une erreur est survenue.');
+        erreur.statut = reponse.status; // 401 = plus connecté
+        throw erreur;
+    }
+    return donnees;
+}
+
+// Transforme l'utilisateur renvoyé par l'API au format utilisé dans l'app.
+// id reste 'moi' pour les écrans encore simulés ; idServeur = le vrai id en base.
+export function versUtilisateurApp(u) {
+    return {
+        id: 'moi',
+        idServeur: Number(u.id),
+        nom: u.nom,
+        email: u.email,
+        telephone: u.telephone,
+        role: u.role,
+        photo: u.photo_profil || null,
+        quartier: u.quartier || undefined,
+        latitude: u.latitude != null ? Number(u.latitude) : undefined,
+        longitude: u.longitude != null ? Number(u.longitude) : undefined,
+        note: u.note_moyenne != null ? Number(u.note_moyenne) : null,
+    };
+}
+
+// Connexion : renvoie { jeton, utilisateur }
+export function connexionApi(email, motDePasse) {
+    return appelApi('connexion.php', {
+        methode: 'POST',
+        corps: { email, mot_de_passe: motDePasse },
+    });
+}
+
+// Inscription : renvoie { jeton, utilisateur }
+export function inscriptionApi({ nom, email, motDePasse, role }) {
+    return appelApi('inscription.php', {
+        methode: 'POST',
+        corps: { nom, email, mot_de_passe: motDePasse, role },
+    });
+}
+
+// --- Missions ---
+
+// Durées : valeurs de la base <-> libellés affichés dans l'app
+const DUREES_API = { moins_1h: '< 1h', environ_2h: 'Environ 2h', demi_journee: 'Demi-journée' };
+const DUREES_APP = { '< 1h': 'moins_1h', 'Environ 2h': 'environ_2h', 'Demi-journée': 'demi_journee' };
+
+// Étape de l'app selon le statut enregistré en base
+const ETAPES = {
+    publiee: 'publiee',
+    en_candidature: 'publiee',
+    acceptee: 'acceptee',
+    en_cours: 'en_cours',
+    realisee: 'attente_paiement',
+    terminee: 'terminee',
+    annulee: 'terminee',
+};
+
+// Transforme une mission de l'API au format des écrans de l'app.
+// monIdServeur : id en base de l'utilisateur connecté (ses missions deviennent les « miennes »)
+export function versMissionApp(m, monIdServeur) {
+    const estMoi = Number(m.client_id) === Number(monIdServeur);
+    const clientId = estMoi ? 'moi' : `u${m.client_id}`;
+    // Les photos de test n'existent pas encore sur le serveur : seules les vraies URL sont gardées
+    const photo = m.photo && /^https?:\/\//.test(m.photo) ? m.photo : null;
+    return {
+        id: `api-${m.id}`,
+        idServeur: Number(m.id),
+        depuisApi: true,
+        titre: m.titre,
+        description: m.description || '',
+        prix: Number(m.prix_propose),
+        quartier: m.quartier || '',
+        latitude: m.latitude != null ? Number(m.latitude) : null,
+        longitude: m.longitude != null ? Number(m.longitude) : null,
+        duree: DUREES_API[m.duree_estimee] || 'Environ 2h',
+        materiel: m.materiel || 'fourni',
+        auteurId: clientId,
+        client: { id: clientId, nom: m.client_nom },
+        photos: photo ? [photo] : [],
+        photo,
+        etape: ETAPES[m.statut] || 'publiee',
+        // Date MySQL « 2026-11-20 17:16:01 » -> format ISO lisible par JavaScript
+        datePublication: (m.date_creation || '').replace(' ', 'T'),
+        nbCandidaturesServeur: Number(m.nb_candidatures || 0),
+    };
+}
+
+// Liste des missions ouvertes
+export async function chargerMissionsApi() {
+    const reponse = await appelApi('missions.php');
+    return reponse.missions;
+}
+
+// Publie une mission (connexion requise) : renvoie l'id créé en base
+export async function publierMissionApi(mission, jeton) {
+    const reponse = await appelApi('missions.php', {
+        methode: 'POST',
+        jeton,
+        corps: {
+            titre: mission.titre,
+            description: mission.description,
+            prix_propose: mission.prix,
+            duree_estimee: DUREES_APP[mission.duree] || null,
+            materiel: mission.materiel,
+            quartier: mission.quartier,
+            latitude: mission.latitude,
+            longitude: mission.longitude,
+        },
+    });
+    return reponse.id;
+}

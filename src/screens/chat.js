@@ -9,6 +9,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     Alert,
+    Modal,
     StyleSheet,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -16,6 +17,7 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
+import PanneauBas from '../components/panneau-bas';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { ouvrirWhatsApp } from '../utils/whatsapp';
@@ -29,6 +31,9 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
     const { missions } = useMissions();
     const listeRef = useRef(null);
     const [texte, setTexte] = useState('');
+    // Menu du trombone et photo affichée en plein écran (URI ou null)
+    const [menuPhoto, setMenuPhoto] = useState(false);
+    const [photoPleinEcran, setPhotoPleinEcran] = useState(null);
 
     const peutEnvoyer = texte.trim().length > 0;
     // Mission liée à la conversation (retrouvée par son titre)
@@ -43,12 +48,31 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
         setTexte('');
     };
 
-    // Trombone : choisir une photo dans la galerie et l'envoyer comme message image
-    const envoyerPhoto = async () => {
-        const resultat = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-        if (resultat.canceled) return;
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onSend('', resultat.assets[0].uri);
+    // Trombone : photo prise avec l'appareil ou choisie dans la galerie, envoyée comme message image
+    const envoyerPhoto = async (source) => {
+        setMenuPhoto(false);
+        // Petite pause pour laisser le menu se fermer avant d'ouvrir l'appareil photo (iOS)
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        try {
+            let resultat;
+            if (source === 'camera') {
+                const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+                if (!granted) {
+                    Alert.alert('Appareil photo', "Autorise l'appareil photo dans les réglages pour prendre une photo.");
+                    return;
+                }
+                resultat = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+            } else {
+                resultat = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+            }
+            if (resultat.canceled) return;
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onSend('', resultat.assets[0].uri);
+        } catch (erreur) {
+            // Par exemple : pas d'appareil photo sur le simulateur
+            console.log('Photo indisponible :', erreur);
+            Alert.alert('Photo indisponible', "Impossible d'ouvrir l'appareil photo sur cet appareil.");
+        }
     };
 
     // Téléphone : pas encore disponible
@@ -73,7 +97,10 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
             <View style={[styles.messageBloc, deMoi ? styles.aDroite : styles.aGauche]}>
                 <View style={[styles.bulle, deMoi ? styles.bulleMoi : styles.bulleAutre, item.image && styles.bulleImage]}>
                     {item.image ? (
-                        <Image source={{ uri: item.image }} style={styles.image} />
+                        // Toucher la photo l'ouvre en plein écran
+                        <TouchableOpacity onPress={() => setPhotoPleinEcran(item.image)} activeOpacity={0.9}>
+                            <Image source={{ uri: item.image }} style={styles.image} />
+                        </TouchableOpacity>
                     ) : (
                         <Text style={styles.bulleTexte}>{item.texte}</Text>
                     )}
@@ -143,7 +170,7 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
 
             {/* Barre du bas : trombone, champ, bouton d'envoi (grisé si le champ est vide) */}
             <View style={[styles.saisie, { paddingBottom: 12 }]}>
-                <TouchableOpacity onPress={envoyerPhoto} hitSlop={8} style={styles.trombone}>
+                <TouchableOpacity onPress={() => setMenuPhoto(true)} hitSlop={8} style={styles.trombone}>
                     <Feather name="paperclip" size={20} color={colors.texteSecondaire} />
                 </TouchableOpacity>
                 <TextInput
@@ -163,6 +190,39 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
                     <Feather name="send" size={18} color={BLANC} />
                 </TouchableOpacity>
             </View>
+
+            {/* Menu du trombone */}
+            <PanneauBas visible={menuPhoto} titre="Envoyer une photo" onClose={() => setMenuPhoto(false)}>
+                <TouchableOpacity style={styles.option} onPress={() => envoyerPhoto('camera')}>
+                    <Feather name="camera" size={20} color={colors.texte} />
+                    <Text style={styles.optionTexte}>Prendre une photo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.option} onPress={() => envoyerPhoto('galerie')}>
+                    <Feather name="image" size={20} color={colors.texte} />
+                    <Text style={styles.optionTexte}>Choisir dans la galerie</Text>
+                </TouchableOpacity>
+            </PanneauBas>
+
+            {/* Photo en plein écran : fond noir, croix pour fermer */}
+            <Modal
+                visible={photoPleinEcran !== null}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setPhotoPleinEcran(null)}
+            >
+                <View style={styles.pleinEcran}>
+                    {photoPleinEcran && (
+                        <Image source={{ uri: photoPleinEcran }} style={styles.imagePleinEcran} resizeMode="contain" />
+                    )}
+                    <TouchableOpacity
+                        style={[styles.fermer, { top: insets.top + 12 }]}
+                        onPress={() => setPhotoPleinEcran(null)}
+                        hitSlop={10}
+                    >
+                        <Feather name="x" size={22} color={BLANC} />
+                    </TouchableOpacity>
+                </View>
+            </Modal>
         </KeyboardAvoidingView>
     );
 }
@@ -251,4 +311,20 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     envoyerInactif: { opacity: 0.5 },
+    // Menu du trombone
+    option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+    optionTexte: { ...TYPO.texte, fontFamily: FONTS.semi, color: colors.texte },
+    // Photo en plein écran (fond noir, quel que soit le thème)
+    pleinEcran: { flex: 1, backgroundColor: '#000000', justifyContent: 'center' },
+    imagePleinEcran: { width: '100%', height: '100%' },
+    fermer: {
+        position: 'absolute',
+        right: 16,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: 'rgba(255,255,255,0.15)',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
 });

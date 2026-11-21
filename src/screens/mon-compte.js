@@ -1,0 +1,287 @@
+import { useMemo, useState } from 'react';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, Keyboard, StyleSheet } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Bouton from '../components/bouton';
+import EnTete from '../components/en-tete';
+import { FONTS, JOUR, TYPO, useTheme } from '../theme';
+import { useUtilisateur } from '../utilisateur';
+import { envoyerNotification } from '../utils/notifications';
+
+// Adresse e-mail valide : texte@texte.texte
+const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Champ avec libellé, bouton œil optionnel et erreur en rouge dessous
+function Champ({ label, erreur, secret = false, styles, colors, ...props }) {
+    const [visible, setVisible] = useState(false);
+    return (
+        <View style={styles.champBloc}>
+            <Text style={styles.label}>{label}</Text>
+            <View style={[styles.champ, erreur && { borderColor: colors.rouge }]}>
+                <TextInput
+                    style={styles.champInput}
+                    placeholderTextColor={colors.texteDiscret}
+                    secureTextEntry={secret && !visible}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    {...props}
+                />
+                {secret && (
+                    // Bouton œil : afficher / cacher le mot de passe
+                    <TouchableOpacity onPress={() => setVisible(!visible)} hitSlop={10}>
+                        <Feather name={visible ? 'eye-off' : 'eye'} size={18} color={colors.texteDiscret} />
+                    </TouchableOpacity>
+                )}
+            </View>
+            {erreur && <Text style={styles.erreur}>{erreur}</Text>}
+        </View>
+    );
+}
+
+// Mon compte : changer d'adresse e-mail et de mot de passe
+export default function MonCompteScreen({ nav }) {
+    const { colors } = useTheme();
+    const styles = useMemo(() => creerStyles(colors), [colors]);
+    const insets = useSafeAreaInsets();
+    const { utilisateur, modifierProfil } = useUtilisateur();
+
+    // Section e-mail
+    const [modifEmail, setModifEmail] = useState(false);
+    const [nouvelEmail, setNouvelEmail] = useState('');
+    const [mdpEmail, setMdpEmail] = useState('');
+    const [erreursEmail, setErreursEmail] = useState({});
+    // Section mot de passe
+    const [mdpActuel, setMdpActuel] = useState('');
+    const [nouveauMdp, setNouveauMdp] = useState('');
+    const [confirmation, setConfirmation] = useState('');
+    const [erreurMdp, setErreurMdp] = useState(null);
+    // Bannière verte après un changement réussi
+    const [banniere, setBanniere] = useState(null);
+
+    // Règles du nouveau mot de passe (vertes quand elles sont respectées)
+    const regles = [
+        { label: 'Au moins 8 caractères', ok: nouveauMdp.length >= 8 },
+        { label: 'Une majuscule', ok: /[A-Z]/.test(nouveauMdp) },
+        { label: 'Un chiffre', ok: /[0-9]/.test(nouveauMdp) },
+        { label: 'Les deux mots de passe sont identiques', ok: nouveauMdp.length > 0 && nouveauMdp === confirmation },
+    ];
+    const mdpPret = mdpActuel.length > 0 && regles.every((r) => r.ok);
+
+    // SIMULATION d'e-mail de confirmation : bannière verte + notification locale.
+    // En semaine 3, l'API PHP enverra un vrai e-mail de confirmation.
+    const confirmerChangement = (destinataires, quoi) => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setBanniere(`Un e-mail de confirmation a été envoyé à ${destinataires.join(' et à ')}`);
+        envoyerNotification(
+            'Sécurité du compte',
+            `Ton ${quoi} a été ${quoi === 'mot de passe' ? 'modifié' : 'modifiée'}. Si ce n'est pas toi, contacte le support.`,
+            1
+        );
+    };
+
+    // Changement d'e-mail : e-mail valide et différent, mot de passe actuel correct
+    const enregistrerEmail = () => {
+        const email = nouvelEmail.trim();
+        const erreurs = {};
+        if (!EMAIL_VALIDE.test(email)) erreurs.email = 'Entre une adresse e-mail valide.';
+        else if (email.toLowerCase() === utilisateur.email.toLowerCase()) {
+            erreurs.email = "C'est déjà ton adresse actuelle.";
+        }
+        if (mdpEmail !== utilisateur.motDePasse) erreurs.mdp = 'Mot de passe incorrect.';
+        setErreursEmail(erreurs);
+        if (Object.keys(erreurs).length > 0) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            return;
+        }
+        Keyboard.dismiss();
+        const ancien = utilisateur.email;
+        // SIMULATION : mise à jour en mémoire (l'API enregistrera la nouvelle adresse)
+        modifierProfil({ email });
+        // La confirmation part vers l'ancienne ET la nouvelle adresse
+        confirmerChangement([ancien, email], 'adresse e-mail');
+        annulerEmail();
+    };
+
+    const annulerEmail = () => {
+        setModifEmail(false);
+        setNouvelEmail('');
+        setMdpEmail('');
+        setErreursEmail({});
+    };
+
+    // Changement de mot de passe : le mot de passe actuel doit être correct
+    const mettreAJourMdp = () => {
+        if (mdpActuel !== utilisateur.motDePasse) {
+            setErreurMdp('Mot de passe actuel incorrect.');
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            return;
+        }
+        Keyboard.dismiss();
+        // SIMULATION : mise à jour en mémoire (l'API enregistrera le nouveau mot de passe)
+        modifierProfil({ motDePasse: nouveauMdp });
+        confirmerChangement([utilisateur.email], 'mot de passe');
+        setMdpActuel('');
+        setNouveauMdp('');
+        setConfirmation('');
+        setErreurMdp(null);
+    };
+
+    return (
+        <ScrollView
+            style={styles.container}
+            contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+        >
+            <EnTete titre="Mon compte" onBack={nav.retour} />
+
+            {/* Bannière verte de confirmation */}
+            {banniere && (
+                <View style={styles.banniere}>
+                    <Feather name="mail" size={18} color={JOUR.vert} />
+                    <Text style={styles.banniereTexte}>{banniere}</Text>
+                    <TouchableOpacity onPress={() => setBanniere(null)} hitSlop={10}>
+                        <Feather name="x" size={16} color={colors.texteDiscret} />
+                    </TouchableOpacity>
+                </View>
+            )}
+
+            {/* Section adresse e-mail */}
+            <Text style={styles.sectionTitre}>Adresse e-mail</Text>
+            <View style={styles.carte}>
+                <View style={styles.emailLigne}>
+                    <Feather name="mail" size={18} color={JOUR.terracotta} />
+                    <Text style={styles.email} numberOfLines={1}>
+                        {utilisateur.email}
+                    </Text>
+                    {!modifEmail && (
+                        <TouchableOpacity onPress={() => setModifEmail(true)} hitSlop={8}>
+                            <Text style={styles.lien}>Modifier</Text>
+                        </TouchableOpacity>
+                    )}
+                </View>
+                {modifEmail && (
+                    <View style={styles.formulaire}>
+                        <Champ
+                            label="Nouvelle adresse e-mail"
+                            styles={styles}
+                            colors={colors}
+                            value={nouvelEmail}
+                            onChangeText={setNouvelEmail}
+                            keyboardType="email-address"
+                            placeholder="nom@exemple.be"
+                            erreur={erreursEmail.email}
+                        />
+                        <Champ
+                            label="Mot de passe actuel"
+                            styles={styles}
+                            colors={colors}
+                            secret
+                            value={mdpEmail}
+                            onChangeText={setMdpEmail}
+                            erreur={erreursEmail.mdp}
+                        />
+                        <View style={styles.boutonsRow}>
+                            <Bouton titre="Annuler" variante="secondaire" onPress={annulerEmail} style={{ flex: 1 }} />
+                            <Bouton titre="Enregistrer" onPress={enregistrerEmail} style={{ flex: 1 }} />
+                        </View>
+                    </View>
+                )}
+            </View>
+
+            {/* Section mot de passe */}
+            <Text style={styles.sectionTitre}>Mot de passe</Text>
+            <View style={[styles.carte, styles.formulaire]}>
+                <Champ
+                    label="Mot de passe actuel"
+                    styles={styles}
+                    colors={colors}
+                    secret
+                    value={mdpActuel}
+                    onChangeText={(t) => {
+                        setMdpActuel(t);
+                        setErreurMdp(null);
+                    }}
+                    erreur={erreurMdp}
+                />
+                <Champ
+                    label="Nouveau mot de passe"
+                    styles={styles}
+                    colors={colors}
+                    secret
+                    value={nouveauMdp}
+                    onChangeText={setNouveauMdp}
+                />
+                <Champ
+                    label="Confirmer le nouveau mot de passe"
+                    styles={styles}
+                    colors={colors}
+                    secret
+                    value={confirmation}
+                    onChangeText={setConfirmation}
+                />
+
+                {/* Règles : vertes quand elles sont respectées */}
+                <View style={styles.regles}>
+                    {regles.map((r) => (
+                        <View key={r.label} style={styles.regle}>
+                            <Feather name={r.ok ? 'check-circle' : 'circle'} size={15} color={r.ok ? JOUR.vert : colors.texteDiscret} />
+                            <Text style={[styles.regleTexte, r.ok && { color: JOUR.vert }]}>{r.label}</Text>
+                        </View>
+                    ))}
+                </View>
+
+                <Bouton titre="Mettre à jour" onPress={mettreAJourMdp} desactive={!mdpPret} />
+            </View>
+        </ScrollView>
+    );
+}
+
+const creerStyles = (colors) =>
+    StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.fond },
+    banniere: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: colors.vertPale,
+        borderRadius: 12,
+        padding: 12,
+        marginTop: 8,
+    },
+    banniereTexte: { flex: 1, ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texte },
+    sectionTitre: { ...TYPO.h2, color: colors.texte, marginTop: 24, marginBottom: 8 },
+    carte: {
+        backgroundColor: colors.surface,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        paddingHorizontal: 16,
+    },
+    emailLigne: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+    email: { flex: 1, ...TYPO.texte, fontFamily: FONTS.semi, color: colors.texte },
+    lien: { ...TYPO.texte, fontFamily: FONTS.semi, color: JOUR.terracotta },
+    formulaire: { paddingVertical: 16, gap: 12 },
+    boutonsRow: { flexDirection: 'row', gap: 12 },
+    // Champs
+    champBloc: { gap: 6 },
+    label: { ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texteSecondaire },
+    champ: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: colors.inputFond,
+        borderWidth: 1,
+        borderColor: colors.bordure,
+        borderRadius: 10,
+        paddingHorizontal: 14,
+    },
+    champInput: { flex: 1, paddingVertical: 12, ...TYPO.texte, color: colors.texte },
+    erreur: { ...TYPO.petit, color: colors.rouge },
+    // Règles du mot de passe
+    regles: { gap: 6, marginBottom: 4 },
+    regle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    regleTexte: { ...TYPO.petit, color: colors.texteDiscret },
+});

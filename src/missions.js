@@ -1,17 +1,55 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { BRICOLEURS } from './data/bricoleurs';
 import { DELAIS } from './data/config';
 import { MISSIONS_INITIALES, candidatureDe, completerMission } from './data/missions';
 import { calculerMontants, formaterPrix } from './utils/prix';
 import { envoyerNotification } from './utils/notifications';
+import { useUtilisateur } from './utilisateur';
+import { chargerMissionsApi, publierMissionApi, versMissionApp } from './services/api';
 
 const MissionsContext = createContext(null);
 
 // Toutes les missions de l'app (en mémoire) et les actions pour les faire avancer.
-// SIMULATION : ce state sera remplacé par les appels à l'API.
+// Les missions des autres viennent de l'API (base MySQL) ; le reste du parcours
+// (candidatures, rendez-vous, paiement, avis) est encore SIMULÉ en mémoire.
 export function MissionsProvider({ children }) {
+    const { utilisateur, jeton } = useUtilisateur();
+    // Au départ : missions d'exemple, remplacées par celles du serveur dès qu'elles arrivent
     const [missions, setMissions] = useState(MISSIONS_INITIALES);
+    // true pendant le chargement depuis le serveur (roue « tirer pour actualiser »)
+    const [chargementMissions, setChargementMissions] = useState(false);
+
+    // Charge les missions de la base et remplace les exemples.
+    // On garde les missions créées dans l'app (les miennes) qui ne viennent pas encore du serveur.
+    const rechargerMissions = useCallback(async () => {
+        setChargementMissions(true);
+        try {
+            const liste = await chargerMissionsApi();
+            const depuisServeur = liste.map((m) => completerMission(versMissionApp(m, utilisateur?.idServeur)));
+            setMissions((actuelles) => {
+                // Mes missions locales déjà envoyées au serveur : on garde la version locale
+                // (elle contient les étapes simulées) et on évite le doublon
+                const locales = actuelles.filter((m) => m.auteurId === 'moi' && !m.depuisApi);
+                const idsLocaux = new Set(locales.map((m) => m.idServeur).filter(Boolean));
+                const nouvelles = depuisServeur.filter((m) => !idsLocaux.has(m.idServeur));
+                return [...locales, ...nouvelles].sort(
+                    (a, b) => new Date(b.datePublication) - new Date(a.datePublication)
+                );
+            });
+        } catch (e) {
+            // Pas de réseau : on garde les missions déjà affichées
+            console.log('Chargement des missions impossible :', e.message);
+        } finally {
+            setChargementMissions(false);
+        }
+    }, [utilisateur?.idServeur]);
+
+    // Premier chargement à l'ouverture de l'app
+    useEffect(() => {
+        rechargerMissions();
+    }, [rechargerMissions]);
 
     // Copie des missions, lisible dans les minuteurs des simulations
     const missionsRef = useRef(missions);
@@ -56,6 +94,16 @@ export function MissionsProvider({ children }) {
             ...donnees,
         });
         setMissions((liste) => [mission, ...liste]);
+
+        // Envoi au serveur : la mission est enregistrée dans la base MySQL
+        if (jeton) {
+            publierMissionApi(mission, jeton)
+                .then((idServeur) => modifier(mission.id, () => ({ idServeur })))
+                .catch((e) =>
+                    Alert.alert("Mission non enregistrée sur le serveur", e.message)
+                );
+        }
+
         simulerCandidatures(mission);
         return mission;
     };
@@ -184,6 +232,8 @@ export function MissionsProvider({ children }) {
 
     const valeur = {
         missions,
+        chargementMissions,
+        rechargerMissions,
         trouverMission: (id) => missions.find((m) => m.id === id),
         publierMission,
         ajouterCandidature,

@@ -18,9 +18,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trouverQuartier } from '../data/quartiers';
 import { distanceKm, formaterDistance } from '../utils/distance';
 import { normaliser } from '../utils/texte';
+import { useMissions } from '../missions';
 import Badge from '../components/badge';
 import PanneauBas from '../components/panneau-bas';
 import Coeur from '../components/coeur';
+import Avatar from '../components/avatar';
 import { BLANC, FONTS, JOUR, STATUTS_COULEURS, TYPO, useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 
@@ -52,9 +54,6 @@ const PRIX = [
 // Seules les missions encore ouvertes apparaissent à l'accueil
 const STATUTS_OUVERTS = ['publiee', 'en_candidature'];
 
-// Quartier de l'utilisateur pour la puce "Mon quartier"
-const QUARTIER_PAR_DEFAUT = 'Ixelles';
-
 // Apparition discrète d'une carte : fondu + léger glissement vers le haut (250 ms)
 function Apparition({ children }) {
     const [progression] = useState(() => new Animated.Value(0));
@@ -67,7 +66,10 @@ function Apparition({ children }) {
     return <Animated.View style={{ opacity: progression, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
-export default function HomeScreen({ missions = [], onSelectMission }) {
+// onOuvrirProfil : l'avatar en haut à droite ouvre l'onglet Profil
+export default function HomeScreen({ missions = [], onSelectMission, onOuvrirProfil }) {
+    // Tirer la liste vers le bas recharge les missions depuis le serveur
+    const { rechargerMissions, chargementMissions } = useMissions() ?? {};
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
@@ -83,13 +85,18 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
     const [prix, setPrix] = useState('tous');
     // Panneaux et menus ouverts
     const [panneauTri, setPanneauTri] = useState(false);
-    const [panneauRayon, setPanneauRayon] = useState(false);
     const [menuPrix, setMenuPrix] = useState(false);
     const [aideRayon, setAideRayon] = useState(false);
 
-    // Prénom = premier mot du nom ; quartier de l'utilisateur
+    // Prénom = premier mot du nom ; zone choisie dans le profil ("Ma zone")
     const prenom = (utilisateur?.nom ?? '').trim().split(' ')[0];
-    const monQuartier = utilisateur?.quartier ?? QUARTIER_PAR_DEFAUT;
+    const monQuartier = utilisateur.quartier;
+    // Point de référence des distances : ma position, sinon (localisation refusée) ma zone
+    const reference =
+        position ??
+        (permissionRefusee && utilisateur.latitude != null
+            ? { latitude: utilisateur.latitude, longitude: utilisateur.longitude }
+            : null);
 
     // Localisation automatique, une seule fois à l'ouverture de l'écran
     useEffect(() => {
@@ -146,8 +153,8 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                 ? { latitude: m.latitude, longitude: m.longitude }
                 : trouverQuartier(m.quartier);
         const distance =
-            position && coordsMission
-                ? distanceKm(position.latitude, position.longitude, coordsMission.latitude, coordsMission.longitude)
+            reference && coordsMission
+                ? distanceKm(reference.latitude, reference.longitude, coordsMission.latitude, coordsMission.longitude)
                 : null;
         return { ...m, distanceKm: distance };
     });
@@ -186,12 +193,18 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
         });
     }
 
-    // "Plus proches" n'apparaît que si on connaît la position
-    const trisVisibles = position ? TRIS : TRIS.filter((t) => t.key !== 'proches');
+    // "Plus proches" n'apparaît que si on a un point de référence
+    const trisVisibles = reference ? TRIS : TRIS.filter((t) => t.key !== 'proches');
 
-    // Textes du lieu et du rayon ("Ma position, 5 km")
+    // Textes du lieu et du rayon ("Ma position, 5 km" ou "Ixelles, 5 km")
     const texteRayon = rayon === null ? 'toute la ville' : `${rayon} km`;
-    const texteLieu = `${position ? 'Ma position' : 'Bruxelles'}, ${texteRayon}`;
+    const texteLieu = `${position ? 'Ma position' : monQuartier}, ${texteRayon}`;
+
+    // Avatar touché : petit choc puis onglet Profil
+    const ouvrirProfil = () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onOuvrirProfil?.();
+    };
 
     const basculerFavori = (id) => {
         // Petit choc quand on ajoute ou retire un favori
@@ -210,7 +223,7 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
 
     // Puce rayon : grisée sans position, un appui affiche une aide
     const appuyerRayon = () => {
-        if (!position) {
+        if (!reference) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             setAideRayon(true);
             return;
@@ -237,11 +250,10 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
         setPanneauTri(false);
     };
 
-    // Rayon choisi dans le panneau : vibration puis fermeture
+    // Rayon choisi dans le panneau réglages : vibration (le panneau reste ouvert pour le tri)
     const changerRayon = (valeur) => {
         Haptics.selectionAsync();
         setRayon(valeur);
-        setPanneauRayon(false);
     };
 
     // Une puce de filtre (active en orange)
@@ -267,17 +279,22 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                 <TouchableOpacity style={styles.boutonRond} onPress={() => setPanneauTri(true)}>
                     <Feather name="sliders" size={19} color={colors.texte} />
                 </TouchableOpacity>
+                {/* Avatar : ouvre l'onglet Profil */}
+                <TouchableOpacity onPress={ouvrirProfil} activeOpacity={0.85}>
+                    <Avatar nom={utilisateur.nom} photo={utilisateur.photo} taille={44} />
+                </TouchableOpacity>
             </View>
 
-            {/* Lieu et rayon, avec le lien "Modifier" */}
+            {/* Lieu et rayon (le rayon se choisit dans le panneau réglages) */}
             <View style={styles.lieuLigne}>
                 <Feather name="map-pin" size={14} color={JOUR.terracotta} />
                 <Text style={styles.lieuTexte} numberOfLines={2}>
                     Missions autour de vous <Text style={styles.lieuGras}>{texteLieu}</Text>
                 </Text>
-                <TouchableOpacity onPress={() => setPanneauRayon(true)} hitSlop={8}>
-                    <Text style={styles.modifier}>Modifier</Text>
-                </TouchableOpacity>
+                {/* Ancien lien "Modifier", gardé invisible pour conserver exactement le même espace */}
+                <Text style={[styles.modifier, styles.invisible]} accessible={false}>
+                    Modifier
+                </Text>
             </View>
 
             {/* Barre de recherche */}
@@ -316,7 +333,7 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                 {puce('tous', 'Tous', zone === 'tous' && prix === 'tous', () => changerZone('tous'))}
                 {puce('quartier', 'Mon quartier', zone === 'quartier', () => changerZone('quartier'))}
                 {puce('rayon', rayon === null ? 'Toute la ville' : `< ${rayon} km`, zone === 'rayon', appuyerRayon, {
-                    grisee: !position,
+                    grisee: !reference,
                 })}
                 {puce('prix', prixLabel, prix !== 'tous', ouvrirMenuPrix, { chevron: true })}
             </View>
@@ -404,6 +421,8 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                 keyExtractor={(item) => item.id}
                 renderItem={renderItem}
                 ListHeaderComponent={entete}
+                refreshing={!!chargementMissions}
+                onRefresh={rechargerMissions}
                 ListEmptyComponent={
                     // Aucune mission ne passe les filtres
                     <View style={styles.vide}>
@@ -420,21 +439,19 @@ export default function HomeScreen({ missions = [], onSelectMission }) {
                 showsVerticalScrollIndicator={false}
             />
 
-            {/* Panneau de tri */}
-            <PanneauBas visible={panneauTri} titre="Trier les missions" onClose={() => setPanneauTri(false)}>
+            {/* Panneau réglages : rayon de recherche, puis tri */}
+            <PanneauBas visible={panneauTri} onClose={() => setPanneauTri(false)}>
+                <Text style={styles.sectionPanneau}>Rayon de recherche</Text>
+                <View style={styles.puces}>
+                    {RAYONS.map((r) => puce(r.label, r.label, rayon === r.valeur, () => changerRayon(r.valeur)))}
+                </View>
+                <Text style={styles.sectionPanneau}>Trier les missions</Text>
                 {trisVisibles.map((t) => (
                     <TouchableOpacity key={t.key} style={styles.menuLigne} onPress={() => changerTri(t.key)}>
                         <Text style={[styles.menuTexte, tri === t.key && styles.menuTexteActif]}>{t.label}</Text>
                         {tri === t.key && <Feather name="check" size={18} color={JOUR.terracotta} />}
                     </TouchableOpacity>
                 ))}
-            </PanneauBas>
-
-            {/* Panneau du rayon de recherche */}
-            <PanneauBas visible={panneauRayon} titre="Rayon de recherche" onClose={() => setPanneauRayon(false)}>
-                <View style={styles.puces}>
-                    {RAYONS.map((r) => puce(r.label, r.label, rayon === r.valeur, () => changerRayon(r.valeur)))}
-                </View>
             </PanneauBas>
         </View>
     );
@@ -460,6 +477,9 @@ const creerStyles = (colors) =>
     lieuTexte: { ...TYPO.petit, flex: 1, color: colors.texteDiscret },
     lieuGras: { fontFamily: FONTS.bold, color: colors.texte },
     modifier: { ...TYPO.petit, fontFamily: FONTS.semi, color: JOUR.terracotta },
+    invisible: { opacity: 0 },
+    // Titres des sections du panneau réglages
+    sectionPanneau: { ...TYPO.h3, color: colors.texte, marginBottom: 12 },
     // Recherche
     recherche: {
         flexDirection: 'row',

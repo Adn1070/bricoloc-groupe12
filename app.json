@@ -50,7 +50,18 @@
         {
           "color": "#E07A3E"
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Brico Loc accède à tes photos pour ta photo de profil et pour en envoyer dans le chat.",
+          "cameraPermission": "Brico Loc utilise l'appareil photo pour ta photo de profil et pour en envoyer dans le chat."
+        }
+      ],
+      "expo-secure-store",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

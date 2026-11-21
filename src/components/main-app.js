@@ -18,6 +18,7 @@ import PaiementRecuScreen from '../screens/paiement-recu';
 import AvisClientScreen from '../screens/avis-client';
 import EvaluationsScreen from '../screens/evaluations';
 import PaiementsScreen from '../screens/paiements';
+import MonCompteScreen from '../screens/mon-compte';
 import MessagesScreen from '../screens/messages';
 import ChatScreen from '../screens/chat';
 import ProfilScreen from '../screens/profil';
@@ -37,6 +38,7 @@ import {
 
 // Réponses possibles pour la simulation (démo)
 const REPONSES_AUTO = ['Parfait, merci !', "D'accord, on fait comme ça.", 'Tu peux passer demain ?'];
+const REPONSE_PHOTO = 'Merci pour la photo, je vois mieux le travail !';
 
 // Heure actuelle au format "HH:MM"
 function heureActuelle() {
@@ -146,7 +148,10 @@ export default function MainApp() {
         // SIMULATION pour la démo : une fausse réponse arrive 1,5 s plus tard.
         // Elle sera remplacée par les vrais messages reçus depuis l'API.
         setTimeout(() => {
-            const texteReponse = REPONSES_AUTO[Math.floor(Math.random() * REPONSES_AUTO.length)];
+            // Une photo reçoit une réponse adaptée, un texte une réponse au hasard
+            const texteReponse = image
+                ? REPONSE_PHOTO
+                : REPONSES_AUTO[Math.floor(Math.random() * REPONSES_AUTO.length)];
             const encoreOuverte = conversationOuverteRef.current === conversationId;
             ajouterMessage(
                 conversationId,
@@ -238,6 +243,7 @@ export default function MainApp() {
                 {/* Écrans du profil */}
                 {nomEcran === 'evaluations' && <EvaluationsScreen nav={nav} />}
                 {nomEcran === 'paiements' && <PaiementsScreen nav={nav} />}
+                {nomEcran === 'mon-compte' && <MonCompteScreen nav={nav} />}
                 {nomEcran === 'chat' && conversationOuverte && (
                     <ChatScreen
                         conversation={conversationOuverte}
@@ -252,6 +258,7 @@ export default function MainApp() {
                         <HomeScreen
                             missions={missions}
                             onSelectMission={(m) => ouvrir('detail', { missionId: m.id, distanceKm: m.distanceKm })}
+                            onOuvrirProfil={() => changeTab('profil')}
                         />
                         {estClient && <BoutonAjouter onPress={() => ouvrir('publier')} />}
                     </>

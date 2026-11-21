@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Keyboard,
   TouchableWithoutFeedback,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -19,8 +20,10 @@ import MainApp from '../components/main-app';
 import Logo from '../components/logo';
 import Bouton from '../components/bouton';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
-import { UtilisateurProvider } from '../utilisateur';
+import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
+import { connexionApi, inscriptionApi, versUtilisateurApp } from '../services/api';
+import { effacerSession, lireSession, sauverSession } from '../services/session';
 
 // Les 3 rôles proposés à la connexion
 const ROLES = [
@@ -61,6 +64,14 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   // Utilisateur connecté (null = écran de connexion)
   const [utilisateur, setUtilisateur] = useState(null);
+  // Jeton de connexion renvoyé par l'API (le « badge » de l'utilisateur)
+  const [jeton, setJeton] = useState(null);
+  // true pendant qu'on relit la session enregistrée au démarrage
+  const [verificationSession, setVerificationSession] = useState(true);
+  // true pendant l'appel au serveur (roue d'attente sur le bouton)
+  const [chargement, setChargement] = useState(false);
+  // Message d'erreur renvoyé par le serveur (mauvais mot de passe, e-mail déjà utilisé…)
+  const [erreurServeur, setErreurServeur] = useState(null);
   const [isSignup, setIsSignup] = useState(false);
   const [role, setRole] = useState('client');
   const [nom, setNom] = useState('');
@@ -73,6 +84,17 @@ export default function LoginScreen() {
   const emailRef = useRef(null);
   const motDePasseRef = useRef(null);
 
+  // Au démarrage : si un jeton est enregistré dans le téléphone, on reste connecté
+  useEffect(() => {
+    lireSession().then((session) => {
+      if (session) {
+        setJeton(session.jeton);
+        setUtilisateur(session.utilisateur);
+      }
+      setVerificationSession(false);
+    });
+  }, []);
+
   // Changement de rôle : vibration de sélection
   const choisirRole = (cle) => {
     Haptics.selectionAsync();
@@ -84,31 +106,55 @@ export default function LoginScreen() {
     const trouvees = {};
     if (isSignup && !nom.trim()) trouvees.nom = 'Le nom est obligatoire.';
     if (!email.trim() || !email.includes('@')) trouvees.email = 'Entre une adresse email valide.';
-    if (motDePasse.length < 6) trouvees.motDePasse = 'Au moins 6 caractères.';
+    if (motDePasse.length < 8) trouvees.motDePasse = 'Au moins 8 caractères.';
     return trouvees;
   };
 
-  // Validation du formulaire : erreurs sous les champs, sinon création de l'utilisateur
-  const handleSubmit = () => {
+  // Validation du formulaire puis appel à l'API (connexion ou inscription)
+  const handleSubmit = async () => {
     const trouvees = valider();
     setErreurs(trouvees);
+    setErreurServeur(null);
     if (Object.keys(trouvees).length > 0) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return;
     }
     Keyboard.dismiss();
-    setUtilisateur({
-      id: 'moi',
-      nom: isSignup ? nom.trim() : 'Adnane',
-      email: email.trim(),
-      role,
-    });
+    setChargement(true);
+    try {
+      // Le serveur vérifie le compte et renvoie le jeton + le profil
+      const reponse = isSignup
+        ? await inscriptionApi({ nom: nom.trim(), email: email.trim(), motDePasse, role })
+        : await connexionApi(email.trim(), motDePasse);
+
+      const profil = {
+        ...ZONE_PAR_DEFAUT,
+        ...Object.fromEntries(Object.entries(versUtilisateurApp(reponse.utilisateur)).filter(([, v]) => v !== undefined)),
+        // Pour un compte "les deux", la tuile choisie décide du mode au démarrage
+        modeInitial: role === 'bricoleur' ? 'bricoleur' : 'client',
+        // SIMULATION : gardé en mémoire pour l'écran "Mon compte" (pas encore relié à l'API)
+        motDePasse,
+      };
+      // Le jeton est rangé dans le coffre-fort du téléphone (sans le mot de passe)
+      const { motDePasse: _mdp, ...profilSansMdp } = profil;
+      await sauverSession(reponse.jeton, profilSansMdp);
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setJeton(reponse.jeton);
+      setUtilisateur(profil);
+    } catch (e) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErreurServeur(e.message);
+    } finally {
+      setChargement(false);
+    }
   };
 
   // Passage connexion <-> inscription (on efface les erreurs)
   const basculerMode = () => {
     setIsSignup(!isSignup);
     setErreurs({});
+    setErreurServeur(null);
   };
 
   // Connexion Apple / Google / Facebook : pas encore disponible
@@ -118,6 +164,9 @@ export default function LoginScreen() {
 
   // Déconnexion : retour à l'écran de connexion, mot de passe effacé
   const deconnexion = () => {
+    // On efface le jeton du téléphone : il faudra se reconnecter
+    effacerSession();
+    setJeton(null);
     setUtilisateur(null);
     setMotDePasse('');
     setErreurs({});
@@ -126,11 +175,20 @@ export default function LoginScreen() {
   // Connecté : l'app principale, avec l'utilisateur et les missions accessibles partout
   if (utilisateur) {
     return (
-      <UtilisateurProvider utilisateur={utilisateur} onDeconnexion={deconnexion}>
+      <UtilisateurProvider utilisateur={utilisateur} jeton={jeton} onDeconnexion={deconnexion}>
         <MissionsProvider>
           <MainApp />
         </MissionsProvider>
       </UtilisateurProvider>
+    );
+  }
+
+  // Pendant la relecture de la session : petite roue d'attente
+  if (verificationSession) {
+    return (
+      <View style={[styles.container, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator color={JOUR.terracotta} />
+      </View>
     );
   }
 
@@ -230,7 +288,20 @@ export default function LoginScreen() {
           />
 
           {/* Bouton principal */}
-          <Bouton titre={isSignup ? 'Créer mon compte' : 'Se connecter'} onPress={handleSubmit} style={styles.bouton} />
+          {/* Erreur renvoyée par le serveur */}
+          {erreurServeur && (
+              <View style={styles.erreurServeur}>
+                <Feather name="alert-circle" size={16} color={JOUR.rouge} />
+                <Text style={styles.erreurServeurTexte}>{erreurServeur}</Text>
+              </View>
+          )}
+
+          <Bouton
+              titre={isSignup ? 'Créer mon compte' : 'Se connecter'}
+              onPress={handleSubmit}
+              chargement={chargement}
+              style={styles.bouton}
+          />
 
           {/* Lien connexion <-> inscription */}
           <TouchableOpacity onPress={basculerMode} style={styles.lienZone}>
@@ -293,6 +364,17 @@ const creerStyles = (colors) =>
   champInput: { flex: 1, paddingVertical: 16, ...TYPO.texte, color: colors.texte },
   erreur: { ...TYPO.petit, color: JOUR.rouge, marginTop: 4, marginLeft: 4 },
   bouton: { marginTop: 12 },
+  // Bandeau d'erreur du serveur
+  erreurServeur: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: 'rgba(217, 83, 79, 0.1)',
+  },
+  erreurServeurTexte: { ...TYPO.petit, color: JOUR.rouge, flex: 1 },
   lienZone: { alignSelf: 'center', marginTop: 16, padding: 4 },
   lien: {
     ...TYPO.texte,

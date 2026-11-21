@@ -1,3 +1,5 @@
+import { journaliser } from './journal';
+
 // =============================================================
 // api.js — Communication entre l'app et l'API PHP du serveur
 // Toutes les demandes au serveur passent par ici.
@@ -23,7 +25,8 @@ export async function appelApi(fichier, { methode = 'GET', corps, jeton } = {}) 
             // supprime parfois l'en-tête Authorization
             body: methode === 'GET' ? undefined : JSON.stringify({ ...corps, ...(jeton ? { jeton } : {}) }),
         });
-    } catch {
+    } catch (e) {
+        journaliser('api', `Serveur injoignable (${fichier})`, e?.message);
         throw new Error('Impossible de joindre le serveur. Vérifie ta connexion internet.');
     }
 
@@ -31,12 +34,15 @@ export async function appelApi(fichier, { methode = 'GET', corps, jeton } = {}) 
     try {
         donnees = await reponse.json();
     } catch {
+        journaliser('api', `Réponse illisible (${fichier})`, `Statut HTTP ${reponse.status}`);
         throw new Error('Réponse du serveur illisible. Réessaie dans un instant.');
     }
 
     if (!reponse.ok || donnees.ok === false) {
         const erreur = new Error(donnees.erreur || 'Une erreur est survenue.');
         erreur.statut = reponse.status; // 401 = plus connecté
+        // Erreurs serveur (500…) : enregistrées. Les refus normaux (mauvais mot de passe…) ne sont pas des bugs.
+        if (reponse.status >= 500) journaliser('api', `${fichier} : ${erreur.message}`, `Statut HTTP ${reponse.status}`);
         throw erreur;
     }
     return donnees;
@@ -98,8 +104,9 @@ const ETAPES = {
 export function versMissionApp(m, monIdServeur) {
     const estMoi = Number(m.client_id) === Number(monIdServeur);
     const clientId = estMoi ? 'moi' : `u${m.client_id}`;
-    // Les photos de test n'existent pas encore sur le serveur : seules les vraies URL sont gardées
-    const photo = m.photo && /^https?:\/\//.test(m.photo) ? m.photo : null;
+    // Photos envoyées sur le serveur (adresses complètes) ; les anciennes photos de test sont ignorées
+    const photos = (m.photos || '').split('|').filter((url) => /^https?:\/\//.test(url));
+    const photo = photos[0] ?? null;
     return {
         id: `api-${m.id}`,
         idServeur: Number(m.id),
@@ -114,7 +121,7 @@ export function versMissionApp(m, monIdServeur) {
         materiel: m.materiel || 'fourni',
         auteurId: clientId,
         client: { id: clientId, nom: m.client_nom },
-        photos: photo ? [photo] : [],
+        photos,
         photo,
         etape: ETAPES[m.statut] || 'publiee',
         // Date MySQL « 2026-11-20 17:16:01 » -> format ISO lisible par JavaScript
@@ -146,4 +153,32 @@ export async function publierMissionApi(mission, jeton) {
         },
     });
     return reponse.id;
+}
+
+// Envoie une photo de mission au serveur (formulaire avec fichier).
+// uri : adresse de la photo dans le téléphone. Renvoie l'adresse publique de la photo.
+export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
+    const formulaire = new FormData();
+    formulaire.append('mission_id', String(missionIdServeur));
+    formulaire.append('jeton', jeton);
+    formulaire.append('photo', { uri, name: 'photo.jpg', type: 'image/jpeg' });
+
+    let reponse;
+    try {
+        reponse = await fetch(`${API_URL}/photos.php`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${jeton}` },
+            body: formulaire,
+        });
+    } catch (e) {
+        journaliser('api', 'Envoi de photo impossible (réseau)', e?.message);
+        throw new Error("Impossible d'envoyer la photo. Vérifie ta connexion internet.");
+    }
+    const donnees = await reponse.json().catch(() => ({}));
+    if (!reponse.ok || donnees.ok === false) {
+        const message = donnees.erreur || `Erreur ${reponse.status} pendant l'envoi de la photo`;
+        journaliser('api', `photos.php : ${message}`, `Statut HTTP ${reponse.status}`);
+        throw new Error(message);
+    }
+    return donnees.url;
 }

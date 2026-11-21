@@ -29,6 +29,7 @@ import { CONVERSATIONS_INITIALES } from '../data/conversations';
 import { useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
+import { definirEcranJournal } from '../services/journal';
 import {
     activerNotifications,
     demanderPermissionNotifications,
@@ -67,6 +68,10 @@ export default function MainApp() {
     // Changer d'onglet vide la pile.
     const [pile, setPile] = useState([]);
     const ecran = pile[pile.length - 1] ?? null;
+    // Le journal des bugs note l'écran affiché au moment du problème
+    useEffect(() => {
+        definirEcranJournal(ecran?.nom ?? ecran?.ecran ?? tab);
+    }, [ecran, tab]);
 
     // Empile un écran ({ remplacer: true } remplace l'écran du haut, ex. après publication)
     const ouvrir = (nom, params = {}, { remplacer = false } = {}) => {

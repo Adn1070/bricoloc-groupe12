@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { definirUtilisateurJournal } from './services/journal';
 
 // Libellés des rôles, affichés dans le profil
 export const ROLE_LABELS = {
@@ -37,6 +38,12 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
     const [utilisateur, setUtilisateur] = useState(() => ({ photo: null, ...ZONE_PAR_DEFAUT, ...depart }));
     // Mode de départ : celui du compte, ou la tuile choisie à la connexion pour un compte "les deux"
     const [roleActif, setRoleActif] = useState(() => modeDuRole(depart.role, depart.modeInitial));
+
+    // Les bugs enregistrés indiquent quel utilisateur les a rencontrés
+    useEffect(() => {
+        definirUtilisateurJournal(utilisateur.idServeur);
+        return () => definirUtilisateurJournal(null);
+    }, [utilisateur.idServeur]);
 
     const valeur = useMemo(
         () => ({

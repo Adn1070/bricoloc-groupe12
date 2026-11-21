@@ -15,6 +15,8 @@ import { Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins
 import { AnimatedSplashOverlay } from '../components/animated-icon';
 import { AppThemeProvider, useTheme } from '../theme';
 import { configurerNotifications } from '../utils/notifications';
+import { installerJournal } from '../services/journal';
+import GardeErreur from '../components/garde-erreur';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,11 +24,16 @@ export default function RootLayout() {
     // Réglage des notifications locales, une seule fois au démarrage
     useEffect(() => {
         configurerNotifications();
+        // Journal des bugs : tout plantage est envoyé au serveur
+        installerJournal();
     }, []);
 
     return (
         <AppThemeProvider>
-            <Navigation />
+            {/* Si un écran plante : bug enregistré + message propre */}
+            <GardeErreur>
+                <Navigation />
+            </GardeErreur>
         </AppThemeProvider>
     );
 }

@@ -7,7 +7,8 @@ import { MISSIONS_INITIALES, candidatureDe, completerMission } from './data/miss
 import { calculerMontants, formaterPrix } from './utils/prix';
 import { envoyerNotification } from './utils/notifications';
 import { useUtilisateur } from './utilisateur';
-import { chargerMissionsApi, publierMissionApi, versMissionApp } from './services/api';
+import { chargerMissionsApi, envoyerPhotoApi, publierMissionApi, versMissionApp } from './services/api';
+import { journaliser } from './services/journal';
 
 const MissionsContext = createContext(null);
 
@@ -98,10 +99,30 @@ export function MissionsProvider({ children }) {
         // Envoi au serveur : la mission est enregistrée dans la base MySQL
         if (jeton) {
             publierMissionApi(mission, jeton)
-                .then((idServeur) => modifier(mission.id, () => ({ idServeur })))
-                .catch((e) =>
-                    Alert.alert("Mission non enregistrée sur le serveur", e.message)
-                );
+                .then(async (idServeur) => {
+                    // Visible dans le terminal Expo : preuve que la base a bien reçu la mission
+                    console.log(`[API] Mission « ${mission.titre} » enregistrée en base (id ${idServeur})`);
+                    modifier(mission.id, () => ({ idServeur }));
+
+                    // Puis les photos, une par une (3 maximum)
+                    for (const uri of (donnees.photos || []).slice(0, 3)) {
+                        try {
+                            const url = await envoyerPhotoApi(idServeur, uri, jeton);
+                            console.log(`[API] Photo envoyée : ${url}`);
+                        } catch (e) {
+                            Alert.alert('Photo non envoyée', e.message);
+                        }
+                    }
+                })
+                .catch((e) => {
+                    console.log('[API] Échec de la publication :', e.message);
+                    journaliser('api', `Publication refusée : ${e.message}`, mission.titre);
+                    Alert.alert('Mission non enregistrée sur le serveur', e.message);
+                });
+        } else {
+            // Pas de jeton : l'utilisateur n'est pas connecté via l'API
+            console.log('[API] Pas de jeton : mission gardée seulement dans le téléphone');
+            Alert.alert('Mission non enregistrée sur le serveur', 'Reconnecte-toi pour publier sur le serveur.');
         }
 
         simulerCandidatures(mission);

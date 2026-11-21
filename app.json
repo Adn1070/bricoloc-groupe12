@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "bricoloc",
+    "name": "Brico Loc",
     "slug": "bricoloc",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,24 +8,28 @@
     "scheme": "bricoloc",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "be.bricoloc.app",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F4F1EC",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "config": {
         "googleMaps": {
-          "apiKey": "À_REMPLACER_PAR_TA_CLE_GOOGLE_MAPS"
+          "apiKey": "CLE_GOOGLE_MAPS_A_REMPLACER"
         }
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "package": "be.bricoloc.app",
+      "versionCode": 1,
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -38,9 +42,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#F4F1EC",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 140,
+          "dark": {
+            "backgroundColor": "#12181C"
+          }
         }
       ],
       "expo-font",
@@ -60,7 +67,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Brico Loc accède à tes photos pour ta photo de profil et pour en envoyer dans le chat.",
-          "cameraPermission": "Brico Loc utilise l'appareil photo pour ta photo de profil et pour en envoyer dans le chat."
+          "cameraPermission": "Brico Loc utilise l'appareil photo pour ta photo de profil et pour en envoyer dans le chat.",
+          "microphonePermission": false
         }
       ],
       "expo-secure-store",

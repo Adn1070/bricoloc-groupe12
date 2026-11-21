@@ -1,0 +1,259 @@
+# CLAUDE.md — Contexte complet du projet Bricoloc
+
+> Ce fichier est lu automatiquement par Claude Code à chaque session.
+> Il résume TOUT ce qui a été fait et décidé jusqu'au 21/11/2026 (séance 3 du bootcamp).
+> Voir aussi `AGENTS.md` (règles Expo : toujours vérifier la doc de la version du SDK utilisée).
+> Aucun mot de passe ni clé n'est écrit ici : ils sont dans `../bricoloc-api/config.php` (jamais sur Git).
+
+---
+
+## 1. Qui je suis et comment travailler avec moi
+
+- **Adnane El Filali** (Adn), étudiant en bloc 3 E-business (spécialisation e-commerce) à l'EPHEC Bruxelles. Groupe 12.
+- **Niveau développeur : débutant.** Mes cours étaient surtout PHP / SQL / HTML. Je découvre JavaScript et React Native.
+- **Toujours répondre en français**, simplement, sans jargon non expliqué. Explique **ce que tu fais et pourquoi** (je dois justifier chaque choix technique au prof).
+- **Je préfère que tu fasses les choses toi-même** (modifier les fichiers, lancer les commandes) plutôt que de me donner des instructions. Si une étape doit être faite par moi (FileZilla, iPhone, phpMyAdmin…), donne des étapes numérotées très précises.
+- **Commentaires courts en français** dans le code.
+- **Après chaque étape qui marche : un commit Git** avec un message clair en français.
+- **Vérifier que l'app compile** (pas d'erreur de syntaxe) avant de dire que c'est fini.
+- **Le design ne doit pas avoir l'air « fait par une IA »** : rester sur le design system du groupe (section 5), pas de styles génériques.
+- Ne pas casser ce qui existe : on **étend**, on ne refait pas.
+- Méthode de debug demandée par le prof (slide « Corriger un bug avec l'IA ») : **1. Reproduire** (écran, actions, résultat attendu / observé) → **2. Comprendre** (message exact, fichiers concernés, cause probable) → **3. Valider** (retester le cas, puis le parcours principal, puis commit).
+
+---
+
+## 2. Le cours et le calendrier
+
+- Cours **B3043EC — Mobile Technology** (UE B304, EPHEC). Format : bootcamp « Développement Mobile », 3 samedis + 1 après-midi de setup.
+- Objectif final : **vraie app mobile compilée** (pas une PWA), multi-plateforme, avec notifications push, vibration, API + BDD en ligne, prête pour le store.
+- Grille d'évaluation : maîtrise du framework, qualité maquette UI/UX, **intégration BDD & API**, fonctionnalités natives, **compilation/packaging store**, qualité/finition, autonomie, implication, capacité à debugger seul, résultat final.
+- **Séance 1** : modèle de données, BDD, wireframes, design system.
+- **Séance 2 (07/11/2026, hackathon)** : V1 navigable + fonctions natives. Livré : zip du code + PDF « Référentiel technique » + PDF « Méthodologie et choix ».
+- **Séance 3 (21/11/2026, aujourd'hui)** — déroulé du prof :
+  1. Matin — **Connecter les données** : backend en ligne et premier aller-retour API ✅ (fait)
+  2. Matin — **Tester et corriger** : accès, erreurs et parcours sur téléphone 🟡 (en cours)
+  3. Après-midi — **Compiler la V1** : signature, version, installation de contrôle ❌
+  4. Après-midi — **Préparer la suite** : fiche store et démonstration finale ❌
+  - **Priorité du prof : terminer le parcours principal avant d'ajouter des fonctionnalités.**
+
+### Membres du groupe 12 (rôles du pitch)
+| Membre | Rôle |
+|---|---|
+| Adnane El Filali | Base de données & backend (lead technique) |
+| Soufiane Ben Said | API & intégrations |
+| Ayman Boussettaoui | UI/UX & design system |
+| Coumba Thiam | Développement frontend & coordination |
+| Soukaina El Karroumi | Tests, debug & documentation |
+
+---
+
+## 3. Le projet Bricoloc
+
+**Concept :** marketplace de bricolage entre voisins à Bruxelles. Un **client** publie une mission (titre, description, jusqu'à 3 photos, prix proposé, adresse choisie sur une carte, durée, matériel). Les **bricoleurs** du quartier candidatent (message, disponibilité, tarif). Le client accepte un candidat, ils s'organisent par chat (ou WhatsApp), suivi de mission par étapes, paiement après réalisation, puis avis réciproques (1 à 5 étoiles).
+
+- **Rôles** : `client`, `bricoleur`, `les_deux` (un compte « les deux » bascule de mode depuis le profil).
+- **Commission fixe de 15 %** partout (pitch, UI/UX, SQL, app). Exemple : mission 50,00 € → 7,50 € plateforme, 42,50 € bricoleur.
+- **Statuts de mission** : Publiée (gris), En candidature (orange clair), Acceptée (bleu clair), En cours (bleu foncé), Terminée (vert), Annulée / Refusée (rouge). En base il existe aussi `realisee` (= en attente de paiement, affiché « En cours »).
+- Paiement : simulé dans l'app ; prévu **Stripe en mode test** (« la bascule en production ne demande que le changement de clés »).
+
+---
+
+## 4. Stack technique et environnement
+
+| Élément | Détail |
+|---|---|
+| App | **React Native + Expo SDK 58** (passé de 57 à 58 le 21/11), **JavaScript** (pas TypeScript, converti volontairement) |
+| React Native | 0.88.1 |
+| Navigation | `expo-router` seulement comme point d'entrée (`src/app`), navigation réelle = **pile d'écrans dans `src/components/main-app.js`** |
+| Test | **Expo Go** sur iPhone (le même code tourne sur Android) |
+| IDE | **WebStorm** sur MacBook Air (puce Apple) |
+| Node / npm | Node 24, npm 11 |
+| Back-end | **API PHP** + **MySQL/MariaDB** sur l'hébergement EPHEC |
+| Git | dépôt local dans `bricoloc/` (pas de remote), branche `main` |
+
+### Emplacements sur le Mac
+```
+~/Documents/Hackathon/Bricoloc/
+├── Base de données/      (fichiers SQL et ERD des soumissions)
+├── Code/
+│   ├── bricoloc/         ← L'APP (dépôt Git, ce fichier CLAUDE.md est ici)
+│   ├── bricoloc-api/     ← L'API PHP (pas dans Git, envoyée par FTP)
+│   ├── sauvegarde-sdk57/ (anciens package.json / lock / app.json avant SDK 58)
+│   ├── bricoloc (config WebStorm)/  (ancien dossier .idea, ignorable)
+│   ├── Bricoloc_Code_Groupe12.zip   (zip remis à la séance 2)
+│   └── package-lock.json (créé par erreur, inutile, peut être supprimé)
+├── Documentation/        (PDF Référentiel technique, Méthodologie, Changements)
+├── Pitch/  ├── UI-UX & design/  └── Visuels/
+```
+⚠️ Le dossier a été déplacé le 11/11 (rangement) : l'ancien chemin `~/Documents/bricoloc` n'existe plus.
+
+### ⚠️ Pièges connus de l'environnement
+- **WebStorm a le dossier `Code` comme projet**, donc chaque nouveau terminal s'ouvre dans `Code %` → **toujours faire `cd bricoloc`** avant npm / git / expo (sinon : `package.json does not exist`, `not a git repository`). Solution durable : Settings → Tools → Terminal → Start directory = `.../Code/bricoloc`.
+- **Deux onglets de terminal** : `Local` = Expo tourne ici (touche `r` = recharger, Ctrl+C = arrêter, `npx expo start -c` = vider le cache) ; `Local (2)` = toutes les autres commandes. Taper `r` dans le mauvais onglet lance un 2e Expo (port 8082) → répondre `n`.
+- **Installer un paquet** : `npx expo install <paquet>` (jamais `npm install <paquet>`), dans `bricoloc/`.
+- **Expo Go sur iPhone ne supporte que le dernier SDK.** Le 21/11, Expo Go s'est mis à jour en SDK 58 → erreurs `Cannot find native module 'ExpoAsset'` / `ExponentConstants`. Corrigé en passant le projet en SDK 58 (`npx expo install expo@^58.0.0 --fix` puis `npx expo install --fix`).
+- Après ajout d'une bibliothèque native : relancer `npx expo start -c` puis recharger.
+- **Android** : pas de téléphone Android perso → émulateur Android Studio (Virtual Device Manager, puis touche `a` dans Expo) ou téléphone d'un camarade. La carte Android compilée demandera une clé Google Maps (`app.json` → `android.config.googleMaps.apiKey`, actuellement un texte à remplacer).
+
+---
+
+## 5. Design system (dossier UI/UX du groupe — à respecter)
+
+- Couleurs : **terracotta `#E07A3E`** (principal), **ardoise `#2B3A42`** (secondaire/texte), fond `#F4F1EC`, vert `#5B8C5A` (succès), rouge `#D9534F` (alerte).
+- **Mode nuit** : fond `#12181C`, cartes `#1C262C`, texte `#F2EEE8`. Bascule uniquement depuis le profil.
+- Polices : **Poppins** (titres) + **Inter** (texte). Typo : H1 22 Bold, H2 18 SemiBold, H3 16 SemiBold, texte 14, petit 12, boutons 15 Bold.
+- Boutons (`components/bouton.js`) : `principal` (orange plein), `secondaire` (contour orange), `plein` (ardoise), `positif` (vert + WhatsApp) ; props `compact`, `chargement`, `desactive`.
+- Barre du bas : Accueil, Mes missions, Chat, Profil + **bouton flottant « + » orange** pour publier (client).
+- Logo : maison orange + clé à molette (« Brico » ardoise, « Loc » terracotta). **Garder le logo actuel.**
+- Tout est centralisé dans `src/theme.js` (`JOUR`, `NUIT`, `FONTS`, `TYPO`, `STATUTS_COULEURS`, `useTheme()`). Les écrans font `const styles = useMemo(() => creerStyles(colors), [colors])`.
+- Exemples localisés à **Bruxelles** (Ixelles, Schaerbeek, Saint-Gilles…).
+
+---
+
+## 6. Architecture de l'app (`bricoloc/src`)
+
+| Chemin | Rôle |
+|---|---|
+| `app/_layout.js` | Polices, thème, barre d'état, `installerJournal()`, `<GardeErreur>` autour de l'app |
+| `app/index.js` | **Connexion / inscription reliées à l'API** (rôle, champs, œil, Apple/Google/Facebook = « Bientôt disponible »). Relit la session au démarrage. Une fois connecté, rend `UtilisateurProvider > MissionsProvider > MainApp` |
+| `app/home.js` | Accueil : « Bonjour {prénom} », recherche, filtres (Tous / Mon quartier / < 5 km / Prix), panneau rayon + tri, cartes mission, **tirer pour actualiser** (recharge l'API) |
+| `components/main-app.js` | Navigation : onglet actif + **pile d'écrans** (`ouvrir(nom, params, {remplacer})`, `retour()`), conversations du chat, informe le journal de l'écran affiché |
+| `components/` | `bouton`, `badge`, `bottom-nav`, `bouton-ajouter`, `avatar`, `logo`, `choix-lieu` (carte pour choisir l'adresse), `mini-carte-mission`, `panneau-bas`, `en-tete`, `segments`, `etoile`, `coeur`, `ecran-resultat`, `garde-erreur` (écran « Oups » si plantage) |
+| `screens/` | `mission-detail` (bricoleur), `mission-detail-client`, `publier`, `mission-publiee`, `ma-candidature`, `candidature-envoyee`, `bricoleur-accepte`, `suivi-mission`, `mission-realisee`, `paiement`, `paiement-recu`, `paiements`, `mission-terminee`, `evaluation`, `evaluations`, `avis-client`, `mes-missions`, `messages`, `chat`, `profil`, `mon-compte` |
+| `services/api.js` | **Tous les appels au serveur** : `appelApi()`, `connexionApi`, `inscriptionApi`, `chargerMissionsApi`, `publierMissionApi`, `envoyerPhotoApi`, conversions `versUtilisateurApp` / `versMissionApp` |
+| `services/session.js` | Jeton + profil dans **expo-secure-store** (reste connecté après fermeture de l'app) ; `effacerSession()` à la déconnexion |
+| `services/journal.js` | **Journal des bugs** : `journaliser(niveau, message, details)`, `installerJournal()` (attrape les plantages), infos utilisateur / écran / appareil |
+| `utilisateur.js` | Contexte `useUtilisateur()` : `utilisateur`, `jeton`, `roleActif`, `changerRole`, `modifierProfil`, `deconnecter` |
+| `missions.js` | Contexte `useMissions()` : missions (API + locales), `rechargerMissions`, `publierMission` (→ API + photos), et toute la **simulation** du parcours |
+| `theme.js` | Design system jour / nuit |
+| `data/` | `config.js` (**DELAIS** de simulation en secondes, numéro WhatsApp d'exemple), `missions.js` (exemples + `completerMission`, `statutDeMission`, `STATUT_LABELS`), `bricoleurs.js`, `quartiers.js` (coordonnées), `conversations.js`, `historique.js` |
+| `utils/` | `distance.js` (Haversine), `notifications.js` (locales), `prix.js` (commission 15 %), `dates.js`, `texte.js`, `whatsapp.js`, `activite.js` |
+
+### Points importants du code
+- **`id: 'moi'`** est encore utilisé partout pour « l'utilisateur connecté » dans les écrans simulés. Le vrai id en base est `utilisateur.idServeur`. Les missions de l'API ont `id: 'api-<id>'`, `idServeur`, `depuisApi: true` ; celles du client connecté ont `auteurId: 'moi'`.
+- Le jeton est envoyé **dans l'en-tête `Authorization: Bearer` ET dans le corps JSON (`jeton`)**, car l'hébergement EPHEC supprime l'en-tête Authorization.
+- Fonctions natives utilisées : `expo-image-picker` (photos missions, profil, chat), `expo-location` (position automatique à l'ouverture), `react-native-maps` (choix d'adresse, zone approximative), `expo-notifications` (locales), `expo-haptics` (vibrations), `expo-clipboard`, `expo-secure-store`.
+- Ce qui est **encore simulé** (minuteries `DELAIS`) : candidatures reçues, acceptation, rendez-vous, début/fin de mission, paiement, avis, chat. Après une publication réelle, des candidatures simulées arrivent encore pour la démo.
+- `screens/mon-compte.js` (changer e-mail / mot de passe) est **simulé** et compare avec `utilisateur.motDePasse` gardé en mémoire (absent après réouverture de l'app) → à relier à l'API plus tard.
+
+---
+
+## 7. Back-end : hébergement, API, base
+
+### Hébergement EPHEC (groupe mobile12)
+- Site : **https://mobile12.mob23.ephec.be** — quota **50 Mo**.
+- **FTP** : hôte `lpow.ephec.be`, port 21, utilisateur `mobile12`, **FTP simple** (le serveur ne gère pas TLS). Client : **FileZilla** (se déconnecte après quelques minutes → « Connexion rapide » pour se reconnecter). La racine `/` du FTP = dossier web (contient `standard_index.html`, `.ftpquota` à ne pas toucher).
+- **phpMyAdmin** : https://lpow.ephec.be/phpMyAdmin/ — base `mobile12`, utilisateur `mobile12`, hôte `localhost` (accessible **seulement depuis le serveur**, donc l'app passe toujours par l'API).
+- Les mots de passe (FTP, BDD) sont sur la page Moodle « Accès hébergement mobile12 » et dans `config.php`. **Ne jamais les écrire dans le code de l'app, sur Git ou en capture.**
+- Ce sandbox ne peut pas joindre le serveur en ligne de commande (proxy) ; pour vérifier une réponse de l'API, ouvrir l'URL dans le navigateur.
+
+### API PHP (`Code/bricoloc-api/` → envoyée dans `/api` du serveur)
+| Fichier | Rôle |
+|---|---|
+| `config.php` | Accès BDD, `CLE_SECRETE` (signature des jetons), `DUREE_JETON` (30 jours), `CLE_RAPPORT`. **Privé.** |
+| `commun.php` | `bdd()` (PDO, requêtes préparées), `repondre()`, `erreur()`, `lire_json()`, CORS, `creer_jeton()` / `verifier_jeton()` (HMAC-SHA256 : `id.expiration.signature` en base64), `utilisateur_connecte()` (cherche le jeton dans l'en-tête, puis le corps JSON, puis `$_POST['jeton']`), `utilisateur_public()` (sans mot de passe) |
+| `inscription.php` | POST `{nom, email, mot_de_passe, role, quartier?, telephone?}` → mot de passe ≥ 8, e-mail unique, `password_hash` → `{ok, jeton, utilisateur}` |
+| `connexion.php` | POST `{email, mot_de_passe}` → `password_verify` → `{ok, jeton, utilisateur}` ; message neutre « E-mail ou mot de passe incorrect » |
+| `missions.php` | GET : missions ouvertes (`publiee`, `en_candidature`) avec description, durée, matériel, client, 1re photo, toutes les photos (`photos` séparées par `|`), nb de candidatures ; `?quartier=` ; `?id=` détail. POST (jeton, rôle client ou les_deux) : publier |
+| `photos.php` | POST multipart (`photo`, `mission_id`, `jeton`) : vérifie propriétaire, 3 max, JPG/PNG, **réduit à 1200 px** (GD), range dans `api/uploads/missions/`, insère dans `Photo_Mission` avec l'URL complète |
+| `journal.php` | POST `{niveau: erreur|plantage|api, message, details, ecran, plateforme, version_app, utilisateur_id}` → table `Journal_Erreur` (max 300/h) |
+| `rapport.php` | Page HTML du **rapport de bugs** (24 h, plus fréquents, 100 derniers), protégée par `?cle=CLE_RAPPORT` |
+| `journal.sql` | Création de `Journal_Erreur` (déjà exécutée le 21/11) |
+| `tester.html` | Page de test navigateur (connexion / publier / liste) — **à supprimer du serveur avant la remise finale** |
+| `test.php` | Ancien test de connexion BDD — supprimé du serveur ; contient le mot de passe BDD en clair → **à supprimer aussi du Mac** |
+| `README.md` | Description des fichiers |
+
+Réponses toujours en JSON `{ "ok": true, ... }` ou `{ "ok": false, "erreur": "..." }` avec le bon code HTTP.
+
+### Base MySQL `mobile12` (schéma v2 de la 2e soumission + journal)
+Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `Avis`, `Message`, `Favori`, `Notification`, **`Journal_Erreur`** (ajoutée le 21/11).
+- `Utilisateur` : id, nom, email UNIQUE, mot_de_passe (**hash bcrypt, jamais en clair**), telephone, photo_profil, quartier, latitude, longitude, role ENUM(client, bricoleur, les_deux), note_moyenne (trigger `trg_avis_note_moyenne`), push_token, date_creation.
+- `Mission` : id, client_id, bricoleur_id, titre, description, prix_propose, duree_estimee ENUM(moins_1h, environ_2h, demi_journee), materiel ENUM(fourni, a_apporter), quartier, adresse (exacte, jamais renvoyée dans le détail), latitude, longitude, statut ENUM(publiee, en_candidature, acceptee, en_cours, realisee, terminee, annulee), date_rendez_vous, date_creation.
+- `Photo_Mission` (mission_id, url, ordre 1–3), `Candidature` (message ≤500, disponibilite ENUM(aujourdhui, demain, cette_semaine), tarif_propose, statut ENUM(en_attente, acceptee, refusee), UNIQUE mission+bricoleur), `Paiement` (UNIQUE mission, taux_commission 15.00, CHECK montant_bricoleur = total − commission, moyen_paiement, stripe_payment_id), `Avis` (auteur_id, destinataire_id, note 1–5, UNIQUE mission+auteur), `Message` (destinataire_id, type texte/image/systeme, image_url, lu).
+- Fichier source : `~/Documents/Hackathon/Bricoloc/Base de données/Bricoloc_Schema_SQL_Groupe12_2.sql`.
+
+### Comptes de test (dans la base)
+| id | E-mail | Mot de passe | Rôle |
+|---|---|---|---|
+| 1 | adnane1070@gmail.com | 123456789 | client (était Sophie Martin) |
+| 2 | jaber1070@gmail.com | 123456789 | bricoleur (était Karim Benali) |
+| 3 | julie.dubois@test.be | Bricoloc2026! | les_deux |
+| 4 | yassine.elamrani@test.be | Bricoloc2026! | bricoleur |
+| 5 | thomas.dupont@test.be | Bricoloc2026! | bricoleur |
+
+⚠️ Modifier un mot de passe à la main dans phpMyAdmin ne marche pas (il faut un hash bcrypt). Créer plutôt un compte depuis l'app, ou mettre un hash généré par `password_hash()`.
+
+---
+
+## 8. Historique de ce qui a été fait
+
+### Avant la séance 3
+- Choix React Native / Expo, JS. Direction design « Chaleureuse », puis alignement complet sur le PDF UI/UX du groupe (plan en 7 étapes : design system, connexion/rôles, accueil, parcours client, parcours bricoleur, mes missions/chat/profil, demandes perso).
+- Mode jour/nuit, vibrations, recherche/tri/filtres, fermeture du clavier, géolocalisation automatique, choix d'adresse sur carte, messagerie, notifications locales, photo de profil, Mon compte, Ma zone, Mon rôle, profil public, onglets Infos/Avis.
+- **2e soumission du cours** (04/11) : Pitch, UI/UX (avec 6 captures), schéma SQL v2 (9 tables), Entité/Relation v2 (15 relations), PDF des changements. Commission 15 % harmonisée.
+- **Livrable séance 2** (07/11) : zip du code, « Référentiel technique » et « Méthodologie et choix » (dans `Documentation/`). Ces documents disent : données en mémoire, API prévue en séance 3, testé sur iPhone + appareil Android externe, Claude utilisé comme outil (Claude Code dans WebStorm).
+
+### Séances du 20 et 21/11 (reprise après PC cassé, puis séance 3)
+1. Projet restauré depuis le zip dans `Code/bricoloc`, `npm install`, Expo Go OK.
+2. FTP FileZilla configuré ; base testée en ligne (« Connexion OK — 5 utilisateurs »).
+3. API créée et en ligne : config, commun, inscription, connexion, missions, tester.html. Testée : connexion, publication (mission id 8 « Monter une étagère »), liste.
+4. Bug corrigé : l'hébergement retirait l'en-tête Authorization → jeton aussi dans le corps.
+5. App : connexion / inscription réelles, jeton dans SecureStore, déconnexion, erreurs serveur affichées, mot de passe ≥ 8.
+6. Passage SDK 57 → **58** (Expo Go mis à jour).
+7. Accueil et publication reliés à l'API ; tirer pour actualiser ; logs `[API] ...` dans le terminal Expo. **Validé** : publication avec le compte client, visible avec le compte bricoleur.
+8. Envoi des **photos** de mission (photos.php) et **journal des bugs** (journal.php, rapport.php, table créée, écran « Oups »).
+
+### Commits Git
+```
+1c7d8b4 Envoi des photos de mission et journal des bugs
+43c606e Passage au SDK 58, connexion et missions reliées à l'API PHP
+3939d88 Avant étape 7 : améliorations profil et messages
+8d2e889 Étape 6 UI/UX : mes missions, chat et profil
+bbf0c33 Étape 5 UI/UX : parcours bricoleur
+```
+
+---
+
+## 9. État actuel et à vérifier tout de suite
+
+- [ ] **Envoyer par FTP dans `/api`** : `commun.php`, `missions.php`, `photos.php`, `journal.php`, `rapport.php`, **`config.php`** (contient `CLE_RAPPORT`). Peut-être déjà fait par Adnane — vérifier sur https://mobile12.mob23.ephec.be/api/missions.php que chaque mission a un champ `photos`.
+- [ ] Tester : publier une mission **avec photo** (log `[API] Photo envoyée : https://...`), la voir avec l'autre compte ; ouvrir le rapport de bugs (`rapport.php?cle=` + la valeur de `CLE_RAPPORT` dans config.php).
+- [ ] Si `photos.php` échoue : vérifier que PHP peut créer `api/uploads/missions/` (sinon créer le dossier dans FileZilla) et la taille maximale d'upload du serveur.
+
+---
+
+## 10. Ce qu'il reste à faire (par priorité)
+
+### Aujourd'hui (séance 3)
+1. **Finir le parcours principal sur l'API** (priorité du prof) :
+   - `candidatures.php` : candidater (bricoleur), lister les candidatures d'une mission, accepter / refuser (client) → mettre à jour `Mission.statut` et `bricoleur_id`.
+   - Relier `ma-candidature`, `mission-detail-client` (Accepter/Refuser), `mes-missions` à l'API ; garder la simulation seulement en secours.
+   - Ensuite si le temps : statut de mission (en cours / réalisée / terminée), avis, messages.
+2. **Tester et corriger** sur iPhone et Android (émulateur), en suivant Reproduire → Comprendre → Valider, et en regardant `rapport.php`.
+3. **Compiler la V1 Android avec EAS** :
+   - `npm install -g eas-cli`, `eas login` (compte expo.dev gratuit à créer par Adnane), `eas build:configure`.
+   - `app.json` : `name: "Brico Loc"`, `version: "1.0.0"`, `android.package: "be.bricoloc.app"`, `android.versionCode: 1`, `ios.bundleIdentifier: "be.bricoloc.app"`, icône et splash aux couleurs du design system (le splash est encore bleu `#208AEF` du modèle Expo, l'icône adaptive `#E6F4FE`), textes des permissions en français (déjà présents pour localisation, photos, caméra), clé Google Maps Android.
+   - `eas build -p android --profile preview` → **APK**, puis **installation de contrôle** sur un Android (émulateur ou téléphone).
+   - iPhone : nécessite un compte Apple Developer (~99 €/an) pour TestFlight ; sinon `npx expo run:ios` avec Xcode et un Apple ID gratuit (7 jours). À présenter comme « prévu ».
+4. **Fiche store + démo finale** : nom, description courte (80 car.) et longue, catégorie (Maison / Lifestyle), icône 512 px, 4–5 captures, politique de confidentialité (données : e-mail, position, photos), mentions de la commission ; déroulé de démo de 3 min (connexion client → publier avec photo → connexion bricoleur → voir la mission → candidater → client accepte → montrer phpMyAdmin et le rapport de bugs).
+
+### Plus tard
+- Notifications **push** réelles (jeton Expo dans `Utilisateur.push_token`, envoi depuis PHP via le service Expo ; `eas init` pour le projectId ; Android push = build compilé).
+- **Stripe** en mode test pour le paiement (calcul de la commission côté serveur).
+- Relier « Mon compte », photo de profil, favoris, avis, messages à l'API.
+- Nettoyage final : supprimer `tester.html` du serveur, `test.php` du Mac, `Code/package-lock.json` ; remplacer le numéro WhatsApp d'exemple.
+- Versions natives pures (SwiftUI puis Kotlin) : projet bonus, après l'app compilée.
+
+---
+
+## 11. Documents à mettre à jour avec ce qui a été fait en séance 3
+- **Référentiel technique** : ajouter l'API PHP réelle (fichiers, jetons HMAC, requêtes préparées, bcrypt), SecureStore, envoi de photos, journal des bugs, SDK 58, émulateur Android.
+- **Méthodologie et choix** — problèmes réels rencontrés et solutions :
+  - Expo Go mis à jour en SDK 58 → app incompatible → passage du projet en SDK 58.
+  - En-tête Authorization supprimé par l'hébergement → jeton aussi dans le corps de la requête.
+  - Mot de passe saisi en clair dans phpMyAdmin → connexion impossible → hash bcrypt.
+  - Terminal ouvert dans le mauvais dossier → erreurs npm/git → `cd bricoloc` / réglage du dossier de départ.
+  - Dossier du projet déplacé lors d'un rangement → restauration depuis le zip (importance des sauvegardes et de Git).
+  - FTP non chiffré et identifiants sensibles → secrets uniquement dans config.php, jamais dans l'app ni sur Git.
+  - Journal des bugs ajouté pour suivre les erreurs sur téléphone (méthode Reproduire / Comprendre / Valider).
+- Documents de référence du cours dans le projet claude.ai « Cours BAC3 » : `claude/b3043ec-mobile-technology.md`, `claude/bricoloc-uiux-plan.md`, `claude/bricoloc-api-backend.md`.

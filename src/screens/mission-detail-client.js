@@ -24,12 +24,21 @@ function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, st
                 <Avatar nom={bricoleur.nom} />
                 <View style={{ flex: 1 }}>
                     <Text style={styles.candidatNom}>{bricoleur.nom}</Text>
-                    {/* Note, nombre d'avis et distance */}
+                    {/* Note, nombre d'avis et distance (ou quartier pour les vrais comptes) */}
                     <View style={styles.noteLigne}>
                         <Feather name="star" size={13} color={JOUR.terracotta} />
                         <Text style={styles.noteTexte}>
-                            {String(bricoleur.note).replace('.', ',')}{' '}
-                            <Text style={styles.discret}>({bricoleur.nbAvis} avis) · {bricoleur.distanceKm} km</Text>
+                            {bricoleur.note != null && bricoleur.nbAvis > 0
+                                ? String(Number(bricoleur.note).toFixed(1)).replace('.', ',')
+                                : 'Nouveau'}{' '}
+                            <Text style={styles.discret}>
+                                ({bricoleur.nbAvis ?? 0} avis)
+                                {bricoleur.distanceKm != null
+                                    ? ` · ${bricoleur.distanceKm} km`
+                                    : bricoleur.quartier
+                                      ? ` · ${bricoleur.quartier}`
+                                      : ''}
+                            </Text>
                         </Text>
                     </View>
                 </View>

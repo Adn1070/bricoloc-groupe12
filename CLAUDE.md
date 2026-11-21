@@ -133,7 +133,8 @@
 - **`id: 'moi'`** est encore utilisé partout pour « l'utilisateur connecté » dans les écrans simulés. Le vrai id en base est `utilisateur.idServeur`. Les missions de l'API ont `id: 'api-<id>'`, `idServeur`, `depuisApi: true` ; celles du client connecté ont `auteurId: 'moi'`.
 - Le jeton est envoyé **dans l'en-tête `Authorization: Bearer` ET dans le corps JSON (`jeton`)**, car l'hébergement EPHEC supprime l'en-tête Authorization.
 - Fonctions natives utilisées : `expo-image-picker` (photos missions, profil, chat), `expo-location` (position automatique à l'ouverture), `react-native-maps` (choix d'adresse, zone approximative), `expo-notifications` (locales), `expo-haptics` (vibrations), `expo-clipboard`, `expo-secure-store`.
-- Ce qui est **encore simulé** (minuteries `DELAIS`) : candidatures reçues, acceptation, rendez-vous, début/fin de mission, paiement, avis, chat. Après une publication réelle, des candidatures simulées arrivent encore pour la démo.
+- **Candidatures sur l'API** (21/11) : candidater, accepter, refuser passent par `candidatures.php`. L'app se synchronise toutes les 20 s (`INTERVALLE_SYNCHRO` dans `missions.js`) et envoie une notification locale pour une nouvelle candidature (client) ou une réponse (bricoleur). La simulation ne sert plus qu'en secours (mission d'exemple, pas de jeton, serveur injoignable).
+- Ce qui est **encore simulé** (minuteries `DELAIS`) : rendez-vous, début/fin de mission, paiement, avis, chat. L'étape locale est gardée si elle est plus avancée que celle du serveur (`fusionner()` dans `missions.js`).
 - `screens/mon-compte.js` (changer e-mail / mot de passe) est **simulé** et compare avec `utilisateur.motDePasse` gardé en mémoire (absent après réouverture de l'app) → à relier à l'API plus tard.
 
 ---
@@ -156,6 +157,7 @@
 | `connexion.php` | POST `{email, mot_de_passe}` → `password_verify` → `{ok, jeton, utilisateur}` ; message neutre « E-mail ou mot de passe incorrect » |
 | `missions.php` | GET : missions ouvertes (`publiee`, `en_candidature`) avec description, durée, matériel, client, 1re photo, toutes les photos (`photos` séparées par `|`), nb de candidatures ; `?quartier=` ; `?id=` détail. POST (jeton, rôle client ou les_deux) : publier |
 | `photos.php` | POST multipart (`photo`, `mission_id`, `jeton`) : vérifie propriétaire, 3 max, JPG/PNG, **réduit à 1200 px** (GD), range dans `api/uploads/missions/`, insère dans `Photo_Mission` avec l'URL complète |
+| `candidatures.php` | POST (jeton) avec `action` : `candidater` {mission_id, message, disponibilite, tarif_propose} (bricoleur, mission ouverte, pas la sienne, doublon → 409, mission → `en_candidature`) ; `accepter` / `refuser` {candidature_id} (client propriétaire ; accepter = transaction : candidature acceptée, autres refusées, mission `acceptee` + `bricoleur_id`) ; `synchro` → `mes_missions` (toutes, avec candidatures) + `mes_candidatures` (missions où j'ai candidaté, avec ma candidature) |
 | `journal.php` | POST `{niveau: erreur|plantage|api, message, details, ecran, plateforme, version_app, utilisateur_id}` → table `Journal_Erreur` (max 300/h) |
 | `rapport.php` | Page HTML du **rapport de bugs** (24 h, plus fréquents, 100 derniers), protégée par `?cle=CLE_RAPPORT` |
 | `journal.sql` | Création de `Journal_Erreur` (déjà exécutée le 21/11) |

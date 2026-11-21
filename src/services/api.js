@@ -127,7 +127,90 @@ export function versMissionApp(m, monIdServeur) {
         // Date MySQL « 2026-11-20 17:16:01 » -> format ISO lisible par JavaScript
         datePublication: (m.date_creation || '').replace(' ', 'T'),
         nbCandidaturesServeur: Number(m.nb_candidatures || 0),
+        // Bricoleur accepté (renvoyé par candidatures.php, action « synchro »)
+        bricoleurAccepte: m.bricoleur_id
+            ? {
+                  id: Number(m.bricoleur_id) === Number(monIdServeur) ? 'moi' : `u${m.bricoleur_id}`,
+                  idServeur: Number(m.bricoleur_id),
+                  nom: m.bricoleur_nom,
+              }
+            : null,
+        // Candidatures connues (seulement pour mes missions ou mes candidatures)
+        ...(m.candidatures ? { candidatures: m.candidatures.map((c) => versCandidatureApp(c, monIdServeur)) } : {}),
     };
+}
+
+// --- Candidatures ---
+
+// Disponibilités : valeurs de la base <-> libellés des tuiles de l'app
+const DISPOS_API = { aujourdhui: "Aujourd'hui", demain: 'Demain', cette_semaine: 'Cette semaine' };
+const DISPOS_APP = { "Aujourd'hui": 'aujourdhui', Demain: 'demain', 'Cette semaine': 'cette_semaine' };
+
+// Transforme une candidature de l'API au format des écrans
+function versCandidatureApp(c, monIdServeur) {
+    const estMoi = Number(c.bricoleur_id) === Number(monIdServeur);
+    return {
+        id: `cand-api-${c.id}`,
+        idServeur: Number(c.id),
+        bricoleur: {
+            id: estMoi ? 'moi' : `u${c.bricoleur_id}`,
+            idServeur: Number(c.bricoleur_id),
+            nom: c.bricoleur_nom || 'Moi',
+            note: c.bricoleur_note != null ? Number(c.bricoleur_note) : null,
+            nbAvis: Number(c.bricoleur_nb_avis || 0),
+            quartier: c.bricoleur_quartier || null,
+            distanceKm: null,
+        },
+        message: c.message || '',
+        disponibilite: DISPOS_API[c.disponibilite] || c.disponibilite,
+        tarif: c.tarif_propose != null ? Number(c.tarif_propose) : null,
+        statut: c.statut,
+        date: (c.date_candidature || '').replace(' ', 'T'),
+    };
+}
+
+// Envoie la candidature du bricoleur : renvoie l'id créé en base
+export async function candidaterApi(missionIdServeur, { message, disponibilite, tarif }, jeton) {
+    const reponse = await appelApi('candidatures.php', {
+        methode: 'POST',
+        jeton,
+        corps: {
+            action: 'candidater',
+            mission_id: missionIdServeur,
+            message,
+            disponibilite: DISPOS_APP[disponibilite] || disponibilite,
+            tarif_propose: tarif,
+        },
+    });
+    return reponse.id;
+}
+
+// Le client accepte une candidature (les autres sont refusées par le serveur)
+export function accepterCandidatureApi(candidatureIdServeur, jeton) {
+    return appelApi('candidatures.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action: 'accepter', candidature_id: candidatureIdServeur },
+    });
+}
+
+// Le client refuse une candidature
+export function refuserCandidatureApi(candidatureIdServeur, jeton) {
+    return appelApi('candidatures.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action: 'refuser', candidature_id: candidatureIdServeur },
+    });
+}
+
+// Mes missions publiées (avec candidatures) + les missions où j'ai candidaté
+export async function synchroCandidaturesApi(jeton) {
+    const reponse = await appelApi('candidatures.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action: 'synchro' },
+    });
+    return [...reponse.mes_missions, ...reponse.mes_candidatures];
 }
 
 // Liste des missions ouvertes

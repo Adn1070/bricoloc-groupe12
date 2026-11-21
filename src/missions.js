@@ -7,14 +7,48 @@ import { MISSIONS_INITIALES, candidatureDe, completerMission } from './data/miss
 import { calculerMontants, formaterPrix } from './utils/prix';
 import { envoyerNotification } from './utils/notifications';
 import { useUtilisateur } from './utilisateur';
-import { chargerMissionsApi, envoyerPhotoApi, publierMissionApi, versMissionApp } from './services/api';
+import {
+    accepterCandidatureApi,
+    candidaterApi,
+    chargerMissionsApi,
+    envoyerPhotoApi,
+    publierMissionApi,
+    refuserCandidatureApi,
+    synchroCandidaturesApi,
+    versMissionApp,
+} from './services/api';
 import { journaliser } from './services/journal';
 
 const MissionsContext = createContext(null);
 
-// Toutes les missions de l'app (en mémoire) et les actions pour les faire avancer.
-// Les missions des autres viennent de l'API (base MySQL) ; le reste du parcours
-// (candidatures, rendez-vous, paiement, avis) est encore SIMULÉ en mémoire.
+// Toutes les 20 secondes, l'app redemande au serveur les nouvelles candidatures / réponses
+const INTERVALLE_SYNCHRO = 20 * 1000;
+
+// Ordre des étapes : sert à garder l'étape locale si elle est plus avancée que celle du serveur
+// (rendez-vous, paiement… sont encore simulés dans le téléphone)
+const ORDRE_ETAPES = ['publiee', 'acceptee', 'rdv_fixe', 'en_cours', 'attente_paiement', 'terminee'];
+
+// Mélange la version locale d'une mission (si elle existe) et celle du serveur
+function fusionner(locale, serveur) {
+    if (!locale) return serveur;
+    const localePlusAvancee = ORDRE_ETAPES.indexOf(locale.etape) > ORDRE_ETAPES.indexOf(serveur.etape);
+    return completerMission({
+        ...serveur,
+        id: locale.id, // même id qu'avant : les écrans ouverts restent valides
+        photos: serveur.photos.length > 0 ? serveur.photos : locale.photos,
+        photo: serveur.photo ?? locale.photo,
+        etape: localePlusAvancee ? locale.etape : serveur.etape,
+        rendezVous: locale.rendezVous,
+        paiement: locale.paiement,
+        avisClient: locale.avisClient,
+        avisBricoleur: locale.avisBricoleur,
+        bricoleurAccepte: serveur.bricoleurAccepte ?? locale.bricoleurAccepte,
+    });
+}
+
+// Toutes les missions de l'app et les actions pour les faire avancer.
+// Venant de l'API (base MySQL) : missions, photos, candidatures, acceptation / refus.
+// Encore SIMULÉ en mémoire : rendez-vous, début / fin de mission, paiement, avis.
 export function MissionsProvider({ children }) {
     const { utilisateur, jeton } = useUtilisateur();
     // Au départ : missions d'exemple, remplacées par celles du serveur dès qu'elles arrivent
@@ -22,41 +56,118 @@ export function MissionsProvider({ children }) {
     // true pendant le chargement depuis le serveur (roue « tirer pour actualiser »)
     const [chargementMissions, setChargementMissions] = useState(false);
 
-    // Charge les missions de la base et remplace les exemples.
-    // On garde les missions créées dans l'app (les miennes) qui ne viennent pas encore du serveur.
-    const rechargerMissions = useCallback(async () => {
-        setChargementMissions(true);
-        try {
-            const liste = await chargerMissionsApi();
-            const depuisServeur = liste.map((m) => completerMission(versMissionApp(m, utilisateur?.idServeur)));
-            setMissions((actuelles) => {
-                // Mes missions locales déjà envoyées au serveur : on garde la version locale
-                // (elle contient les étapes simulées) et on évite le doublon
-                const locales = actuelles.filter((m) => m.auteurId === 'moi' && !m.depuisApi);
-                const idsLocaux = new Set(locales.map((m) => m.idServeur).filter(Boolean));
-                const nouvelles = depuisServeur.filter((m) => !idsLocaux.has(m.idServeur));
-                return [...locales, ...nouvelles].sort(
-                    (a, b) => new Date(b.datePublication) - new Date(a.datePublication)
-                );
-            });
-        } catch (e) {
-            // Pas de réseau : on garde les missions déjà affichées
-            console.log('Chargement des missions impossible :', e.message);
-        } finally {
-            setChargementMissions(false);
-        }
-    }, [utilisateur?.idServeur]);
-
-    // Premier chargement à l'ouverture de l'app
-    useEffect(() => {
-        rechargerMissions();
-    }, [rechargerMissions]);
-
-    // Copie des missions, lisible dans les minuteurs des simulations
+    // Copie des missions, lisible dans les minuteurs et après les appels au serveur
     const missionsRef = useRef(missions);
     useEffect(() => {
         missionsRef.current = missions;
     }, [missions]);
+
+    // Candidatures déjà vues (pour notifier seulement les nouveautés). null = premier chargement
+    const dejaVues = useRef(null);
+    // Actions à lancer quand MA candidature est acceptée (ex. ouvrir la conversation), par id de mission en base
+    const aLAcceptation = useRef({});
+
+    // Prévient l'utilisateur des nouvelles candidatures reçues et des réponses à ses candidatures
+    const notifierNouveautes = (depuisServeur) => {
+        const vues = new Map();
+        depuisServeur.forEach((m) => m.candidatures.forEach((c) => vues.set(c.idServeur, c.statut)));
+        const avant = dejaVues.current;
+        dejaVues.current = vues;
+        if (!avant) return; // premier chargement : pas de notification pour l'historique
+
+        depuisServeur.forEach((m) => {
+            m.candidatures.forEach((c) => {
+                const ancienStatut = avant.get(c.idServeur);
+                // Client : nouvelle candidature sur ma mission
+                if (m.auteurId === 'moi' && ancienStatut === undefined) {
+                    envoyerNotification(
+                        'Nouvelle candidature',
+                        `${c.bricoleur.nom} a candidaté à votre mission « ${m.titre} »`,
+                        1,
+                        { ecran: 'detail', missionId: m.id }
+                    );
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                }
+                // Bricoleur : ma candidature vient d'être acceptée ou refusée
+                if (c.bricoleur.id === 'moi' && ancienStatut !== c.statut && c.statut !== 'en_attente') {
+                    const acceptee = c.statut === 'acceptee';
+                    envoyerNotification(
+                        'Bricoloc',
+                        acceptee
+                            ? `Le client a accepté votre candidature pour la mission « ${m.titre} » !`
+                            : `Votre candidature pour « ${m.titre} » n'a pas été retenue.`,
+                        1,
+                        acceptee ? { ecran: 'suivi', missionId: m.id } : undefined
+                    );
+                    Haptics.notificationAsync(
+                        acceptee ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
+                    );
+                    if (acceptee) {
+                        aLAcceptation.current[m.idServeur]?.(m);
+                        delete aLAcceptation.current[m.idServeur];
+                    }
+                }
+            });
+        });
+    };
+
+    // Charge les missions de la base et remplace les exemples.
+    // silencieux = true : rechargement automatique, sans la roue de chargement
+    const rechargerMissions = useCallback(
+        async (silencieux = false) => {
+            if (!silencieux) setChargementMissions(true);
+            try {
+                const monId = utilisateur?.idServeur;
+                // Missions ouvertes (accueil) + mes missions et mes candidatures (si connecté)
+                const [ouvertes, miennes] = await Promise.all([
+                    chargerMissionsApi(),
+                    jeton
+                        ? synchroCandidaturesApi(jeton).catch((e) => {
+                              console.log('[API] Synchro des candidatures impossible :', e.message);
+                              return [];
+                          })
+                        : [],
+                ]);
+                // Une mission présente dans les deux listes : la version « miennes » gagne (elle a les candidatures)
+                const parId = new Map();
+                [...ouvertes, ...miennes].forEach((m) => parId.set(Number(m.id), m));
+                const depuisServeur = [...parId.values()].map((m) => completerMission(versMissionApp(m, monId)));
+                notifierNouveautes(depuisServeur.filter((m) => m.candidatures.length > 0));
+
+                setMissions((actuelles) => {
+                    const localesParId = new Map(actuelles.filter((m) => m.idServeur).map((m) => [m.idServeur, m]));
+                    const fusionnees = depuisServeur.map((s) => fusionner(localesParId.get(s.idServeur), s));
+                    const idsServeur = new Set(depuisServeur.map((m) => m.idServeur));
+                    // On garde les missions locales qui me concernent et que le serveur n'a pas renvoyées
+                    const locales = actuelles.filter(
+                        (m) =>
+                            !idsServeur.has(m.idServeur) &&
+                            (m.auteurId === 'moi' ||
+                                m.bricoleurAccepte?.id === 'moi' ||
+                                m.candidatures.some((c) => c.bricoleur.id === 'moi'))
+                    );
+                    return [...locales, ...fusionnees].sort(
+                        (a, b) => new Date(b.datePublication) - new Date(a.datePublication)
+                    );
+                });
+            } catch (e) {
+                // Pas de réseau : on garde les missions déjà affichées
+                console.log('Chargement des missions impossible :', e.message);
+            } finally {
+                if (!silencieux) setChargementMissions(false);
+            }
+        },
+        [utilisateur?.idServeur, jeton]
+    );
+
+    // Premier chargement à l'ouverture de l'app, puis vérification régulière des candidatures
+    // (chargement discret : la roue « tirer pour actualiser » sert seulement au geste de l'utilisateur)
+    useEffect(() => {
+        rechargerMissions(true);
+        if (!jeton) return undefined;
+        const minuteur = setInterval(() => rechargerMissions(true), INTERVALLE_SYNCHRO);
+        return () => clearInterval(minuteur);
+    }, [rechargerMissions, jeton]);
 
     // Modifie une mission puis recalcule son statut
     const modifier = (id, changement) => {
@@ -118,19 +229,21 @@ export function MissionsProvider({ children }) {
                     console.log('[API] Échec de la publication :', e.message);
                     journaliser('api', `Publication refusée : ${e.message}`, mission.titre);
                     Alert.alert('Mission non enregistrée sur le serveur', e.message);
+                    // Secours pour la démo : candidatures simulées
+                    simulerCandidatures(mission);
                 });
         } else {
             // Pas de jeton : l'utilisateur n'est pas connecté via l'API
             console.log('[API] Pas de jeton : mission gardée seulement dans le téléphone');
             Alert.alert('Mission non enregistrée sur le serveur', 'Reconnecte-toi pour publier sur le serveur.');
+            simulerCandidatures(mission);
         }
-
-        simulerCandidatures(mission);
+        // Mission bien enregistrée : les vraies candidatures arrivent du serveur (synchro toutes les 20 s)
         return mission;
     };
 
     // Accepte une candidature : les autres sont refusées, la mission passe à "acceptee"
-    const accepterCandidature = (missionId, candidatureId) => {
+    const accepterLocalement = (missionId, candidatureId) => {
         modifier(missionId, (m) => {
             const candidatures = m.candidatures.map((c) => ({
                 ...c,
@@ -141,11 +254,44 @@ export function MissionsProvider({ children }) {
         });
     };
 
-    // Refuse une candidature
-    const refuserCandidature = (missionId, candidatureId) => {
+    // Refuse une candidature (dans le téléphone)
+    const refuserLocalement = (missionId, candidatureId) => {
         modifier(missionId, (m) => ({
             candidatures: m.candidatures.map((c) => (c.id === candidatureId ? { ...c, statut: 'refusee' } : c)),
         }));
+    };
+
+    // Retrouve une candidature dans une mission
+    const trouverCandidature = (missionId, candidatureId) =>
+        missionsRef.current.find((m) => m.id === missionId)?.candidatures.find((c) => c.id === candidatureId);
+
+    // Accepte une candidature : affichée tout de suite, puis enregistrée sur le serveur.
+    // Si le serveur refuse, on recharge la vraie situation et on prévient l'utilisateur.
+    const accepterCandidature = (missionId, candidatureId) => {
+        const candidature = trouverCandidature(missionId, candidatureId);
+        accepterLocalement(missionId, candidatureId);
+        if (candidature?.idServeur && jeton) {
+            accepterCandidatureApi(candidature.idServeur, jeton)
+                .then(() => console.log(`[API] Candidature ${candidature.idServeur} acceptée en base`))
+                .catch((e) => {
+                    Alert.alert("Acceptation non enregistrée", e.message);
+                    rechargerMissions(true);
+                });
+        }
+    };
+
+    // Refuse une candidature (même principe)
+    const refuserCandidature = (missionId, candidatureId) => {
+        const candidature = trouverCandidature(missionId, candidatureId);
+        refuserLocalement(missionId, candidatureId);
+        if (candidature?.idServeur && jeton) {
+            refuserCandidatureApi(candidature.idServeur, jeton)
+                .then(() => console.log(`[API] Candidature ${candidature.idServeur} refusée en base`))
+                .catch((e) => {
+                    Alert.alert('Refus non enregistré', e.message);
+                    rechargerMissions(true);
+                });
+        }
     };
 
     // Fait passer une mission à une autre étape (avec des champs en plus si besoin)
@@ -189,8 +335,9 @@ export function MissionsProvider({ children }) {
 
     // --- Parcours bricoleur ---
 
-    // Candidature de l'utilisateur (bricoleur) à une mission, puis SIMULATION :
-    // le client l'accepte après DELAIS.acceptationBricoleur.
+    // Candidature de l'utilisateur (bricoleur) à une mission.
+    // Mission du serveur : la candidature est enregistrée en base, et le client répond depuis son téléphone.
+    // Mission d'exemple (ou serveur injoignable) : SIMULATION, le client accepte après DELAIS.acceptationBricoleur.
     // onAcceptee(mission) : appelé à l'acceptation (ex. créer la conversation avec le client)
     const candidater = (missionId, { message, disponibilite, tarif }, utilisateur, onAcceptee) => {
         const candidature = {
@@ -204,8 +351,27 @@ export function MissionsProvider({ children }) {
         };
         ajouterCandidature(missionId, candidature);
 
+        const mission = missionsRef.current.find((m) => m.id === missionId);
+        if (mission?.idServeur && jeton) {
+            aLAcceptation.current[mission.idServeur] = onAcceptee;
+            candidaterApi(mission.idServeur, { message, disponibilite, tarif }, jeton)
+                .then((idServeur) => {
+                    console.log(`[API] Candidature enregistrée en base (id ${idServeur})`);
+                    rechargerMissions(true);
+                })
+                .catch((e) => {
+                    // Refusée par le serveur : on retire la candidature affichée
+                    delete aLAcceptation.current[mission.idServeur];
+                    modifier(missionId, (m) => ({
+                        candidatures: m.candidatures.filter((c) => c.id !== candidature.id),
+                    }));
+                    Alert.alert('Candidature non envoyée', e.message);
+                });
+            return;
+        }
+
         setTimeout(() => {
-            accepterCandidature(missionId, candidature.id);
+            accepterLocalement(missionId, candidature.id);
             const mission = missionsRef.current.find((m) => m.id === missionId);
             envoyerNotification(
                 'Bricoloc',

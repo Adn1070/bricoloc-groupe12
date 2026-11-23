@@ -8,6 +8,7 @@ import {
     Keyboard,
     TouchableWithoutFeedback,
     StyleSheet,
+    Platform,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,7 +55,7 @@ export default function EvaluationScreen({ missionId, nav }) {
             showsVerticalScrollIndicator={false}
         >
             {/* Toucher en dehors du champ ferme le clavier */}
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false} disabled={Platform.OS === 'web'}>
                 <View>
                     <Text style={styles.titre}>Noter le bricoleur</Text>
 

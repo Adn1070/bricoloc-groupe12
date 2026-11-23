@@ -207,7 +207,7 @@ export default function LoginScreen() {
             showsVerticalScrollIndicator={false}
         >
           {/* Toucher en dehors des champs ferme le clavier */}
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false} disabled={Platform.OS === 'web'}>
           <View>
           {/* En haut, centré : logo + slogan */}
           <View style={styles.logo}>

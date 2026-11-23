@@ -11,6 +11,7 @@ import {
     Keyboard,
     TouchableWithoutFeedback,
     ActivityIndicator,
+    Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -186,7 +187,7 @@ export default function PublierScreen({ onPublish, onBack }) {
             showsVerticalScrollIndicator={false}
         >
             {/* Toucher en dehors des champs ferme le clavier */}
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false} disabled={Platform.OS === 'web'}>
             <View>
             <EnTete titre="Publier une mission" onBack={onBack} />
 

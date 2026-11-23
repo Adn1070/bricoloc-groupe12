@@ -7,6 +7,7 @@ import {
     Keyboard,
     TouchableWithoutFeedback,
     StyleSheet,
+    Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -74,7 +75,7 @@ export default function MaCandidatureScreen({ missionId, nav }) {
             showsVerticalScrollIndicator={false}
         >
             {/* Toucher en dehors des champs ferme le clavier */}
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false} disabled={Platform.OS === 'web'}>
                 <View>
                     <EnTete titre="Ma candidature" onBack={nav.retour} />
                     <MiniCarteMission mission={mission} ligne={`${mission.prix} € proposés par ${mission.client?.nom}`} />

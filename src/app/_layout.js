@@ -17,6 +17,8 @@ import { AppThemeProvider, useTheme } from '../theme';
 import { configurerNotifications } from '../utils/notifications';
 import { installerJournal } from '../services/journal';
 import GardeErreur from '../components/garde-erreur';
+// Sur le web : les fenêtres Alert.alert passent par les fenêtres du navigateur
+import '../utils/alerte-web';
 
 SplashScreen.preventAutoHideAsync();
 

@@ -9,7 +9,7 @@ import {
     StyleSheet,
     useWindowDimensions,
 } from 'react-native';
-import MapView, { Circle } from 'react-native-maps';
+import MapView, { Circle } from '../components/carte';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

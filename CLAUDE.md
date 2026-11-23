@@ -217,6 +217,8 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 14. **Livrable final préparé** (21/11) : `Bricoloc/Livrable final/` contient `Brico-Loc-v1.0.0.apk` (113 Mo, signé EAS) et `Bricoloc_Document_Technique_Groupe12.pdf` (17 p.), généré depuis `source-document/document-technique.html` avec Chrome headless (modifier le HTML puis régénérer). Captures faites dans le simulateur iOS.
 15. **iPhone (Xcode, compte Apple gratuit, équipe KRK46RTCN2)** : compilation dans `~/Developer/bricoloc-ios` (copie HORS iCloud : le dossier Documents est synchronisé par iCloud, qui crée des doublons « fichier 2 » et casse la compilation iOS). L'app expire après 7 jours ; push désactivé (entitlement `aps-environment` retiré, non autorisé en compte gratuit).
 
+16. **Version web pour les tests du groupe** (23/11) : https://bricoloc.expo.app (EAS Hosting, compte `adn1070`). Fichiers `.web.js` : `components/carte.web.js` (OpenStreetMap), `components/choix-lieu.web.js` (liste des quartiers), `services/session.web.js` (localStorage). **Remettre à jour le site** : copier `src/` vers `~/Developer/bricoloc-ios` (rsync, hors iCloud), puis `npx expo export --platform web` et `EAS_NO_VCS=1 npx eas-cli deploy --prod`. (Un lien Expo Go via EAS Update existe aussi : canal `expo-go`, mais Adnane préfère le lien web.) Rappel : pour le prof, le livrable reste l'APK.
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { journaliser } from './journal';
 import { codeDisponibilite, depuisDateSql, formaterDispo, versDateSql } from '../utils/dates';
@@ -260,15 +261,20 @@ async function reduirePhoto(uri) {
     }
 }
 
-export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
+// Envoie une photo au serveur dans un formulaire (fichier + champs texte) et renvoie la réponse JSON.
+// fichierPhp : 'photos.php' ou 'messages.php' ; champs : { mission_id, action… }
+async function envoyerFichierApi(fichierPhp, champs, uri, jeton) {
     const uriReduite = await reduirePhoto(uri);
+    // Sur le web, le navigateur veut un vrai fichier (Blob), pas le format téléphone { uri, name, type }
+    const fichierWeb = Platform.OS === 'web' ? await (await fetch(uriReduite)).blob() : null;
 
     // Le formulaire est recréé à chaque essai (un FormData ne se renvoie pas deux fois)
     const formulaire = () => {
         const f = new FormData();
-        f.append('mission_id', String(missionIdServeur));
+        Object.entries(champs).forEach(([cle, valeur]) => f.append(cle, String(valeur)));
         f.append('jeton', jeton);
-        f.append('photo', { uri: uriReduite, name: 'photo.jpg', type: 'image/jpeg' });
+        if (fichierWeb) f.append('photo', fichierWeb, 'photo.jpg');
+        else f.append('photo', { uri: uriReduite, name: 'photo.jpg', type: 'image/jpeg' });
         return f;
     };
     // Envoi avec XMLHttpRequest et non fetch : depuis le SDK 58, le fetch d'Expo (expo/fetch)
@@ -277,7 +283,7 @@ export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
     const envoyer = () =>
         new Promise((resoudre, rejeter) => {
             const xhr = new XMLHttpRequest();
-            xhr.open('POST', `${API_URL}/photos.php`);
+            xhr.open('POST', `${API_URL}/${fichierPhp}`);
             xhr.setRequestHeader('Authorization', `Bearer ${jeton}`);
             xhr.timeout = 30000; // 30 secondes maximum
             xhr.onload = () =>
@@ -300,17 +306,78 @@ export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
             await new Promise((r) => setTimeout(r, 2000));
             reponse = await envoyer();
         } catch (e) {
-            journaliser('api', 'Envoi de photo impossible (réseau)', e?.message);
+            journaliser('api', `Envoi de photo impossible (réseau, ${fichierPhp})`, e?.message);
             throw new Error("Impossible d'envoyer la photo. Vérifie ta connexion internet.");
         }
     }
     const donnees = await reponse.json().catch(() => ({}));
     if (!reponse.ok || donnees.ok === false) {
         const message = donnees.erreur || `Erreur ${reponse.status} pendant l'envoi de la photo`;
-        journaliser('api', `photos.php : ${message}`, `Statut HTTP ${reponse.status}`);
+        journaliser('api', `${fichierPhp} : ${message}`, `Statut HTTP ${reponse.status}`);
         throw new Error(message);
     }
+    return donnees;
+}
+
+// Photo d'une mission : renvoie l'adresse publique de la photo
+export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
+    const donnees = await envoyerFichierApi('photos.php', { mission_id: missionIdServeur }, uri, jeton);
     return donnees.url;
+}
+
+// --- Chat (messages.php) ---
+
+// Transforme un message de l'API au format de l'écran Chat
+function versMessageApp(m, monIdServeur) {
+    const date = depuisDateSql(m.date_envoi) ?? new Date();
+    const deux = (n) => String(n).padStart(2, '0');
+    return {
+        id: `msg-${m.id}`,
+        idServeur: Number(m.id),
+        texte: m.contenu || '',
+        image: m.image_url || null,
+        de: Number(m.expediteur_id) === Number(monIdServeur) ? 'moi' : 'autre',
+        heure: `${deux(date.getHours())}:${deux(date.getMinutes())}`,
+        lu: Boolean(Number(m.lu)),
+    };
+}
+
+// Mes conversations (une par mission avec un bricoleur accepté) et leurs messages
+export async function synchroMessagesApi(jeton, monIdServeur) {
+    const reponse = await appelApi('messages.php', { methode: 'POST', jeton, corps: { action: 'synchro' } });
+    return reponse.conversations.map((c) => {
+        const messages = c.messages.map((m) => versMessageApp(m, monIdServeur));
+        return {
+            id: `api-m${c.mission_id}`,
+            missionIdServeur: Number(c.mission_id),
+            depuisApi: true,
+            nom: c.autre_nom,
+            mission: c.titre,
+            messages,
+            nonLus: messages.filter((m) => m.de === 'autre' && !m.lu).length,
+        };
+    });
+}
+
+// Envoie un message texte ; renvoie le message enregistré
+export async function envoyerMessageApi(missionIdServeur, texte, jeton, monIdServeur) {
+    const reponse = await appelApi('messages.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action: 'envoyer', mission_id: missionIdServeur, texte },
+    });
+    return versMessageApp(reponse.message, monIdServeur);
+}
+
+// Envoie une photo dans le chat ; renvoie le message enregistré
+export async function envoyerPhotoChatApi(missionIdServeur, uri, jeton, monIdServeur) {
+    const donnees = await envoyerFichierApi('messages.php', { action: 'photo', mission_id: missionIdServeur }, uri, jeton);
+    return versMessageApp(donnees.message, monIdServeur);
+}
+
+// Marque comme lus les messages reçus dans une conversation
+export function marquerLuApi(missionIdServeur, jeton) {
+    return appelApi('messages.php', { methode: 'POST', jeton, corps: { action: 'lu', mission_id: missionIdServeur } });
 }
 
 // --- Notifications push ---

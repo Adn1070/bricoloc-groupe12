@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AppState, View, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import HomeScreen from '../app/home';
@@ -30,7 +30,13 @@ import { useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
 import { definirEcranJournal } from '../services/journal';
-import { enregistrerJetonPushApi } from '../services/api';
+import {
+    enregistrerJetonPushApi,
+    envoyerMessageApi,
+    envoyerPhotoChatApi,
+    marquerLuApi,
+    synchroMessagesApi,
+} from '../services/api';
 import {
     activerNotifications,
     demanderPermissionNotifications,
@@ -54,7 +60,9 @@ function heureActuelle() {
 export default function MainApp() {
     const { colors } = useTheme();
     // Rôle actif : seul le mode client peut publier une mission
-    const { roleActif, jeton } = useUtilisateur();
+    const { roleActif, jeton, utilisateur } = useUtilisateur();
+    // Id en base de l'utilisateur connecté (pour savoir quels messages sont « les miens »)
+    const monId = utilisateur?.idServeur;
     const estClient = roleActif === 'client';
     const styles = useMemo(() => creerStyles(colors), [colors]);
     // Missions partagées (contexte), voir src/missions.js
@@ -109,6 +117,12 @@ export default function MainApp() {
         const abonnement = Notifications.addNotificationResponseReceivedListener((reponse) => {
             const { ecran: nom, missionId, missionIdServeur } = reponse.notification.request.content.data ?? {};
             if (!nom) return;
+            // Nouveau message : on ouvre directement la conversation de la mission
+            if (nom === 'chat' && missionIdServeur) {
+                setTab('messages');
+                setPile([{ nom: 'chat', params: { conversationId: `api-m${missionIdServeur}` } }]);
+                return;
+            }
             // Push du serveur : il ne connaît que l'id en base → on retrouve la mission du téléphone
             const id = missionIdServeur
                 ? (missionsRef.current.find((m) => m.idServeur === Number(missionIdServeur))?.id ??
@@ -133,6 +147,94 @@ export default function MainApp() {
         conversationOuverteRef.current = conversationOuverteId;
     }, [conversationOuverteId]);
 
+    // --- Chat réel (messages.php) : une conversation par mission avec un bricoleur accepté ---
+    // null = pas encore chargé : on affiche alors les conversations de démonstration
+    const [conversationsApi, setConversationsApi] = useState(null);
+    // Messages déjà vus (pour notifier seulement les nouveaux). null = premier chargement
+    const messagesVus = useRef(null);
+
+    const synchroniserMessages = useCallback(async () => {
+        if (!jeton) return;
+        try {
+            const liste = await synchroMessagesApi(jeton, monId);
+            const ouverte = conversationOuverteRef.current;
+            const vus = messagesVus.current;
+            // Nouveau message reçu dans une conversation fermée : notification
+            if (vus) {
+                liste.forEach((c) =>
+                    c.messages.forEach((m) => {
+                        if (m.de === 'autre' && !vus.has(m.idServeur) && c.id !== ouverte) {
+                            envoyerNotification(c.nom, m.image ? '📷 Photo' : m.texte, 1, {
+                                ecran: 'chat',
+                                missionIdServeur: c.missionIdServeur,
+                                cle: `msg-${m.idServeur}`,
+                            });
+                        }
+                    })
+                );
+            }
+            messagesVus.current = new Set(liste.flatMap((c) => c.messages.map((m) => m.idServeur)));
+            // La conversation ouverte est lue au fur et à mesure
+            const lue = liste.find((c) => c.id === ouverte);
+            if (lue?.nonLus) marquerLuApi(lue.missionIdServeur, jeton).catch(() => {});
+            setConversationsApi(liste.map((c) => (c.id === ouverte ? { ...c, nonLus: 0 } : c)));
+        } catch (e) {
+            console.log('[API] Synchro du chat impossible :', e.message);
+        }
+    }, [jeton, monId]);
+
+    // Toutes les 5 secondes, et dès que l'app revient à l'écran
+    useEffect(() => {
+        if (!jeton) return undefined;
+        const premier = setTimeout(synchroniserMessages, 0);
+        const minuteur = setInterval(synchroniserMessages, 5000);
+        const abonnement = AppState.addEventListener('change', (etat) => {
+            if (etat === 'active') synchroniserMessages();
+        });
+        return () => {
+            clearTimeout(premier);
+            clearInterval(minuteur);
+            abonnement.remove();
+        };
+    }, [jeton, synchroniserMessages]);
+
+    // Conversations affichées : connecté → les vraies (+ celles des missions d'exemple), sinon la démonstration
+    const toutesConversations = useMemo(() => {
+        if (!jeton || !conversationsApi) return conversations;
+        const titresApi = new Set(conversationsApi.map((c) => c.mission));
+        const locales = conversations.filter(
+            (c) => !CONVERSATIONS_INITIALES.some((d) => d.id === c.id) && !titresApi.has(c.mission)
+        );
+        return [...conversationsApi, ...locales];
+    }, [jeton, conversationsApi, conversations]);
+
+    // Modifie les messages d'une vraie conversation
+    const majMessagesApi = (conversationId, changement) =>
+        setConversationsApi((liste) =>
+            liste?.map((c) => (c.id === conversationId ? { ...c, messages: changement(c.messages) } : c)) ?? liste
+        );
+
+    // Envoi au serveur : le message s'affiche tout de suite, puis est remplacé par celui enregistré en base
+    const envoyerMessageServeur = (conversation, texte, image) => {
+        const provisoire = { id: `tmp-${Date.now()}`, texte, image, de: 'moi', heure: heureActuelle() };
+        majMessagesApi(conversation.id, (m) => [...m, provisoire]);
+        const appel = image
+            ? envoyerPhotoChatApi(conversation.missionIdServeur, image, jeton, monId)
+            : envoyerMessageApi(conversation.missionIdServeur, texte, jeton, monId);
+        appel
+            .then((message) => {
+                messagesVus.current?.add(message.idServeur);
+                majMessagesApi(conversation.id, (m) => [
+                    ...m.filter((x) => x.id !== provisoire.id && x.idServeur !== message.idServeur),
+                    message,
+                ]);
+            })
+            .catch((e) => {
+                majMessagesApi(conversation.id, (m) => m.filter((x) => x.id !== provisoire.id));
+                Alert.alert('Message non envoyé', e.message);
+            });
+    };
+
     // Changer d'onglet vide la pile (ferme les écrans ouverts)
     const changeTab = (nouvelOnglet) => {
         setPile([]);
@@ -147,7 +249,14 @@ export default function MainApp() {
 
     // Ouvre une conversation et marque ses messages comme lus
     const ouvrirConversation = (id) => {
-        setConversations((liste) => liste.map((c) => (c.id === id ? { ...c, nonLus: 0 } : c)));
+        const reelle = conversationsApi?.find((c) => c.id === id);
+        if (reelle) {
+            // Vraie conversation : lue dans l'app et en base
+            setConversationsApi((liste) => liste.map((c) => (c.id === id ? { ...c, nonLus: 0 } : c)));
+            if (reelle.nonLus) marquerLuApi(reelle.missionIdServeur, jeton).catch(() => {});
+        } else {
+            setConversations((liste) => liste.map((c) => (c.id === id ? { ...c, nonLus: 0 } : c)));
+        }
         ouvrir('chat', { conversationId: id });
     };
 
@@ -164,6 +273,11 @@ export default function MainApp() {
 
     // Envoi d'un message de ma part, texte ou photo (la conversation est lue : nonLus = 0)
     const envoyerMessage = (conversationId, texte, image = null) => {
+        const reelle = conversationsApi?.find((c) => c.id === conversationId);
+        if (reelle) {
+            envoyerMessageServeur(reelle, texte, image);
+            return;
+        }
         ajouterMessage(
             conversationId,
             { id: String(Date.now()), texte, image, de: 'moi', heure: heureActuelle() },
@@ -196,6 +310,14 @@ export default function MainApp() {
 
     // Conversation avec une personne pour une mission : existante, sinon créée. Renvoie son id.
     const creerConversation = (nom, titreMission) => {
+        if (jeton && conversationsApi) {
+            const reelle =
+                conversationsApi.find((c) => c.nom === nom && c.mission === titreMission) ??
+                conversationsApi.find((c) => c.mission === titreMission);
+            if (reelle) return reelle.id;
+            // Bricoleur tout juste accepté : la vraie conversation arrive à la prochaine synchro
+            synchroniserMessages();
+        }
         const existante = conversations.find((c) => c.nom === nom && c.mission === titreMission);
         if (existante) return existante.id;
         const id = `c${Date.now()}`;
@@ -235,14 +357,16 @@ export default function MainApp() {
     };
 
     // Conversation actuellement ouverte (ou undefined)
-    const conversationOuverte = conversations.find((c) => c.id === conversationOuverteId);
+    const conversationOuverte =
+        toutesConversations.find((c) => c.id === conversationOuverteId) ??
+        conversations.find((c) => c.id === conversationOuverteId);
 
     // Écran du haut de la pile (null = écran de base de l'onglet) et sa mission
     const nomEcran = ecran?.nom ?? null;
     const missionId = ecran?.params.missionId;
 
     // Total des messages non lus, pour le badge de l'onglet Chat
-    const totalNonLus = conversations.reduce((total, c) => total + c.nonLus, 0);
+    const totalNonLus = toutesConversations.reduce((total, c) => total + c.nonLus, 0);
 
     return (
         <View style={styles.container}>
@@ -292,7 +416,7 @@ export default function MainApp() {
                 {!ecran && tab === 'mes-missions' && <MesMissionsScreen nav={nav} />}
                 {/* Onglet Chat : la liste des conversations */}
                 {!ecran && tab === 'messages' && (
-                    <MessagesScreen conversations={conversations} onOpen={ouvrirConversation} />
+                    <MessagesScreen conversations={toutesConversations} onOpen={ouvrirConversation} />
                 )}
                 {!ecran && tab === 'profil' && (
                     <ProfilScreen

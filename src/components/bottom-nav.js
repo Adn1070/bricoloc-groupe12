@@ -5,15 +5,26 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BLANC, FONTS, JOUR, useTheme } from '../theme';
 
-// Onglets de la barre du bas (Publier s'ouvre maintenant via le bouton flottant "+")
-const TABS = [
-    { key: 'missions', label: 'Accueil', icon: 'home' },
-    { key: 'mes-missions', label: 'Mes missions', icon: 'clipboard' },
-    { key: 'messages', label: 'Chat', icon: 'message-circle' },
-    { key: 'profil', label: 'Profil', icon: 'user' },
-];
+// Onglets de la barre du bas, différents selon le mode.
+// Client : il publie et suit SES missions (publier = bouton flottant « + »).
+// Bricoleur : il cherche des missions autour de lui et suit SES travaux (candidatures, missions acceptées).
+const ONGLETS = {
+    client: [
+        { key: 'missions', label: 'Accueil', icon: 'home' },
+        { key: 'mes-missions', label: 'Mes missions', icon: 'clipboard' },
+        { key: 'messages', label: 'Chat', icon: 'message-circle' },
+        { key: 'profil', label: 'Profil', icon: 'user' },
+    ],
+    bricoleur: [
+        { key: 'missions', label: 'Trouver', icon: 'search' },
+        { key: 'mes-missions', label: 'Mes travaux', icon: 'tool' },
+        { key: 'messages', label: 'Chat', icon: 'message-circle' },
+        { key: 'profil', label: 'Profil', icon: 'user' },
+    ],
+};
 
-export default function BottomNav({ active, onChange, nonLus = 0 }) {
+export default function BottomNav({ active, onChange, nonLus = 0, mode = 'client' }) {
+    const TABS = ONGLETS[mode] ?? ONGLETS.client;
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();

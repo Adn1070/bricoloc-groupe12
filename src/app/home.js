@@ -23,6 +23,7 @@ import Badge from '../components/badge';
 import PanneauBas from '../components/panneau-bas';
 import Coeur from '../components/coeur';
 import Avatar from '../components/avatar';
+import PastilleMode from '../components/pastille-mode';
 import { BLANC, FONTS, JOUR, STATUTS_COULEURS, TYPO, useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 
@@ -285,11 +286,14 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
                 </TouchableOpacity>
             </View>
 
+            {/* Mode actuel (bascule directe pour un compte « les deux ») */}
+            <PastilleMode style={{ marginBottom: 8 }} />
+
             {/* Lieu et rayon (le rayon se choisit dans le panneau réglages) */}
             <View style={styles.lieuLigne}>
                 <Feather name="map-pin" size={14} color={JOUR.terracotta} />
                 <Text style={styles.lieuTexte} numberOfLines={2}>
-                    Missions autour de vous <Text style={styles.lieuGras}>{texteLieu}</Text>
+                    Missions à faire autour de vous <Text style={styles.lieuGras}>{texteLieu}</Text>
                 </Text>
                 {/* Ancien lien "Modifier", gardé invisible pour conserver exactement le même espace */}
                 <Text style={[styles.modifier, styles.invisible]} accessible={false}>

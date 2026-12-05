@@ -15,7 +15,7 @@ const SEGMENTS_CLIENT = [
 ];
 const SEGMENTS_BRICOLEUR = [
     { key: 'candidatures', label: 'Mes candidatures' },
-    { key: 'services', label: 'Mes services' },
+    { key: 'services', label: 'Missions acceptées' },
 ];
 
 // État vide de chaque segment : icône et phrase
@@ -126,7 +126,7 @@ export default function MesMissionsScreen({ nav }) {
             renderItem={renderItem}
             ListHeaderComponent={
                 <View>
-                    <Text style={styles.titre}>Mes missions</Text>
+                    <Text style={styles.titre}>{modeBricoleur ? 'Mes travaux' : 'Mes missions'}</Text>
                     {/* Segments selon le mode */}
                     {modeBricoleur ? (
                         <Segments options={SEGMENTS_BRICOLEUR} valeur={segmentBricoleur} onChange={setSegmentBricoleur} style={styles.segments} />

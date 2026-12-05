@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, View, StyleSheet } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import HomeScreen from '../app/home';
+import AccueilClient from '../screens/accueil-client';
 import MissionDetail from '../screens/mission-detail';
 import PublierScreen from '../screens/publier';
 import MissionPublieeScreen from '../screens/mission-publiee';
@@ -343,16 +344,24 @@ export default function MainApp() {
                         onOuvrirMission={(id) => ouvrir('detail', { missionId: id })}
                     />
                 )}
-                {/* Accueil : la liste, avec le bouton flottant "+" (mode client) pour publier */}
-                {!ecran && tab === 'missions' && (
+                {/* Accueil CLIENT : publier et suivre ses missions (+ bouton flottant pour publier) */}
+                {!ecran && tab === 'missions' && estClient && (
                     <>
-                        <HomeScreen
-                            missions={missions}
-                            onSelectMission={(m) => ouvrir('detail', { missionId: m.id, distanceKm: m.distanceKm })}
+                        <AccueilClient
+                            nav={nav}
+                            onPublier={() => ouvrir('publier')}
                             onOuvrirProfil={() => changeTab('profil')}
                         />
-                        {estClient && <BoutonAjouter onPress={() => ouvrir('publier')} />}
+                        <BoutonAjouter onPress={() => ouvrir('publier')} />
                     </>
+                )}
+                {/* Accueil BRICOLEUR : les missions disponibles autour de soi */}
+                {!ecran && tab === 'missions' && !estClient && (
+                    <HomeScreen
+                        missions={missions}
+                        onSelectMission={(m) => ouvrir('detail', { missionId: m.id, distanceKm: m.distanceKm })}
+                        onOuvrirProfil={() => changeTab('profil')}
+                    />
                 )}
                 {/* Onglet Mes missions */}
                 {!ecran && tab === 'mes-missions' && <MesMissionsScreen nav={nav} />}
@@ -368,7 +377,7 @@ export default function MainApp() {
                     />
                 )}
             </View>
-            <BottomNav active={tab} onChange={changeTab} nonLus={totalNonLus} />
+            <BottomNav active={tab} onChange={changeTab} nonLus={totalNonLus} mode={estClient ? 'client' : 'bricoleur'} />
         </View>
     );
 }

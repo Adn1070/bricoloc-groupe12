@@ -25,6 +25,7 @@ import ProfilScreen from '../screens/profil';
 import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
 import BoutonAjouter from './bouton-ajouter';
+import BanniereApp from './banniere-app';
 import { useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
@@ -108,26 +109,35 @@ export default function MainApp() {
         missionsRef.current = missions;
     }, [missions]);
 
-    // Toucher une notification ouvre l'écran concerné (data { ecran, missionId }),
-    // par-dessus l'onglet Mes missions
+    // Ouvre l'écran d'une notification (ou de la bannière web) : data { ecran, missionId, missionIdServeur }
+    const ouvrirDepuisNotification = (data) => {
+        const { ecran: nom, missionId, missionIdServeur } = data ?? {};
+        if (!nom) return;
+        // Nouveau message : on ouvre directement la conversation de la mission
+        if (nom === 'chat' && missionIdServeur) {
+            setTab('messages');
+            setPile([{ nom: 'chat', params: { conversationId: `api-m${missionIdServeur}` } }]);
+            return;
+        }
+        // Push du serveur : il ne connaît que l'id en base → on retrouve la mission du téléphone
+        const id = missionIdServeur
+            ? (missionsRef.current.find((m) => m.idServeur === Number(missionIdServeur))?.id ??
+              `api-${missionIdServeur}`)
+            : missionId;
+        setTab('mes-missions');
+        setPile([{ nom, params: { missionId: id } }]);
+    };
+    // Copie lisible par l'abonnement (créé une seule fois)
+    const ouvrirDepuisNotificationRef = useRef(ouvrirDepuisNotification);
     useEffect(() => {
-        const abonnement = Notifications.addNotificationResponseReceivedListener((reponse) => {
-            const { ecran: nom, missionId, missionIdServeur } = reponse.notification.request.content.data ?? {};
-            if (!nom) return;
-            // Nouveau message : on ouvre directement la conversation de la mission
-            if (nom === 'chat' && missionIdServeur) {
-                setTab('messages');
-                setPile([{ nom: 'chat', params: { conversationId: `api-m${missionIdServeur}` } }]);
-                return;
-            }
-            // Push du serveur : il ne connaît que l'id en base → on retrouve la mission du téléphone
-            const id = missionIdServeur
-                ? (missionsRef.current.find((m) => m.idServeur === Number(missionIdServeur))?.id ??
-                  `api-${missionIdServeur}`)
-                : missionId;
-            setTab('mes-missions');
-            setPile([{ nom, params: { missionId: id } }]);
-        });
+        ouvrirDepuisNotificationRef.current = ouvrirDepuisNotification;
+    });
+
+    // Toucher une notification du téléphone ouvre l'écran concerné, par-dessus l'onglet Mes missions
+    useEffect(() => {
+        const abonnement = Notifications.addNotificationResponseReceivedListener((reponse) =>
+            ouvrirDepuisNotificationRef.current(reponse.notification.request.content.data)
+        );
         return () => abonnement.remove();
     }, []);
 
@@ -378,6 +388,8 @@ export default function MainApp() {
                 )}
             </View>
             <BottomNav active={tab} onChange={changeTab} nonLus={totalNonLus} mode={estClient ? 'client' : 'bricoleur'} />
+            {/* Bannière des nouveautés (version web : remplace les notifications du téléphone) */}
+            <BanniereApp onOuvrir={ouvrirDepuisNotification} />
         </View>
     );
 }

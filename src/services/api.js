@@ -126,7 +126,38 @@ export function versMissionApp(m, monIdServeur) {
         client: { id: clientId, nom: m.client_nom },
         photos,
         photo,
-        etape: ETAPES[m.statut] || 'publiee',
+        // Acceptée + rendez-vous enregistré = étape « rendez-vous fixé »
+        etape: m.statut === 'acceptee' && m.date_rendez_vous ? 'rdv_fixe' : ETAPES[m.statut] || 'publiee',
+        dateRendezVous: depuisDateSql(m.date_rendez_vous),
+        rendezVous: m.date_rendez_vous ? `Rendez-vous ${formaterDispo(depuisDateSql(m.date_rendez_vous))}` : null,
+        // Paiement enregistré en base (montants calculés par le serveur)
+        paiement:
+            m.paiement_total != null
+                ? {
+                      prix: Number(m.paiement_total),
+                      commission: Number(m.paiement_commission),
+                      net: Number(m.paiement_net),
+                      moyen: m.paiement_moyen,
+                      date: (m.date_paiement || '').replace(' ', 'T'),
+                  }
+                : null,
+        // Avis du client sur le bricoleur, et du bricoleur sur le client
+        avisClient:
+            m.avis_client_note != null
+                ? {
+                      note: Number(m.avis_client_note),
+                      commentaire: m.avis_client_commentaire || '',
+                      date: (m.avis_client_date || '').replace(' ', 'T'),
+                  }
+                : null,
+        avisBricoleur:
+            m.avis_bricoleur_note != null
+                ? {
+                      note: Number(m.avis_bricoleur_note),
+                      commentaire: m.avis_bricoleur_commentaire || '',
+                      date: (m.avis_bricoleur_date || '').replace(' ', 'T'),
+                  }
+                : null,
         // Date MySQL « 2026-11-20 17:16:01 » -> format ISO lisible par JavaScript
         datePublication: (m.date_creation || '').replace(' ', 'T'),
         nbCandidaturesServeur: Number(m.nb_candidatures || 0),
@@ -323,6 +354,31 @@ async function envoyerFichierApi(fichierPhp, champs, uri, jeton) {
 export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
     const donnees = await envoyerFichierApi('photos.php', { mission_id: missionIdServeur }, uri, jeton);
     return donnees.url;
+}
+
+// --- Profil (profil.php) ---
+
+// action = modifier | supprimer_photo | email | mot_de_passe ; renvoie le profil à jour (format serveur)
+export async function profilApi(action, corps, jeton) {
+    const reponse = await appelApi('profil.php', { methode: 'POST', jeton, corps: { action, ...corps } });
+    return reponse.utilisateur;
+}
+
+// Nouvelle photo de profil ; renvoie le profil à jour (format serveur)
+export async function photoProfilApi(uri, jeton) {
+    const donnees = await envoyerFichierApi('profil.php', { action: 'photo' }, uri, jeton);
+    return donnees.utilisateur;
+}
+
+// --- Suivi d'une mission (suivi.php) ---
+
+// Étape après l'acceptation : action = rdv | commencer | terminer | payer | avis
+export function suiviApi(action, missionIdServeur, extra, jeton) {
+    return appelApi('suivi.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action, mission_id: missionIdServeur, ...extra },
+    });
 }
 
 // --- Chat (messages.php) ---

@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
-import { View, Text, ScrollView, Alert, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bouton from '../components/bouton';
+import Calendrier from '../components/calendrier';
 import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
@@ -31,21 +32,18 @@ const TITRES = {
     terminee: 'Mission terminée',
 };
 
-// Choix proposés pour le rendez-vous et le texte enregistré
-const CRENEAUX = [
-    { label: "Aujourd'hui", texte: "Rendez-vous fixé : aujourd'hui à 18h" },
-    { label: 'Demain', texte: 'Rendez-vous fixé : demain à 14h' },
-    { label: 'Cette semaine', texte: 'Rendez-vous fixé : jeudi à 10h' },
-];
-
 // Suivi d'une mission acceptée, côté client ou côté bricoleur
 export default function SuiviMissionScreen({ missionId, nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { trouverMission, fixerRendezVous, changerEtape, signalerFinTravail } = useMissions();
+    const { trouverMission, fixerRendezVous, commencerMission, signalerFinTravail } = useMissions();
     const { roleActif } = useUtilisateur();
     const mission = trouverMission(missionId);
+    // Rendez-vous proposé au client : par défaut, la disponibilité donnée par le bricoleur accepté
+    const dispoBricoleur = mission?.candidatures.find((c) => c.statut === 'acceptee')?.dateDisponible ?? null;
+    const [dateRdv, setDateRdv] = useState(dispoBricoleur && dispoBricoleur > new Date() ? dispoBricoleur : null);
+    const [envoi, setEnvoi] = useState(false);
     if (!mission) return null;
 
     // Côté client : on voit le bricoleur ; côté bricoleur : on voit le client
@@ -64,33 +62,21 @@ export default function SuiviMissionScreen({ missionId, nav }) {
         return 'future';
     };
 
-    // "Fixer le rendez-vous" : choix du créneau, puis SIMULATION de la suite (voir missions.js)
-    const choisirRendezVous = () => {
-        Alert.alert('Fixer le rendez-vous', 'Quand le bricoleur peut-il passer ?', [
-            ...CRENEAUX.map((c) => ({
-                text: c.label,
-                onPress: () => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                    fixerRendezVous(mission.id, c.texte);
-                },
-            })),
-            { text: 'Annuler', style: 'cancel' },
-        ]);
+    // Chaque action est enregistrée sur le serveur (suivi.php) ; le bouton tourne pendant l'envoi
+    const agir = async (action) => {
+        setEnvoi(true);
+        const ok = await action();
+        setEnvoi(false);
+        if (ok) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        return ok;
     };
 
-    // Actions du bricoleur : confirmer le rendez-vous, démarrer, signaler la fin
-    const confirmerRendezVous = () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        changerEtape(mission.id, 'rdv_fixe', { rendezVous: 'Rendez-vous fixé : demain à 14h' });
-    };
-    const demarrer = () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        changerEtape(mission.id, 'en_cours');
-    };
-    const signalerFin = () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        signalerFinTravail(mission.id);
-        nav.ouvrir('mission-realisee', { missionId: mission.id });
+    // Client : confirme le rendez-vous choisi dans le calendrier
+    const confirmerRendezVous = () => agir(() => fixerRendezVous(mission.id, dateRdv));
+    // Bricoleur : démarre la mission, puis signale la fin du travail
+    const demarrer = () => agir(() => commencerMission(mission.id));
+    const signalerFin = async () => {
+        if (await agir(() => signalerFinTravail(mission.id))) nav.ouvrir('mission-realisee', { missionId: mission.id });
     };
 
     return (
@@ -150,21 +136,35 @@ export default function SuiviMissionScreen({ missionId, nav }) {
 
             {/* Actions du client selon l'étape */}
             <View style={styles.boutons}>
+                {/* Client : rendez-vous choisi dans le calendrier (prérempli avec la disponibilité du bricoleur) */}
                 {modeClient && mission.etape === 'acceptee' && (
-                    <Bouton titre="Fixer le rendez-vous" icone="calendar" onPress={choisirRendezVous} />
+                    <>
+                        <Text style={styles.consigne}>{"Choisis le jour et l'heure du rendez-vous"}</Text>
+                        <Calendrier valeur={dateRdv} onChange={setDateRdv} />
+                        <Bouton
+                            titre="Confirmer le rendez-vous"
+                            icone="calendar"
+                            onPress={confirmerRendezVous}
+                            desactive={!dateRdv}
+                            chargement={envoi}
+                        />
+                    </>
                 )}
                 {modeClient && mission.etape === 'attente_paiement' && (
                     <Bouton titre="Valider et payer" onPress={() => nav.ouvrir('paiement', { missionId })} />
                 )}
                 {/* Actions du bricoleur selon l'étape */}
                 {modeBricoleur && mission.etape === 'acceptee' && (
-                    <Bouton titre="Confirmer le rendez-vous" icone="calendar" onPress={confirmerRendezVous} />
+                    <Text style={styles.consigne}>Le client va fixer le rendez-vous. Tu seras prévenu.</Text>
                 )}
                 {modeBricoleur && mission.etape === 'rdv_fixe' && (
-                    <Bouton titre="Démarrer la mission" icone="play" onPress={demarrer} />
+                    <Bouton titre="Démarrer la mission" icone="play" onPress={demarrer} chargement={envoi} />
                 )}
                 {modeBricoleur && mission.etape === 'en_cours' && (
-                    <Bouton titre="Signaler la fin du travail" icone="check-circle" onPress={signalerFin} />
+                    <Bouton titre="Signaler la fin du travail" icone="check-circle" onPress={signalerFin} chargement={envoi} />
+                )}
+                {modeClient && mission.etape === 'terminee' && !mission.avisClient && (
+                    <Bouton titre="Noter le bricoleur" icone="star" onPress={() => nav.ouvrir('evaluation', { missionId })} />
                 )}
                 {modeBricoleur && mission.etape === 'terminee' && (
                     <Bouton titre="Voir le paiement" onPress={() => nav.ouvrir('paiement-recu', { missionId })} />
@@ -197,6 +197,7 @@ const creerStyles = (colors) =>
     },
     titre: { ...TYPO.h1, color: colors.texte, marginTop: 16, textAlign: 'center' },
     rdv: { ...TYPO.texte, color: colors.texteSecondaire, marginTop: 4, textAlign: 'center' },
+    consigne: { ...TYPO.texte, color: colors.texteSecondaire, textAlign: 'center', marginBottom: 4 },
     // Frise : un rond par étape, relié au suivant par un trait
     frise: { marginTop: 24, paddingLeft: 4 },
     etapeLigne: { flexDirection: 'row', gap: 12 },

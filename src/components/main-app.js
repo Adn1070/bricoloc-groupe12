@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, View, StyleSheet } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import HomeScreen from '../app/home';
 import MissionDetail from '../screens/mission-detail';
@@ -25,7 +24,6 @@ import ProfilScreen from '../screens/profil';
 import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
 import BoutonAjouter from './bouton-ajouter';
-import { CONVERSATIONS_INITIALES } from '../data/conversations';
 import { useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
@@ -45,9 +43,6 @@ import {
     envoyerNotification,
 } from '../utils/notifications';
 
-// Réponses possibles pour la simulation (démo)
-const REPONSES_AUTO = ['Parfait, merci !', "D'accord, on fait comme ça.", 'Tu peux passer demain ?'];
-const REPONSE_PHOTO = 'Merci pour la photo, je vois mieux le travail !';
 
 // Heure actuelle au format "HH:MM"
 function heureActuelle() {
@@ -68,7 +63,8 @@ export default function MainApp() {
     // Missions partagées (contexte), voir src/missions.js
     const { missions, publierMission } = useMissions();
     const [tab, setTab] = useState('missions');
-    const [conversations, setConversations] = useState(CONVERSATIONS_INITIALES);
+    // Conversations locales (avant que la vraie conversation arrive du serveur)
+    const [conversations, setConversations] = useState([]);
     const [notificationsOn, setNotificationsOn] = useState(notificationsSontActives);
 
     // Navigation par états avec une petite pile d'écrans :
@@ -202,9 +198,7 @@ export default function MainApp() {
     const toutesConversations = useMemo(() => {
         if (!jeton || !conversationsApi) return conversations;
         const titresApi = new Set(conversationsApi.map((c) => c.mission));
-        const locales = conversations.filter(
-            (c) => !CONVERSATIONS_INITIALES.some((d) => d.id === c.id) && !titresApi.has(c.mission)
-        );
+        const locales = conversations.filter((c) => !titresApi.has(c.mission));
         return [...conversationsApi, ...locales];
     }, [jeton, conversationsApi, conversations]);
 
@@ -242,9 +236,10 @@ export default function MainApp() {
     };
 
     // Publication : la mission est ajoutée, l'écran de confirmation remplace le formulaire
-    const publier = (donnees) => {
-        const mission = publierMission(donnees);
-        ouvrir('mission-publiee', { missionId: mission.id }, { remplacer: true });
+    const publier = async (donnees) => {
+        const mission = await publierMission(donnees);
+        // Refusée par le serveur : on reste sur le formulaire (un message d'erreur s'est affiché)
+        if (mission) ouvrir('mission-publiee', { missionId: mission.id }, { remplacer: true });
     };
 
     // Ouvre une conversation et marque ses messages comme lus
@@ -260,52 +255,16 @@ export default function MainApp() {
         ouvrir('chat', { conversationId: id });
     };
 
-    // Ajoute un message à une conversation
-    const ajouterMessage = (conversationId, message, nonLus) => {
-        setConversations((liste) =>
-            liste.map((c) =>
-                c.id === conversationId
-                    ? { ...c, messages: [...c.messages, message], nonLus: nonLus(c) }
-                    : c
-            )
-        );
-    };
-
-    // Envoi d'un message de ma part, texte ou photo (la conversation est lue : nonLus = 0)
+    // Envoi d'un message (texte ou photo) dans une vraie conversation
     const envoyerMessage = (conversationId, texte, image = null) => {
         const reelle = conversationsApi?.find((c) => c.id === conversationId);
         if (reelle) {
             envoyerMessageServeur(reelle, texte, image);
             return;
         }
-        ajouterMessage(
-            conversationId,
-            { id: String(Date.now()), texte, image, de: 'moi', heure: heureActuelle() },
-            () => 0
-        );
-
-        // SIMULATION pour la démo : une fausse réponse arrive 1,5 s plus tard.
-        // Elle sera remplacée par les vrais messages reçus depuis l'API.
-        setTimeout(() => {
-            // Une photo reçoit une réponse adaptée, un texte une réponse au hasard
-            const texteReponse = image
-                ? REPONSE_PHOTO
-                : REPONSES_AUTO[Math.floor(Math.random() * REPONSES_AUTO.length)];
-            const encoreOuverte = conversationOuverteRef.current === conversationId;
-            ajouterMessage(
-                conversationId,
-                { id: `${Date.now()}-auto`, texte: texteReponse, de: 'autre', heure: heureActuelle() },
-                // Conversation fermée entre-temps : le message compte comme non lu
-                (c) => (encoreOuverte ? 0 : c.nonLus + 1)
-            );
-            // On lit la conversation : vibration. Sinon : notification locale.
-            if (encoreOuverte) {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            } else {
-                const conversation = conversations.find((c) => c.id === conversationId);
-                envoyerNotification(conversation?.nom ?? 'Nouveau message', texteReponse, 1);
-            }
-        }, 1500);
+        // Conversation pas encore créée sur le serveur (bricoleur tout juste accepté) : on attend la synchro
+        Alert.alert('Conversation en préparation', 'Réessaie dans quelques secondes.');
+        synchroniserMessages();
     };
 
     // Conversation avec une personne pour une mission : existante, sinon créée. Renvoie son id.
@@ -329,22 +288,6 @@ export default function MainApp() {
     // Ouvre (ou crée) la conversation avec une personne, par-dessus l'écran actuel
     const ouvrirChat = (nom, titreMission) => ouvrirConversation(creerConversation(nom, titreMission));
 
-    // Message reçu d'une personne (SIMULATION côté client) : conversation trouvée ou créée,
-    // message ajouté et compté comme non lu. Tout se fait dans le setState pour rester à jour
-    // même quand c'est appelé plus tard par un minuteur.
-    const recevoirMessage = (nom, titreMission, texte) => {
-        const message = { id: `${Date.now()}-recu`, texte, de: 'autre', heure: heureActuelle() };
-        setConversations((liste) => {
-            const existante = liste.find((c) => c.nom === nom && c.mission === titreMission);
-            if (existante) {
-                return liste.map((c) =>
-                    c.id === existante.id ? { ...c, messages: [...c.messages, message], nonLus: c.nonLus + 1 } : c
-                );
-            }
-            return [{ id: `c${Date.now()}`, nom, mission: titreMission, nonLus: 1, messages: [message] }, ...liste];
-        });
-    };
-
     // Fonctions de navigation passées aux écrans
     const nav = {
         ouvrir,
@@ -352,7 +295,6 @@ export default function MainApp() {
         retourAccueil,
         ouvrirChat,
         creerConversation,
-        recevoirMessage,
         changerOnglet: changeTab,
     };
 

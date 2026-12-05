@@ -1,11 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { BRICOLEURS } from './data/bricoleurs';
-import { DELAIS } from './data/config';
-import { MISSIONS_INITIALES, candidatureDe, completerMission } from './data/missions';
-import { calculerMontants, formaterPrix } from './utils/prix';
+import { completerMission } from './data/missions';
 import { envoyerNotification } from './utils/notifications';
+import { formaterDispo, versDateSql } from './utils/dates';
 import { useUtilisateur } from './utilisateur';
 import {
     accepterCandidatureApi,
@@ -14,6 +12,7 @@ import {
     envoyerPhotoApi,
     publierMissionApi,
     refuserCandidatureApi,
+    suiviApi,
     synchroCandidaturesApi,
     versMissionApp,
 } from './services/api';
@@ -25,35 +24,26 @@ const MissionsContext = createContext(null);
 // iOS et Android mettent l'app en pause en arrière-plan : on revérifie donc aussi dès qu'elle revient à l'écran.
 const INTERVALLE_SYNCHRO = 10 * 1000;
 
-// Ordre des étapes : sert à garder l'étape locale si elle est plus avancée que celle du serveur
-// (rendez-vous, paiement… sont encore simulés dans le téléphone)
-const ORDRE_ETAPES = ['publiee', 'acceptee', 'rdv_fixe', 'en_cours', 'attente_paiement', 'terminee'];
-
-// Mélange la version locale d'une mission (si elle existe) et celle du serveur
+// Mélange la version locale d'une mission (si elle existe) et celle du serveur.
+// Le serveur fait foi pour tout (étape, rendez-vous, paiement, avis) ; on garde seulement l'id local
+// (les écrans ouverts restent valides) et les photos locales tant que le serveur n'a pas les siennes.
 function fusionner(locale, serveur) {
     if (!locale) return serveur;
-    const localePlusAvancee = ORDRE_ETAPES.indexOf(locale.etape) > ORDRE_ETAPES.indexOf(serveur.etape);
     return completerMission({
         ...serveur,
-        id: locale.id, // même id qu'avant : les écrans ouverts restent valides
+        id: locale.id,
         photos: serveur.photos.length > 0 ? serveur.photos : locale.photos,
         photo: serveur.photo ?? locale.photo,
-        etape: localePlusAvancee ? locale.etape : serveur.etape,
-        rendezVous: locale.rendezVous,
-        paiement: locale.paiement,
-        avisClient: locale.avisClient,
-        avisBricoleur: locale.avisBricoleur,
-        bricoleurAccepte: serveur.bricoleurAccepte ?? locale.bricoleurAccepte,
     });
 }
 
 // Toutes les missions de l'app et les actions pour les faire avancer.
-// Venant de l'API (base MySQL) : missions, photos, candidatures, acceptation / refus.
-// Encore SIMULÉ en mémoire : rendez-vous, début / fin de mission, paiement, avis.
+// Tout vient de l'API (base MySQL) : missions, photos, candidatures, rendez-vous, étapes, paiement, avis.
+// Aucune donnée inventée : sans serveur, la liste est simplement vide.
 export function MissionsProvider({ children }) {
     const { utilisateur, jeton } = useUtilisateur();
-    // Au départ : missions d'exemple, remplacées par celles du serveur dès qu'elles arrivent
-    const [missions, setMissions] = useState(MISSIONS_INITIALES);
+    // Au départ : vide, puis les missions du serveur
+    const [missions, setMissions] = useState([]);
     // true pendant le chargement depuis le serveur (roue « tirer pour actualiser »)
     const [chargementMissions, setChargementMissions] = useState(false);
 
@@ -142,13 +132,9 @@ export function MissionsProvider({ children }) {
                     const localesParId = new Map(actuelles.filter((m) => m.idServeur).map((m) => [m.idServeur, m]));
                     const fusionnees = depuisServeur.map((s) => fusionner(localesParId.get(s.idServeur), s));
                     const idsServeur = new Set(depuisServeur.map((m) => m.idServeur));
-                    // On garde les missions locales qui me concernent et que le serveur n'a pas renvoyées
+                    // On garde seulement ma mission en cours de publication (pas encore d'id serveur)
                     const locales = actuelles.filter(
-                        (m) =>
-                            !idsServeur.has(m.idServeur) &&
-                            (m.auteurId === 'moi' ||
-                                m.bricoleurAccepte?.id === 'moi' ||
-                                m.candidatures.some((c) => c.bricoleur.id === 'moi'))
+                        (m) => !m.idServeur && m.auteurId === 'moi' && !idsServeur.has(m.idServeur)
                     );
                     return [...locales, ...fusionnees].sort(
                         (a, b) => new Date(b.datePublication) - new Date(a.datePublication)
@@ -192,65 +178,45 @@ export function MissionsProvider({ children }) {
         modifier(missionId, (m) => ({ candidatures: [...m.candidatures, candidature] }));
     };
 
-    // SIMULATION : 3 bricoleurs d'exemple candidatent l'un après l'autre
-    const simulerCandidatures = (mission) => {
-        BRICOLEURS.forEach((bricoleur, index) => {
-            setTimeout(() => {
-                ajouterCandidature(mission.id, candidatureDe(bricoleur, mission.prix));
-                envoyerNotification(
-                    'Nouvelle candidature',
-                    `${bricoleur.nom} a candidaté à votre mission « ${mission.titre} »`,
-                    1,
-                    { ecran: 'detail', missionId: mission.id }
-                );
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            }, DELAIS.candidature * 1000 * (index + 1));
-        });
-    };
-
-    // Publie une nouvelle mission (en tête de liste) et renvoie la mission créée
-    const publierMission = (donnees) => {
+    // Publie une mission sur le serveur. Renvoie la mission créée, ou null si le serveur a refusé
+    // (dans ce cas un message d'erreur s'affiche et rien n'est gardé dans le téléphone).
+    const publierMission = async (donnees) => {
+        if (!jeton) {
+            Alert.alert('Mission non publiée', 'Reconnecte-toi pour publier une mission.');
+            return null;
+        }
         const mission = completerMission({
             id: String(Date.now()),
             auteurId: 'moi',
             datePublication: new Date().toISOString(),
             ...donnees,
         });
-        setMissions((liste) => [mission, ...liste]);
-
-        // Envoi au serveur : la mission est enregistrée dans la base MySQL
-        if (jeton) {
-            publierMissionApi(mission, jeton)
-                .then(async (idServeur) => {
-                    // Visible dans le terminal Expo : preuve que la base a bien reçu la mission
-                    console.log(`[API] Mission « ${mission.titre} » enregistrée en base (id ${idServeur})`);
-                    modifier(mission.id, () => ({ idServeur }));
-
-                    // Puis les photos, une par une (3 maximum)
-                    for (const uri of (donnees.photos || []).slice(0, 3)) {
-                        try {
-                            const url = await envoyerPhotoApi(idServeur, uri, jeton);
-                            console.log(`[API] Photo envoyée : ${url}`);
-                        } catch (e) {
-                            Alert.alert('Photo non envoyée', e.message);
-                        }
-                    }
-                })
-                .catch((e) => {
-                    console.log('[API] Échec de la publication :', e.message);
-                    journaliser('api', `Publication refusée : ${e.message}`, mission.titre);
-                    Alert.alert('Mission non enregistrée sur le serveur', e.message);
-                    // Secours pour la démo : candidatures simulées
-                    simulerCandidatures(mission);
-                });
-        } else {
-            // Pas de jeton : l'utilisateur n'est pas connecté via l'API
-            console.log('[API] Pas de jeton : mission gardée seulement dans le téléphone');
-            Alert.alert('Mission non enregistrée sur le serveur', 'Reconnecte-toi pour publier sur le serveur.');
-            simulerCandidatures(mission);
+        let idServeur;
+        try {
+            idServeur = await publierMissionApi(mission, jeton);
+        } catch (e) {
+            journaliser('api', `Publication refusée : ${e.message}`, mission.titre);
+            Alert.alert('Mission non publiée', e.message);
+            return null;
         }
-        // Mission bien enregistrée : les vraies candidatures arrivent du serveur (synchro toutes les 20 s)
-        return mission;
+        // Visible dans le terminal Expo : preuve que la base a bien reçu la mission
+        console.log(`[API] Mission « ${mission.titre} » enregistrée en base (id ${idServeur})`);
+        const enregistree = { ...mission, idServeur };
+        setMissions((liste) => [enregistree, ...liste]);
+
+        // Puis les photos, une par une (3 maximum), sans bloquer l'écran
+        (async () => {
+            for (const uri of (donnees.photos || []).slice(0, 3)) {
+                try {
+                    const url = await envoyerPhotoApi(idServeur, uri, jeton);
+                    console.log(`[API] Photo envoyée : ${url}`);
+                } catch (e) {
+                    Alert.alert('Photo non envoyée', e.message);
+                }
+            }
+            rechargerMissions(true);
+        })();
+        return enregistree;
     };
 
     // Accepte une candidature : les autres sont refusées, la mission passe à "acceptee"
@@ -305,52 +271,76 @@ export function MissionsProvider({ children }) {
         }
     };
 
-    // Fait passer une mission à une autre étape (avec des champs en plus si besoin)
-    const changerEtape = (missionId, etape, extra = {}) => {
-        modifier(missionId, () => ({ etape, ...extra }));
+    // Étapes après l'acceptation : envoyées au serveur (suivi.php), qui vérifie qui agit et dans quel ordre.
+    // L'écran change tout de suite (optimiste), puis la synchro affiche ce que la base a vraiment enregistré.
+    const actionSuivi = async (missionId, action, extra = {}, optimiste = null) => {
+        const mission = missionsRef.current.find((m) => m.id === missionId);
+        if (!mission?.idServeur || !jeton) {
+            Alert.alert('Action impossible', "Cette mission n'est pas enregistrée sur le serveur.");
+            return null;
+        }
+        if (optimiste) modifier(missionId, () => optimiste);
+        try {
+            const reponse = await suiviApi(action, mission.idServeur, extra, jeton);
+            console.log(`[API] Suivi « ${action} » enregistré (mission ${mission.idServeur})`);
+            return reponse;
+        } catch (e) {
+            Alert.alert('Action non enregistrée', e.message);
+            return null;
+        } finally {
+            rechargerMissions(true);
+        }
     };
 
-    // Rendez-vous fixé par le client, puis SIMULATION du travail du bricoleur :
-    // début de la mission, puis fin signalée (en attente de paiement)
-    const fixerRendezVous = (missionId, texte) => {
-        changerEtape(missionId, 'rdv_fixe', { rendezVous: texte });
+    // Client : fixe le rendez-vous (date précise)
+    const fixerRendezVous = (missionId, date) =>
+        actionSuivi(missionId, 'rdv', { date: versDateSql(date) }, {
+            etape: 'rdv_fixe',
+            rendezVous: `Rendez-vous ${formaterDispo(date)}`,
+            dateRendezVous: date,
+        });
 
-        setTimeout(() => {
-            changerEtape(missionId, 'en_cours');
-            envoyerNotification('La mission a commencé', texte, 1);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }, DELAIS.debutMission * 1000);
+    // Bricoleur : commence la mission
+    const commencerMission = (missionId) => actionSuivi(missionId, 'commencer', {}, { etape: 'en_cours' });
 
-        setTimeout(() => {
-            changerEtape(missionId, 'attente_paiement');
-            const mission = missionsRef.current.find((m) => m.id === missionId);
-            const nom = mission?.bricoleurAccepte?.nom ?? 'Le bricoleur';
-            envoyerNotification('Fin du travail', `${nom} a signalé la fin du travail`, 1);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }, (DELAIS.debutMission + DELAIS.finMission) * 1000);
-    };
+    // Bricoleur : signale la fin du travail (le client doit ensuite payer)
+    const signalerFinTravail = (missionId) =>
+        actionSuivi(missionId, 'terminer', {}, { etape: 'attente_paiement' });
 
-    // Paiement du client : montants calculés avec la commission, mission terminée
-    const enregistrerPaiement = (missionId, moyen) => {
-        modifier(missionId, (m) => ({
-            paiement: { ...calculerMontants(m.prix), moyen, date: new Date().toISOString() },
+    // Client : paiement (montants et commission de 15 % calculés par le serveur)
+    const enregistrerPaiement = async (missionId, moyen) => {
+        const reponse = await actionSuivi(missionId, 'payer', { moyen });
+        if (!reponse) return false;
+        const { total, commission, net } = reponse.paiement;
+        modifier(missionId, () => ({
             etape: 'terminee',
+            paiement: { prix: total, commission, net, moyen, date: new Date().toISOString() },
         }));
+        return true;
     };
 
-    // Avis sur une mission : auteur 'client' (avisClient) ou 'bricoleur' (avisBricoleur)
-    const laisserAvis = (missionId, avis, auteur = 'client') => {
+    // Avis sur l'autre personne : auteur 'client' (avisClient) ou 'bricoleur' (avisBricoleur)
+    const laisserAvis = async (missionId, avis, auteur = 'client') => {
         const avecDate = { ...avis, date: new Date().toISOString() };
-        modifier(missionId, () => (auteur === 'client' ? { avisClient: avecDate } : { avisBricoleur: avecDate }));
+        const reponse = await actionSuivi(
+            missionId,
+            'avis',
+            { note: avis.note, commentaire: avis.commentaire },
+            auteur === 'client' ? { avisClient: avecDate } : { avisBricoleur: avecDate }
+        );
+        return Boolean(reponse);
     };
 
     // --- Parcours bricoleur ---
 
-    // Candidature de l'utilisateur (bricoleur) à une mission.
-    // Mission du serveur : la candidature est enregistrée en base, et le client répond depuis son téléphone.
-    // Mission d'exemple (ou serveur injoignable) : SIMULATION, le client accepte après DELAIS.acceptationBricoleur.
-    // onAcceptee(mission) : appelé à l'acceptation (ex. créer la conversation avec le client)
+    // Candidature de l'utilisateur (bricoleur) : enregistrée en base, le client répond depuis son téléphone.
+    // onAcceptee(mission) : appelé quand le client accepte (ex. ouvrir la conversation)
     const candidater = (missionId, { message, disponibilite, dateDisponible, tarif }, utilisateur, onAcceptee) => {
+        const cible = missionsRef.current.find((m) => m.id === missionId);
+        if (!cible?.idServeur || !jeton) {
+            Alert.alert('Candidature impossible', "Cette mission n'est pas enregistrée sur le serveur.");
+            return false;
+        }
         const candidature = {
             id: `cand-moi-${Date.now()}`,
             bricoleur: { id: 'moi', nom: utilisateur?.nom ?? 'Moi', note: null, nbAvis: 0, distanceKm: null },
@@ -363,70 +353,22 @@ export function MissionsProvider({ children }) {
         };
         ajouterCandidature(missionId, candidature);
 
-        const mission = missionsRef.current.find((m) => m.id === missionId);
-        if (mission?.idServeur && jeton) {
-            aLAcceptation.current[mission.idServeur] = onAcceptee;
-            candidaterApi(mission.idServeur, { message, dateDisponible, tarif }, jeton)
-                .then((idServeur) => {
-                    console.log(`[API] Candidature enregistrée en base (id ${idServeur})`);
-                    rechargerMissions(true);
-                })
-                .catch((e) => {
-                    // Refusée par le serveur : on retire la candidature affichée
-                    delete aLAcceptation.current[mission.idServeur];
-                    modifier(missionId, (m) => ({
-                        candidatures: m.candidatures.filter((c) => c.id !== candidature.id),
-                    }));
-                    Alert.alert('Candidature non envoyée', e.message);
-                });
-            return;
-        }
-
-        setTimeout(() => {
-            accepterLocalement(missionId, candidature.id);
-            const mission = missionsRef.current.find((m) => m.id === missionId);
-            envoyerNotification(
-                'Bricoloc',
-                `Le client a accepté votre candidature pour la mission « ${mission?.titre} » !`,
-                1,
-                { ecran: 'suivi', missionId }
-            );
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            if (mission) onAcceptee?.(mission);
-        }, DELAIS.acceptationBricoleur * 1000);
-    };
-
-    // Le bricoleur signale la fin du travail, puis SIMULATION :
-    // le client valide et paie (DELAIS.paiementClient), puis laisse un avis (DELAIS.avisClient)
-    const signalerFinTravail = (missionId) => {
-        changerEtape(missionId, 'attente_paiement');
-
-        setTimeout(() => {
-            enregistrerPaiement(missionId, 'carte');
-            const mission = missionsRef.current.find((m) => m.id === missionId);
-            const { net } = calculerMontants(mission?.prix ?? 0);
-            envoyerNotification(
-                'Paiement reçu',
-                `${formaterPrix(net)} ont été versés pour « ${mission?.titre} ».`,
-                1,
-                { ecran: 'paiement-recu', missionId }
-            );
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }, DELAIS.paiementClient * 1000);
-
-        setTimeout(() => {
-            laisserAvis(
-                missionId,
-                { note: 5, commentaire: 'Parfait ! Ponctuel, efficace et très sympa. Je recommande !' },
-                'client'
-            );
-            const mission = missionsRef.current.find((m) => m.id === missionId);
-            envoyerNotification('Nouvel avis', `Le client a laissé un avis sur « ${mission?.titre} ».`, 1, {
-                ecran: 'avis-client',
-                missionId,
+        const mission = cible;
+        aLAcceptation.current[mission.idServeur] = onAcceptee;
+        candidaterApi(mission.idServeur, { message, dateDisponible, tarif }, jeton)
+            .then((idServeur) => {
+                console.log(`[API] Candidature enregistrée en base (id ${idServeur})`);
+                rechargerMissions(true);
+            })
+            .catch((e) => {
+                // Refusée par le serveur : on retire la candidature affichée
+                delete aLAcceptation.current[mission.idServeur];
+                modifier(missionId, (m) => ({
+                    candidatures: m.candidatures.filter((c) => c.id !== candidature.id),
+                }));
+                Alert.alert('Candidature non envoyée', e.message);
             });
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }, (DELAIS.paiementClient + DELAIS.avisClient) * 1000);
+        return true;
     };
 
     const valeur = {
@@ -438,8 +380,8 @@ export function MissionsProvider({ children }) {
         ajouterCandidature,
         accepterCandidature,
         refuserCandidature,
-        changerEtape,
         fixerRendezVous,
+        commencerMission,
         enregistrerPaiement,
         laisserAvis,
         candidater,

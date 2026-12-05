@@ -44,7 +44,8 @@ export default function MonCompteScreen({ nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { utilisateur, modifierProfil } = useUtilisateur();
+    const { utilisateur, changerEmail, changerMotDePasse } = useUtilisateur();
+    const [envoi, setEnvoi] = useState(false);
 
     // Section e-mail
     const [modifEmail, setModifEmail] = useState(false);
@@ -68,11 +69,10 @@ export default function MonCompteScreen({ nav }) {
     ];
     const mdpPret = mdpActuel.length > 0 && regles.every((r) => r.ok);
 
-    // SIMULATION d'e-mail de confirmation : bannière verte + notification locale.
-    // En semaine 3, l'API PHP enverra un vrai e-mail de confirmation.
-    const confirmerChangement = (destinataires, quoi) => {
+    // Changement enregistré en base : bannière verte + notification de sécurité
+    const confirmerChangement = (quoi) => {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setBanniere(`Un e-mail de confirmation a été envoyé à ${destinataires.join(' et à ')}`);
+        setBanniere(quoi === 'mot de passe' ? 'Ton mot de passe a été modifié.' : 'Ton adresse e-mail a été modifiée.');
         envoyerNotification(
             'Sécurité du compte',
             `Ton ${quoi} a été ${quoi === 'mot de passe' ? 'modifié' : 'modifiée'}. Si ce n'est pas toi, contacte le support.`,
@@ -80,26 +80,30 @@ export default function MonCompteScreen({ nav }) {
         );
     };
 
-    // Changement d'e-mail : e-mail valide et différent, mot de passe actuel correct
-    const enregistrerEmail = () => {
+    // Changement d'e-mail : e-mail valide et différent ; le serveur vérifie le mot de passe actuel
+    const enregistrerEmail = async () => {
         const email = nouvelEmail.trim();
         const erreurs = {};
         if (!EMAIL_VALIDE.test(email)) erreurs.email = 'Entre une adresse e-mail valide.';
         else if (email.toLowerCase() === utilisateur.email.toLowerCase()) {
             erreurs.email = "C'est déjà ton adresse actuelle.";
         }
-        if (mdpEmail !== utilisateur.motDePasse) erreurs.mdp = 'Mot de passe incorrect.';
+        if (!mdpEmail) erreurs.mdp = 'Entre ton mot de passe actuel.';
         setErreursEmail(erreurs);
         if (Object.keys(erreurs).length > 0) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             return;
         }
         Keyboard.dismiss();
-        const ancien = utilisateur.email;
-        // SIMULATION : mise à jour en mémoire (l'API enregistrera la nouvelle adresse)
-        modifierProfil({ email });
-        // La confirmation part vers l'ancienne ET la nouvelle adresse
-        confirmerChangement([ancien, email], 'adresse e-mail');
+        setEnvoi(true);
+        const erreur = await changerEmail(email, mdpEmail);
+        setEnvoi(false);
+        if (erreur) {
+            setErreursEmail(/mot de passe/i.test(erreur) ? { mdp: erreur } : { email: erreur });
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            return;
+        }
+        confirmerChangement('adresse e-mail');
         annulerEmail();
     };
 
@@ -110,17 +114,18 @@ export default function MonCompteScreen({ nav }) {
         setErreursEmail({});
     };
 
-    // Changement de mot de passe : le mot de passe actuel doit être correct
-    const mettreAJourMdp = () => {
-        if (mdpActuel !== utilisateur.motDePasse) {
-            setErreurMdp('Mot de passe actuel incorrect.');
+    // Changement de mot de passe : le serveur vérifie l'actuel et enregistre le nouveau (haché en bcrypt)
+    const mettreAJourMdp = async () => {
+        Keyboard.dismiss();
+        setEnvoi(true);
+        const erreur = await changerMotDePasse(mdpActuel, nouveauMdp);
+        setEnvoi(false);
+        if (erreur) {
+            setErreurMdp(erreur);
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             return;
         }
-        Keyboard.dismiss();
-        // SIMULATION : mise à jour en mémoire (l'API enregistrera le nouveau mot de passe)
-        modifierProfil({ motDePasse: nouveauMdp });
-        confirmerChangement([utilisateur.email], 'mot de passe');
+        confirmerChangement('mot de passe');
         setMdpActuel('');
         setNouveauMdp('');
         setConfirmation('');
@@ -185,7 +190,7 @@ export default function MonCompteScreen({ nav }) {
                         />
                         <View style={styles.boutonsRow}>
                             <Bouton titre="Annuler" variante="secondaire" onPress={annulerEmail} style={{ flex: 1 }} />
-                            <Bouton titre="Enregistrer" onPress={enregistrerEmail} style={{ flex: 1 }} />
+                            <Bouton titre="Enregistrer" onPress={enregistrerEmail} chargement={envoi} style={{ flex: 1 }} />
                         </View>
                     </View>
                 )}
@@ -233,7 +238,7 @@ export default function MonCompteScreen({ nav }) {
                     ))}
                 </View>
 
-                <Bouton titre="Mettre à jour" onPress={mettreAJourMdp} desactive={!mdpPret} />
+                <Bouton titre="Mettre à jour" onPress={mettreAJourMdp} desactive={!mdpPret} chargement={envoi} />
             </View>
         </ScrollView>
     );

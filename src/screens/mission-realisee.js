@@ -3,7 +3,7 @@ import EcranResultat, { CercleSucces } from '../components/ecran-resultat';
 import { useMissions } from '../missions';
 
 // Le bricoleur a signalé la fin du travail : on attend la validation du client.
-// (La SIMULATION du paiement par le client est lancée par signalerFinTravail, voir missions.js)
+// (Le client valide et paie ensuite depuis son téléphone ; le bricoleur est prévenu par notification)
 export default function MissionRealiseeScreen({ missionId, nav }) {
     const { trouverMission } = useMissions();
     const mission = trouverMission(missionId);

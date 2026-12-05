@@ -42,11 +42,11 @@ export default function MaCandidatureScreen({ missionId, nav }) {
     const lectureSeule = Boolean(existante);
     if (!mission) return null;
 
-    // Envoi : candidature ajoutée à la mission, puis écran de confirmation.
-    // À l'acceptation (SIMULATION, voir missions.js), la conversation avec le client démarre.
+    // Envoi : candidature enregistrée en base, puis écran de confirmation.
+    // Quand le client accepte, le bricoleur reçoit une notification et le vrai chat s'ouvre entre eux.
     const envoyer = () => {
         const montant = Number(tarif.replace(',', '.'));
-        candidater(
+        const ok = candidater(
             mission.id,
             {
                 message: message.trim(),
@@ -54,14 +54,9 @@ export default function MaCandidatureScreen({ missionId, nav }) {
                 dateDisponible: dateDispo,
                 tarif: montant > 0 ? montant : null,
             },
-            utilisateur,
-            (m) =>
-                nav.recevoirMessage(
-                    m.client?.nom,
-                    m.titre,
-                    'Bonjour ! Je vous ai accepté pour ma mission. Êtes-vous disponible demain à 14h ?'
-                )
+            utilisateur
         );
+        if (!ok) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         nav.ouvrir('candidature-envoyee', { missionId: mission.id }, { remplacer: true });
     };

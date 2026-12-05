@@ -1,5 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { Alert } from 'react-native';
 import { definirUtilisateurJournal } from './services/journal';
+import { photoProfilApi, profilApi, versUtilisateurApp } from './services/api';
+import { sauverSession } from './services/session';
 
 // Libellés des rôles, affichés dans le profil
 export const ROLE_LABELS = {
@@ -28,9 +31,9 @@ function modeDuRole(role, modeActuel = 'client') {
 }
 
 // Fournit l'utilisateur connecté (même modèle que le thème).
-// utilisateur = { id, nom, email, role, photo, quartier, latitude, longitude, motDePasse }
-// role = 'client' | 'bricoleur' | 'les_deux', photo = URI ou null.
-// SIMULATION : le mot de passe est gardé en mémoire uniquement (l'API le vérifiera).
+// utilisateur = { id, idServeur, nom, email, role, photo, quartier, latitude, longitude }
+// role = 'client' | 'bricoleur' | 'les_deux', photo = URL ou null.
+// Toutes les modifications sont enregistrées en base (profil.php), puis gardées dans la session.
 // onDeconnexion : appelé par deconnecter() pour revenir à l'écran de connexion
 // jeton : badge de connexion renvoyé par l'API, utilisé pour les appels qui demandent d'être connecté
 export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDeconnexion, children }) {
@@ -45,8 +48,18 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
         return () => definirUtilisateurJournal(null);
     }, [utilisateur.idServeur]);
 
-    const valeur = useMemo(
-        () => ({
+    const valeur = useMemo(() => {
+        // Profil renvoyé par le serveur : mis à jour dans l'app et dans la session (reste après fermeture)
+        const appliquerProfil = (serveur) => {
+            const suivant = { ...utilisateur, ...versUtilisateurApp(serveur) };
+            setUtilisateur(suivant);
+            // Si le rôle change, le mode actif s'adapte
+            setRoleActif((mode) => modeDuRole(suivant.role, mode));
+            sauverSession(jeton, suivant);
+            return true;
+        };
+
+        return {
             utilisateur,
             jeton,
             roleActif,
@@ -54,16 +67,45 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
             changerRole: (nouveau) => {
                 if (utilisateur.role === 'les_deux') setRoleActif(nouveau);
             },
-            // SIMULATION : met à jour le profil en mémoire (sera envoyé à l'API).
-            // Si le rôle change, le mode actif s'adapte.
-            modifierProfil: (champs) => {
-                setUtilisateur((u) => ({ ...u, ...champs }));
-                if (champs.role) setRoleActif((mode) => modeDuRole(champs.role, mode));
+            // Modifie le profil sur le serveur : photo, zone (quartier + coordonnées) ou rôle.
+            // Renvoie true si c'est enregistré ; sinon un message d'erreur s'affiche.
+            modifierProfil: async (champs) => {
+                try {
+                    let serveur;
+                    if ('photo' in champs) {
+                        serveur = champs.photo
+                            ? await photoProfilApi(champs.photo, jeton)
+                            : await profilApi('supprimer_photo', {}, jeton);
+                    } else {
+                        serveur = await profilApi('modifier', champs, jeton);
+                    }
+                    return appliquerProfil(serveur);
+                } catch (e) {
+                    Alert.alert('Profil non enregistré', e.message);
+                    return false;
+                }
+            },
+            // Changer d'e-mail ou de mot de passe : le serveur vérifie le mot de passe actuel.
+            // Renvoie null si c'est bon, sinon le message d'erreur à afficher.
+            changerEmail: async (email, motDePasse) => {
+                try {
+                    appliquerProfil(await profilApi('email', { email, mot_de_passe: motDePasse }, jeton));
+                    return null;
+                } catch (e) {
+                    return e.message;
+                }
+            },
+            changerMotDePasse: async (ancien, nouveau) => {
+                try {
+                    await profilApi('mot_de_passe', { ancien, nouveau }, jeton);
+                    return null;
+                } catch (e) {
+                    return e.message;
+                }
             },
             deconnecter: () => onDeconnexion?.(),
-        }),
-        [utilisateur, jeton, roleActif, onDeconnexion]
-    );
+        };
+    }, [utilisateur, jeton, roleActif, onDeconnexion]);
 
     return <UtilisateurContext.Provider value={valeur}>{children}</UtilisateurContext.Provider>;
 }

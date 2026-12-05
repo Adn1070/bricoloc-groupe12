@@ -1,10 +1,8 @@
-import { HISTORIQUE } from '../data/historique';
+// Activité de l'utilisateur, calculée uniquement à partir des vraies missions (base de données)
 
-// Activité de l'utilisateur, calculée à partir des missions et de l'historique de démo
-
-// Avis reçus : historique + avis des clients sur mes services + avis des bricoleurs sur mes missions
+// Avis reçus : avis des clients sur mes services + avis des bricoleurs sur mes missions
 export function avisRecus(missions) {
-    const avis = HISTORIQUE.map((h) => ({ id: h.id, titre: h.titre, date: h.date, ...h.avis }));
+    const avis = [];
     missions.forEach((m) => {
         if (m.bricoleurAccepte?.id === 'moi' && m.avisClient) {
             avis.push({ id: `${m.id}-client`, titre: m.titre, auteur: m.client?.nom, ...m.avisClient });
@@ -17,9 +15,9 @@ export function avisRecus(missions) {
     return avis.sort((a, b) => new Date(b.date) - new Date(a.date));
 }
 
-// Paiements reçus comme bricoleur : historique + missions payées
+// Paiements reçus comme bricoleur : missions payées
 export function paiementsRecus(missions) {
-    const paiements = HISTORIQUE.map((h) => ({ id: h.id, titre: h.titre, date: h.date, net: h.net }));
+    const paiements = [];
     missions.forEach((m) => {
         if (m.bricoleurAccepte?.id === 'moi' && m.paiement) {
             paiements.push({ id: m.id, titre: m.titre, date: m.paiement.date, net: m.paiement.net });

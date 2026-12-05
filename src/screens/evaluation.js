@@ -30,6 +30,7 @@ export default function EvaluationScreen({ missionId, nav }) {
     const { trouverMission, laisserAvis } = useMissions();
     const [note, setNote] = useState(0);
     const [commentaire, setCommentaire] = useState('');
+    const [envoi, setEnvoi] = useState(false);
     const mission = trouverMission(missionId);
     const nom = mission?.bricoleurAccepte?.nom ?? 'Le bricoleur';
 
@@ -39,9 +40,12 @@ export default function EvaluationScreen({ missionId, nav }) {
         setNote(valeur);
     };
 
-    // Envoi : l'avis du client est enregistré sur la mission, puis retour à l'accueil
-    const envoyer = () => {
-        laisserAvis(missionId, { note, commentaire: commentaire.trim() }, 'client');
+    // Envoi : l'avis du client est enregistré en base (table Avis), puis retour à l'accueil
+    const envoyer = async () => {
+        setEnvoi(true);
+        const ok = await laisserAvis(missionId, { note, commentaire: commentaire.trim() }, 'client');
+        setEnvoi(false);
+        if (!ok) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         nav.retourAccueil();
     };
@@ -89,7 +93,7 @@ export default function EvaluationScreen({ missionId, nav }) {
                         {commentaire.length}/{MAX_CARACTERES}
                     </Text>
 
-                    <Bouton titre="Envoyer" onPress={envoyer} desactive={note === 0} style={styles.bouton} />
+                    <Bouton titre="Envoyer" onPress={envoyer} desactive={note === 0} chargement={envoi} style={styles.bouton} />
 
                     {/* Passer sans laisser d'avis */}
                     <TouchableOpacity onPress={nav.retourAccueil} style={styles.passerZone}>

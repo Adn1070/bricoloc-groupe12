@@ -38,15 +38,15 @@ export default function PaiementScreen({ missionId, nav }) {
         setMoyen(cle);
     };
 
-    // SIMULATION : paiement accepté après 1,5 s (sera remplacé par Stripe via l'API)
-    const payer = () => {
+    // Paiement enregistré sur le serveur (suivi.php) : il calcule la commission de 15 % et termine la mission.
+    // Pas de vraie transaction bancaire pour l'instant (Stripe en mode test prévu).
+    const payer = async () => {
         setEnCours(true);
-        setTimeout(() => {
-            enregistrerPaiement(mission.id, moyen);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            setEnCours(false);
-            nav.ouvrir('mission-terminee', { missionId }, { remplacer: true });
-        }, 1500);
+        const ok = await enregistrerPaiement(mission.id, moyen);
+        setEnCours(false);
+        if (!ok) return;
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        nav.ouvrir('mission-terminee', { missionId }, { remplacer: true });
     };
 
     // Une ligne du récapitulatif

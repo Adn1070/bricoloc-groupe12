@@ -104,9 +104,8 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
             }
             if (resultat.canceled) return;
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            // SIMULATION : la photo reste sur le téléphone (envoyée à l'API plus tard)
-            modifierProfil({ photo: resultat.assets[0].uri });
-            confirmer('Photo de profil mise à jour');
+            // Photo envoyée au serveur (profil.php), réduite à 600 px
+            if (await modifierProfil({ photo: resultat.assets[0].uri })) confirmer('Photo de profil mise à jour');
         } catch (erreur) {
             // Par exemple : pas d'appareil photo sur le simulateur
             console.log('Photo indisponible :', erreur);
@@ -114,26 +113,23 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
         }
     };
 
-    const supprimerPhoto = () => {
+    const supprimerPhoto = async () => {
         setPanneauPhoto(false);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        modifierProfil({ photo: null });
-        confirmer('Photo supprimée');
+        if (await modifierProfil({ photo: null })) confirmer('Photo supprimée');
     };
 
     // Zone choisie sur la carte : quartier et coordonnées enregistrés
-    const changerZone = ({ quartier, latitude, longitude }) => {
-        modifierProfil({ quartier, latitude, longitude });
-        confirmer(`Zone mise à jour : ${quartier}`);
+    const changerZone = async ({ quartier, latitude, longitude }) => {
+        if (await modifierProfil({ quartier, latitude, longitude })) confirmer(`Zone mise à jour : ${quartier}`);
     };
 
     // Rôle choisi dans le panneau (le mode actif s'adapte dans utilisateur.js)
-    const choisirRole = (cle) => {
+    const choisirRole = async (cle) => {
         setPanneauRole(false);
         if (cle === utilisateur.role) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        modifierProfil({ role: cle });
-        confirmer(`Rôle mis à jour : ${ROLE_LABELS[cle]}`);
+        if (await modifierProfil({ role: cle })) confirmer(`Rôle mis à jour : ${ROLE_LABELS[cle]}`);
     };
 
     // Une ligne de carte : icône, libellé, puis une valeur ou un chevron (ou un élément à droite)

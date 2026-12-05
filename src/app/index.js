@@ -132,12 +132,9 @@ export default function LoginScreen() {
         ...Object.fromEntries(Object.entries(versUtilisateurApp(reponse.utilisateur)).filter(([, v]) => v !== undefined)),
         // Pour un compte "les deux", la tuile choisie décide du mode au démarrage
         modeInitial: role === 'bricoleur' ? 'bricoleur' : 'client',
-        // SIMULATION : gardé en mémoire pour l'écran "Mon compte" (pas encore relié à l'API)
-        motDePasse,
       };
-      // Le jeton est rangé dans le coffre-fort du téléphone (sans le mot de passe)
-      const { motDePasse: _mdp, ...profilSansMdp } = profil;
-      await sauverSession(reponse.jeton, profilSansMdp);
+      // Le token est rangé dans le Keychain / Keystore du téléphone (jamais le mot de passe)
+      await sauverSession(reponse.jeton, profil);
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setJeton(reponse.jeton);

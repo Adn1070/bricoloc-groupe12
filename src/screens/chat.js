@@ -24,7 +24,7 @@ import { ouvrirWhatsApp } from '../utils/whatsapp';
 
 // Conversation avec une personne. onSend(texte, image) envoie un message (texte ou photo),
 // onOuvrirMission(missionId) ouvre la mission liée à la conversation.
-export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMission }) {
+export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMission, onOuvrirProfil }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
@@ -105,13 +105,21 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
                         <Text style={styles.bulleTexte}>{item.texte}</Text>
                     )}
                 </View>
-                {/* Heure, et deux coches pour mes messages */}
+                {/* Heure, et coches de lecture pour mes messages */}
                 <View style={styles.infoMessage}>
                     <Text style={styles.heure}>{item.heure}</Text>
+                    {/* 1 coche grise = en cours d'envoi, 2 grises = envoyé, 2 bleues = lu */}
                     {deMoi && (
                         <View style={styles.coches}>
-                            <Feather name="check" size={12} color={colors.bleuCoche} />
-                            <Feather name="check" size={12} color={colors.bleuCoche} style={styles.coche2} />
+                            <Feather name="check" size={12} color={item.lu ? colors.bleuCoche : colors.texteDiscret} />
+                            {item.idServeur != null && (
+                                <Feather
+                                    name="check"
+                                    size={12}
+                                    color={item.lu ? colors.bleuCoche : colors.texteDiscret}
+                                    style={styles.coche2}
+                                />
+                            )}
                         </View>
                     )}
                 </View>
@@ -130,14 +138,19 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
                 <TouchableOpacity style={styles.retour} onPress={onBack} hitSlop={8}>
                     <Feather name="arrow-left" size={20} color={colors.texte} />
                 </TouchableOpacity>
-                <Avatar nom={conversation.nom} taille={42} />
-                <View style={{ flex: 1 }}>
-                    <Text style={styles.nom} numberOfLines={1}>{conversation.nom}</Text>
-                    <View style={styles.enLigne}>
-                        <View style={styles.point} />
-                        <Text style={styles.enLigneTexte}>En ligne</Text>
+                {/* Toucher le nom ouvre le profil de la personne */}
+                <TouchableOpacity
+                    style={styles.personne}
+                    onPress={() => conversation.autreIdServeur && onOuvrirProfil?.(conversation.autreIdServeur, conversation.nom)}
+                    disabled={!conversation.autreIdServeur}
+                    activeOpacity={0.7}
+                >
+                    <Avatar nom={conversation.nom} taille={42} />
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.nom} numberOfLines={1}>{conversation.nom}</Text>
+                        <Text style={styles.enLigneTexte}>{conversation.autreIdServeur ? 'Voir le profil' : ' '}</Text>
                     </View>
-                </View>
+                </TouchableOpacity>
                 <TouchableOpacity onPress={appeler} hitSlop={10} style={styles.action}>
                     <Feather name="phone" size={20} color={colors.texte} />
                 </TouchableOpacity>
@@ -169,7 +182,7 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
             />
 
             {/* Barre du bas : trombone, champ, bouton d'envoi (grisé si le champ est vide) */}
-            <View style={[styles.saisie, { paddingBottom: 12 }]}>
+            <View style={[styles.saisie, { paddingBottom: Math.max(insets.bottom, 12) }]}>
                 <TouchableOpacity onPress={() => setMenuPhoto(true)} hitSlop={8} style={styles.trombone}>
                     <Feather name="paperclip" size={20} color={colors.texteSecondaire} />
                 </TouchableOpacity>
@@ -232,6 +245,7 @@ const creerStyles = (colors) =>
     container: { flex: 1, backgroundColor: colors.fond },
     // En-tête
     entete: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+    personne: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
     retour: {
         width: 40,
         height: 40,
@@ -243,9 +257,7 @@ const creerStyles = (colors) =>
         justifyContent: 'center',
     },
     nom: { ...TYPO.h3, color: colors.texte },
-    enLigne: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-    point: { width: 8, height: 8, borderRadius: 4, backgroundColor: JOUR.vert },
-    enLigneTexte: { ...TYPO.petit, color: colors.texteDiscret },
+    enLigneTexte: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 2 },
     action: { padding: 4 },
     mission: {
         ...TYPO.petit,
@@ -300,6 +312,8 @@ const creerStyles = (colors) =>
         paddingTop: 12,
         paddingBottom: 12,
         ...TYPO.texte,
+        // 16 px minimum : sinon l'iPhone zoome sur le champ (version web)
+        fontSize: 16,
         color: colors.texte,
     },
     envoyer: {

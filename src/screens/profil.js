@@ -8,6 +8,7 @@ import Avatar from '../components/avatar';
 import Badge from '../components/badge';
 import Bouton from '../components/bouton';
 import ChoixLieu from '../components/choix-lieu';
+import FenetreConditions from '../components/conditions';
 import Etoile from '../components/etoile';
 import PanneauBas from '../components/panneau-bas';
 import Segments from '../components/segments';
@@ -58,6 +59,8 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
     const avis = avisRecus(missions);
 
     const [onglet, setOnglet] = useState('infos');
+    // Fenêtre des conditions générales
+    const [voirCgu, setVoirCgu] = useState(false);
     const [filtre, setFiltre] = useState('tous');
     // Panneaux ouverts
     const [panneauPhoto, setPanneauPhoto] = useState(false);
@@ -196,6 +199,7 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
             <Text style={styles.sectionTitre}>Mon activité</Text>
             <View style={styles.carte}>
                 {ligne({ icone: 'star', label: 'Mes évaluations', onPress: () => nav.ouvrir('evaluations') })}
+                {ligne({ icone: 'heart', label: 'Mes bricoleurs favoris', onPress: () => nav.ouvrir('favoris') })}
                 {ligne({
                     icone: 'credit-card',
                     label: 'Mes paiements',
@@ -207,7 +211,8 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
             {/* Mon compte : e-mail et mot de passe */}
             <Text style={styles.sectionTitre}>Mon compte</Text>
             <View style={styles.carte}>
-                {ligne({ icone: 'lock', label: 'Mon compte', onPress: () => nav.ouvrir('mon-compte'), derniere: true })}
+                {ligne({ icone: 'lock', label: 'Mon compte', onPress: () => nav.ouvrir('mon-compte') })}
+                {ligne({ icone: 'file-text', label: 'Conditions générales', onPress: () => setVoirCgu(true), derniere: true })}
             </View>
 
             {/* Paramètres */}
@@ -248,6 +253,7 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
 
             {/* Déconnexion : bouton secondaire du design system */}
             <Bouton titre="Se déconnecter" icone="log-out" variante="secondaire" onPress={deconnecter} style={styles.deconnexion} />
+            <FenetreConditions visible={voirCgu} onClose={() => setVoirCgu(false)} />
         </View>
     );
 

@@ -21,6 +21,11 @@ for (const fichier of readdirSync(dossier).filter((f) => f.endsWith('.html'))) {
     const chemin = join(dossier, fichier);
     let html = readFileSync(chemin, 'utf8');
     html = html.replace(/<title>[^<]*<\/title>/g, '').replace('<html lang="en">', '<html lang="fr">');
+    // Pas de zoom automatique de l'iPhone quand on touche un champ de texte (chat, formulaires)
+    html = html.replace(
+        /<meta name="viewport"[^>]*>/,
+        '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"/>'
+    );
     html = html.replace('</head>', `${entete}</head>`);
     writeFileSync(chemin, html);
     console.log('Marque ajoutée :', fichier);

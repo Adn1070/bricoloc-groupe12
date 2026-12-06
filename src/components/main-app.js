@@ -22,11 +22,14 @@ import MonCompteScreen from '../screens/mon-compte';
 import MessagesScreen from '../screens/messages';
 import ChatScreen from '../screens/chat';
 import ProfilScreen from '../screens/profil';
+import ProfilPublicScreen from '../screens/profil-public';
+import FavorisScreen from '../screens/favoris';
 import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
 import BoutonAjouter from './bouton-ajouter';
 import BanniereApp from './banniere-app';
 import { useTheme } from '../theme';
+import { useClavierOuvert } from '../hooks/use-clavier';
 import { useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
 import { definirEcranJournal } from '../services/journal';
@@ -62,6 +65,8 @@ export default function MainApp() {
     const monId = utilisateur?.idServeur;
     const estClient = roleActif === 'client';
     const styles = useMemo(() => creerStyles(colors), [colors]);
+    // Clavier ouvert : la barre du bas se cache (elle ne remonte pas au-dessus du clavier)
+    const clavierOuvert = useClavierOuvert();
     // Missions partagées (contexte), voir src/missions.js
     const { missions, publierMission } = useMissions();
     const [tab, setTab] = useState('missions');
@@ -346,12 +351,22 @@ export default function MainApp() {
                 {nomEcran === 'evaluations' && <EvaluationsScreen nav={nav} />}
                 {nomEcran === 'paiements' && <PaiementsScreen nav={nav} />}
                 {nomEcran === 'mon-compte' && <MonCompteScreen nav={nav} />}
+                {nomEcran === 'favoris' && <FavorisScreen nav={nav} />}
+                {nomEcran === 'profil-public' && (
+                    <ProfilPublicScreen
+                        key={ecran.params.utilisateurId}
+                        utilisateurId={ecran.params.utilisateurId}
+                        nom={ecran.params.nom}
+                        nav={nav}
+                    />
+                )}
                 {nomEcran === 'chat' && conversationOuverte && (
                     <ChatScreen
                         conversation={conversationOuverte}
                         onBack={retour}
                         onSend={(texte, image) => envoyerMessage(conversationOuverte.id, texte, image)}
                         onOuvrirMission={(id) => ouvrir('detail', { missionId: id })}
+                        onOuvrirProfil={(utilisateurId, nom) => ouvrir('profil-public', { utilisateurId, nom })}
                     />
                 )}
                 {/* Accueil CLIENT : publier et suivre ses missions (+ bouton flottant pour publier) */}
@@ -387,7 +402,10 @@ export default function MainApp() {
                     />
                 )}
             </View>
-            <BottomNav active={tab} onChange={changeTab} nonLus={totalNonLus} mode={estClient ? 'client' : 'bricoleur'} />
+            {/* Barre du bas : cachée dans une conversation et pendant la saisie */}
+            {nomEcran !== 'chat' && !clavierOuvert && (
+                <BottomNav active={tab} onChange={changeTab} nonLus={totalNonLus} mode={estClient ? 'client' : 'bricoleur'} />
+            )}
             {/* Bannière des nouveautés (version web : remplace les notifications du téléphone) */}
             <BanniereApp onOuvrir={ouvrirDepuisNotification} />
         </View>

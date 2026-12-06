@@ -12,7 +12,7 @@ import { ilYA } from '../utils/dates';
 import { ouvrirWhatsApp } from '../utils/whatsapp';
 
 // Une candidature reçue : bricoleur, note, distance, message et boutons Accepter / Refuser
-function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, styles, colors }) {
+function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, onVoirProfil, styles, colors }) {
     const [ouvert, setOuvert] = useState(false);
     const { bricoleur } = candidature;
     const refusee = candidature.statut === 'refusee';
@@ -20,7 +20,8 @@ function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, st
 
     return (
         <View style={[styles.candidature, refusee && styles.candidatureRefusee]}>
-            <View style={styles.candidatureHaut}>
+            {/* Toucher le bricoleur ouvre son profil (avis, missions réalisées, favori) */}
+            <TouchableOpacity style={styles.candidatureHaut} onPress={onVoirProfil} disabled={!onVoirProfil} activeOpacity={0.7}>
                 <Avatar nom={bricoleur.nom} />
                 <View style={{ flex: 1 }}>
                     <Text style={styles.candidatNom}>{bricoleur.nom}</Text>
@@ -44,7 +45,8 @@ function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, st
                 </View>
                 {refusee && <Badge statut="refusee" />}
                 {acceptee && <Badge statut="acceptee" />}
-            </View>
+                {onVoirProfil && <Feather name="chevron-right" size={18} color={colors.texteDiscret} />}
+            </TouchableOpacity>
 
             {/* Message sur 2 lignes, en entier au toucher */}
             <TouchableOpacity onPress={() => setOuvert(!ouvert)} activeOpacity={0.8}>
@@ -154,6 +156,11 @@ export default function MissionDetailClient({ mission, nav }) {
                             peutRepondre={!accepte}
                             onAccepter={() => accepter(c)}
                             onRefuser={() => refuser(c)}
+                            onVoirProfil={
+                                c.bricoleur.idServeur
+                                    ? () => nav.ouvrir('profil-public', { utilisateurId: c.bricoleur.idServeur, nom: c.bricoleur.nom })
+                                    : null
+                            }
                             styles={styles}
                             colors={colors}
                         />

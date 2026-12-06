@@ -22,6 +22,7 @@ import Bouton from '../components/bouton';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
+import FenetreConditions from '../components/conditions';
 import { connexionApi, enregistrerJetonPushApi, inscriptionApi, versUtilisateurApp } from '../services/api';
 import { effacerSession, lireSession, sauverSession } from '../services/session';
 
@@ -79,6 +80,9 @@ export default function LoginScreen() {
   const [motDePasse, setMotDePasse] = useState('');
   const [motDePasseVisible, setMotDePasseVisible] = useState(false);
   const [erreurs, setErreurs] = useState({});
+  // Conditions générales : case cochée et fenêtre de lecture
+  const [cgu, setCgu] = useState(false);
+  const [voirCgu, setVoirCgu] = useState(false);
 
   // Références des champs pour passer au suivant avec la touche "Suivant"
   const emailRef = useRef(null);
@@ -107,6 +111,7 @@ export default function LoginScreen() {
     if (isSignup && !nom.trim()) trouvees.nom = 'Le nom est obligatoire.';
     if (!email.trim() || !email.includes('@')) trouvees.email = 'Entre une adresse email valide.';
     if (motDePasse.length < 8) trouvees.motDePasse = 'Au moins 8 caractères.';
+    if (isSignup && !cgu) trouvees.cgu = 'Accepte les conditions générales pour créer ton compte.';
     return trouvees;
   };
 
@@ -124,7 +129,7 @@ export default function LoginScreen() {
     try {
       // Le serveur vérifie le compte et renvoie le jeton + le profil
       const reponse = isSignup
-        ? await inscriptionApi({ nom: nom.trim(), email: email.trim(), motDePasse, role })
+        ? await inscriptionApi({ nom: nom.trim(), email: email.trim(), motDePasse, role, cgu })
         : await connexionApi(email.trim(), motDePasse);
 
       const profil = {
@@ -286,7 +291,41 @@ export default function LoginScreen() {
               }
           />
 
-          {/* Bouton principal */}
+          {/* Inscription : acceptation des conditions générales (obligatoire) */}
+          {isSignup && (
+              <View style={styles.champBloc}>
+                <View style={styles.cguLigne}>
+                  <TouchableOpacity
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setCgu(!cgu);
+                      }}
+                      hitSlop={8}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: cgu }}
+                      style={[styles.caseCgu, cgu && styles.caseCguCochee]}
+                  >
+                    {cgu && <Feather name="check" size={14} color={BLANC} />}
+                  </TouchableOpacity>
+                  <Text style={styles.cguTexte}>
+                    {"J'accepte les "}
+                    <Text style={styles.cguLien} onPress={() => setVoirCgu(true)}>
+                      conditions générales et la politique de confidentialité
+                    </Text>
+                  </Text>
+                </View>
+                {erreurs.cgu && <Text style={styles.erreur}>{erreurs.cgu}</Text>}
+              </View>
+          )}
+          <FenetreConditions
+              visible={voirCgu}
+              onClose={() => setVoirCgu(false)}
+              onAccepter={() => {
+                setCgu(true);
+                setVoirCgu(false);
+              }}
+          />
+
           {/* Erreur renvoyée par le serveur */}
           {erreurServeur && (
               <View style={styles.erreurServeur}>
@@ -363,6 +402,20 @@ const creerStyles = (colors) =>
   champInput: { flex: 1, paddingVertical: 16, ...TYPO.texte, color: colors.texte },
   erreur: { ...TYPO.petit, color: JOUR.rouge, marginTop: 4, marginLeft: 4 },
   bouton: { marginTop: 12 },
+  // Case à cocher des conditions générales
+  cguLigne: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  caseCgu: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.bordure,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  caseCguCochee: { backgroundColor: JOUR.terracotta, borderColor: JOUR.terracotta },
+  cguTexte: { ...TYPO.petit, flex: 1, color: colors.texteSecondaire },
+  cguLien: { fontFamily: FONTS.semi, color: JOUR.terracotta, textDecorationLine: 'underline' },
   // Bandeau d'erreur du serveur
   erreurServeur: {
     flexDirection: 'row',

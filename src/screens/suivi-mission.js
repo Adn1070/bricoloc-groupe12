@@ -9,7 +9,6 @@ import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
-import { useUtilisateur } from '../utilisateur';
 
 // Les 5 étapes de la frise, dans l'ordre
 const ETAPES = [
@@ -38,19 +37,22 @@ export default function SuiviMissionScreen({ missionId, nav }) {
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
     const { trouverMission, fixerRendezVous, commencerMission, signalerFinTravail } = useMissions();
-    const { roleActif } = useUtilisateur();
     const mission = trouverMission(missionId);
     // Rendez-vous proposé au client : par défaut, la disponibilité donnée par le bricoleur accepté
     const dispoBricoleur = mission?.candidatures.find((c) => c.statut === 'acceptee')?.dateDisponible ?? null;
     const [dateRdv, setDateRdv] = useState(dispoBricoleur && dispoBricoleur > new Date() ? dispoBricoleur : null);
     const [envoi, setEnvoi] = useState(false);
+    // Calendrier ouvert pour changer un rendez-vous déjà fixé
+    const [changerRdv, setChangerRdv] = useState(false);
     if (!mission) return null;
 
     // Côté client : on voit le bricoleur ; côté bricoleur : on voit le client
+    // (le client garde ses actions même si son compte « les deux » est en mode bricoleur)
     const estMaMission = mission.auteurId === 'moi';
-    const modeClient = estMaMission && roleActif === 'client';
+    const modeClient = estMaMission;
     const modeBricoleur = !estMaMission && mission.bricoleurAccepte?.id === 'moi';
     const autrePersonne = estMaMission ? mission.bricoleurAccepte?.nom : mission.client?.nom;
+    const autreIdServeur = estMaMission ? mission.bricoleurAccepte?.idServeur : mission.client?.idServeur;
     // Libellé d'une étape (adapté côté bricoleur)
     const libelle = (cle, defaut) => (modeBricoleur && LIBELLES_BRICOLEUR[cle]) || defaut;
 
@@ -71,8 +73,28 @@ export default function SuiviMissionScreen({ missionId, nav }) {
         return ok;
     };
 
-    // Client : confirme le rendez-vous choisi dans le calendrier
-    const confirmerRendezVous = () => agir(() => fixerRendezVous(mission.id, dateRdv));
+    // Client ou bricoleur : confirme le rendez-vous convenu (choisi dans le calendrier)
+    const confirmerRendezVous = async () => {
+        if (await agir(() => fixerRendezVous(mission.id, dateRdv))) setChangerRdv(false);
+    };
+    const choixRdvVisible = (modeClient || modeBricoleur) && (mission.etape === 'acceptee' || (mission.etape === 'rdv_fixe' && changerRdv));
+
+    // Ce qu'il reste à faire, expliqué à chacun (pour savoir comment avancer)
+    const AIDE = {
+        client: {
+            acceptee: `Mets-toi d'accord avec ${autrePersonne ?? 'le bricoleur'} dans le chat, puis fixe le rendez-vous ci-dessous.`,
+            rdv_fixe: 'Le jour du rendez-vous, le bricoleur démarrera la mission depuis son app.',
+            en_cours: "Le bricoleur travaille. Quand il aura fini, il le signalera et tu pourras valider et payer.",
+            attente_paiement: 'Le travail est terminé : vérifie-le, puis valide et paie.',
+        },
+        bricoleur: {
+            acceptee: `Mets-toi d'accord avec ${autrePersonne ?? 'le client'} dans le chat, puis l'un de vous deux fixe le rendez-vous.`,
+            rdv_fixe: 'Le jour du rendez-vous, sur place, appuie sur « Démarrer la mission ».',
+            en_cours: 'Quand le travail est fini, appuie sur « Signaler la fin du travail ».',
+            attente_paiement: 'Le client doit maintenant valider et payer. Tu seras prévenu du paiement.',
+        },
+    };
+    const aide = (modeClient ? AIDE.client : modeBricoleur ? AIDE.bricoleur : {})[mission.etape];
     // Bricoleur : démarre la mission, puis signale la fin du travail
     const demarrer = () => agir(() => commencerMission(mission.id));
     const signalerFin = async () => {
@@ -134,12 +156,19 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                 })}
             </View>
 
-            {/* Actions du client selon l'étape */}
+            {/* Prochaine étape expliquée */}
+            {aide && (
+                <View style={styles.aide}>
+                    <Feather name="info" size={16} color={JOUR.terracotta} />
+                    <Text style={styles.aideTexte}>{aide}</Text>
+                </View>
+            )}
+
             <View style={styles.boutons}>
-                {/* Client : rendez-vous choisi dans le calendrier (prérempli avec la disponibilité du bricoleur) */}
-                {modeClient && mission.etape === 'acceptee' && (
+                {/* Rendez-vous : choisi par le client OU le bricoleur (prérempli avec la disponibilité du bricoleur) */}
+                {choixRdvVisible && (
                     <>
-                        <Text style={styles.consigne}>{"Choisis le jour et l'heure du rendez-vous"}</Text>
+                        <Text style={styles.consigne}>{"Jour et heure du rendez-vous"}</Text>
                         <Calendrier valeur={dateRdv} onChange={setDateRdv} />
                         <Bouton
                             titre="Confirmer le rendez-vous"
@@ -150,34 +179,44 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                         />
                     </>
                 )}
+                {(modeClient || modeBricoleur) && mission.etape === 'rdv_fixe' && !changerRdv && (
+                    <Bouton titre="Changer le rendez-vous" variante="secondaire" icone="calendar" compact onPress={() => setChangerRdv(true)} />
+                )}
+                {/* Actions du client */}
                 {modeClient && mission.etape === 'attente_paiement' && (
                     <Bouton titre="Valider et payer" onPress={() => nav.ouvrir('paiement', { missionId })} />
                 )}
-                {/* Actions du bricoleur selon l'étape */}
-                {modeBricoleur && mission.etape === 'acceptee' && (
-                    <Text style={styles.consigne}>Le client va fixer le rendez-vous. Tu seras prévenu.</Text>
+                {modeClient && mission.etape === 'terminee' && !mission.avisClient && (
+                    <Bouton titre="Noter le bricoleur" icone="star" onPress={() => nav.ouvrir('evaluation', { missionId })} />
                 )}
+                {/* Actions du bricoleur */}
                 {modeBricoleur && mission.etape === 'rdv_fixe' && (
                     <Bouton titre="Démarrer la mission" icone="play" onPress={demarrer} chargement={envoi} />
                 )}
                 {modeBricoleur && mission.etape === 'en_cours' && (
                     <Bouton titre="Signaler la fin du travail" icone="check-circle" onPress={signalerFin} chargement={envoi} />
                 )}
-                {modeClient && mission.etape === 'terminee' && !mission.avisClient && (
-                    <Bouton titre="Noter le bricoleur" icone="star" onPress={() => nav.ouvrir('evaluation', { missionId })} />
-                )}
                 {modeBricoleur && mission.etape === 'terminee' && (
                     <Bouton titre="Voir le paiement" onPress={() => nav.ouvrir('paiement-recu', { missionId })} />
                 )}
-                <Bouton titre="Voir les détails" variante="secondaire" onPress={() => nav.ouvrir('detail', { missionId })} />
-                {modeBricoleur && (
+                {/* Chat et profil de l'autre personne */}
+                {(modeClient || modeBricoleur) && autrePersonne && (
                     <Bouton
-                        titre="Contacter le client"
+                        titre={modeClient ? 'Contacter le bricoleur' : 'Contacter le client'}
                         variante="secondaire"
                         icone="message-circle"
-                        onPress={() => nav.ouvrirChat(mission.client?.nom, mission.titre)}
+                        onPress={() => nav.ouvrirChat(autrePersonne, mission.titre)}
                     />
                 )}
+                {(modeClient || modeBricoleur) && autreIdServeur && (
+                    <Bouton
+                        titre={modeClient ? 'Voir le profil du bricoleur' : 'Voir le profil du client'}
+                        variante="secondaire"
+                        icone="user"
+                        onPress={() => nav.ouvrir('profil-public', { utilisateurId: autreIdServeur, nom: autrePersonne })}
+                    />
+                )}
+                <Bouton titre="Voir les détails" variante="secondaire" onPress={() => nav.ouvrir('detail', { missionId })} />
             </View>
         </ScrollView>
     );
@@ -215,5 +254,15 @@ const creerStyles = (colors) =>
     trait: { width: 2, height: 28, backgroundColor: colors.bordure },
     traitFait: { backgroundColor: JOUR.vert },
     etapeTexte: { ...TYPO.texte, color: colors.texteSecondaire, paddingTop: 2 },
-    boutons: { gap: 12, marginTop: 24 },
+    boutons: { gap: 12, marginTop: 16 },
+    // Encadré « prochaine étape »
+    aide: {
+        flexDirection: 'row',
+        gap: 10,
+        marginTop: 20,
+        padding: 12,
+        borderRadius: 12,
+        backgroundColor: colors.terracottaPale,
+    },
+    aideTexte: { ...TYPO.texte, flex: 1, lineHeight: 20, color: colors.texte },
 });

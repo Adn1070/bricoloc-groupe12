@@ -78,10 +78,10 @@ export function connexionApi(email, motDePasse) {
 }
 
 // Inscription : renvoie { jeton, utilisateur }
-export function inscriptionApi({ nom, email, motDePasse, role }) {
+export function inscriptionApi({ nom, email, motDePasse, role, cgu }) {
     return appelApi('inscription.php', {
         methode: 'POST',
-        corps: { nom, email, mot_de_passe: motDePasse, role },
+        corps: { nom, email, mot_de_passe: motDePasse, role, cgu: cgu === true },
     });
 }
 
@@ -123,7 +123,7 @@ export function versMissionApp(m, monIdServeur) {
         duree: DUREES_API[m.duree_estimee] || 'Environ 2h',
         materiel: m.materiel || 'fourni',
         auteurId: clientId,
-        client: { id: clientId, nom: m.client_nom },
+        client: { id: clientId, idServeur: Number(m.client_id), nom: m.client_nom },
         photos,
         photo,
         // Acceptée + rendez-vous enregistré = étape « rendez-vous fixé »
@@ -364,6 +364,62 @@ export async function profilApi(action, corps, jeton) {
     return reponse.utilisateur;
 }
 
+// --- Profil public et favoris (utilisateurs.php) ---
+
+// Profil public d'un utilisateur : infos, avis reçus et « est-il dans mes favoris ? »
+export async function profilPublicApi(utilisateurIdServeur, jeton) {
+    const r = await appelApi('utilisateurs.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action: 'voir', utilisateur_id: utilisateurIdServeur },
+    });
+    const p = r.profil;
+    return {
+        idServeur: Number(p.id),
+        nom: p.nom,
+        photo: p.photo_profil || null,
+        quartier: p.quartier || null,
+        role: p.role,
+        note: p.note_moyenne != null ? Number(p.note_moyenne) : null,
+        nbAvis: Number(p.nb_avis || 0),
+        missionsRealisees: Number(p.missions_realisees || 0),
+        missionsPubliees: Number(p.missions_publiees || 0),
+        membreDepuis: depuisDateSql(p.date_creation),
+        favori: Boolean(r.favori),
+        avis: r.avis.map((a, index) => ({
+            id: `avis-${index}`,
+            note: Number(a.note),
+            commentaire: a.commentaire || '',
+            auteur: a.auteur_nom,
+            mission: a.mission_titre,
+            date: (a.date_creation || '').replace(' ', 'T'),
+        })),
+    };
+}
+
+// Ajoute ou retire un bricoleur de mes favoris ; renvoie true s'il est maintenant en favori
+export async function basculerFavoriApi(utilisateurIdServeur, jeton) {
+    const r = await appelApi('utilisateurs.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action: 'favori', utilisateur_id: utilisateurIdServeur },
+    });
+    return Boolean(r.favori);
+}
+
+// Mes bricoleurs favoris
+export async function favorisApi(jeton) {
+    const r = await appelApi('utilisateurs.php', { methode: 'POST', jeton, corps: { action: 'favoris' } });
+    return r.favoris.map((u) => ({
+        idServeur: Number(u.id),
+        nom: u.nom,
+        photo: u.photo_profil || null,
+        quartier: u.quartier || null,
+        note: u.note_moyenne != null ? Number(u.note_moyenne) : null,
+        nbAvis: Number(u.nb_avis || 0),
+    }));
+}
+
 // Nouvelle photo de profil ; renvoie le profil à jour (format serveur)
 export async function photoProfilApi(uri, jeton) {
     const donnees = await envoyerFichierApi('profil.php', { action: 'photo' }, uri, jeton);
@@ -408,6 +464,7 @@ export async function synchroMessagesApi(jeton, monIdServeur) {
             missionIdServeur: Number(c.mission_id),
             depuisApi: true,
             nom: c.autre_nom,
+            autreIdServeur: Number(c.autre_id),
             mission: c.titre,
             messages,
             nonLus: messages.filter((m) => m.de === 'autre' && !m.lu).length,

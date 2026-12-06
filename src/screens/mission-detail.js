@@ -172,11 +172,24 @@ function DetailBricoleur({ mission, nav }) {
 
                     {/* Carte du client, avec accès au chat */}
                     <View style={styles.client}>
-                        <Avatar nom={mission.client?.nom} />
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.clientNom}>{mission.client?.nom}</Text>
-                            <Text style={styles.infoTexte}>Client · {mission.quartier}</Text>
-                        </View>
+                        {/* Toucher le client ouvre son profil (note et avis) */}
+                        <TouchableOpacity
+                            style={styles.clientPersonne}
+                            disabled={!mission.client?.idServeur}
+                            onPress={() =>
+                                nav.ouvrir('profil-public', { utilisateurId: mission.client.idServeur, nom: mission.client.nom })
+                            }
+                            activeOpacity={0.7}
+                        >
+                            <Avatar nom={mission.client?.nom} />
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.clientNom}>{mission.client?.nom}</Text>
+                                <Text style={styles.infoTexte}>
+                                    Client · {mission.quartier}
+                                    {mission.client?.idServeur ? ' · Voir le profil' : ''}
+                                </Text>
+                            </View>
+                        </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.chat}
                             onPress={() => {
@@ -293,6 +306,7 @@ const creerStyles = (colors) =>
     carteZone: { height: 160, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: colors.bordure },
     legendeZone: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 8 },
     // Carte du client
+    clientPersonne: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
     client: {
         flexDirection: 'row',
         alignItems: 'center',

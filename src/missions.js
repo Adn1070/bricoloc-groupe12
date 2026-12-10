@@ -41,7 +41,7 @@ function fusionner(locale, serveur) {
 // Tout vient de l'API (base MySQL) : missions, photos, candidatures, rendez-vous, étapes, paiement, avis.
 // Aucune donnée inventée : sans serveur, la liste est simplement vide.
 export function MissionsProvider({ children }) {
-    const { utilisateur, jeton, roleActif } = useUtilisateur();
+    const { utilisateur, jeton, roleActif, exigerIdentite } = useUtilisateur();
     // Mode actif lisible dans la synchro (sans la relancer à chaque changement de mode)
     const roleActifRef = useRef(roleActif);
     useEffect(() => {
@@ -208,6 +208,7 @@ export function MissionsProvider({ children }) {
     // Publie une mission sur le serveur. Renvoie la mission créée, ou null si le serveur a refusé
     // (dans ce cas un message d'erreur s'affiche et rien n'est gardé dans le téléphone).
     const publierMission = async (donnees) => {
+        if (!exigerIdentite()) return null;
         if (!jeton) {
             Alert.alert('Mission non publiée', 'Reconnecte-toi pour publier une mission.');
             return null;
@@ -272,6 +273,7 @@ export function MissionsProvider({ children }) {
     // Accepte une candidature : affichée tout de suite, puis enregistrée sur le serveur.
     // Si le serveur refuse, on recharge la vraie situation et on prévient l'utilisateur.
     const accepterCandidature = (missionId, candidatureId) => {
+        if (!exigerIdentite()) return false;
         const candidature = trouverCandidature(missionId, candidatureId);
         accepterLocalement(missionId, candidatureId);
         if (candidature?.idServeur && jeton) {
@@ -286,6 +288,7 @@ export function MissionsProvider({ children }) {
 
     // Refuse une candidature (même principe)
     const refuserCandidature = (missionId, candidatureId) => {
+        if (!exigerIdentite()) return;
         const candidature = trouverCandidature(missionId, candidatureId);
         refuserLocalement(missionId, candidatureId);
         if (candidature?.idServeur && jeton) {
@@ -301,6 +304,7 @@ export function MissionsProvider({ children }) {
     // Étapes après l'acceptation : envoyées au serveur (suivi.php), qui vérifie qui agit et dans quel ordre.
     // L'écran change tout de suite (optimiste), puis la synchro affiche ce que la base a vraiment enregistré.
     const actionSuivi = async (missionId, action, extra = {}, optimiste = null) => {
+        if (!exigerIdentite()) return null;
         const mission = missionsRef.current.find((m) => m.id === missionId);
         if (!mission?.idServeur || !jeton) {
             Alert.alert('Action impossible', "Cette mission n'est pas enregistrée sur le serveur.");
@@ -363,6 +367,7 @@ export function MissionsProvider({ children }) {
     // Candidature de l'utilisateur (bricoleur) : enregistrée en base, le client répond depuis son téléphone.
     // onAcceptee(mission) : appelé quand le client accepte (ex. ouvrir la conversation)
     const candidater = (missionId, { message, disponibilite, dateDisponible, tarif }, utilisateur, onAcceptee) => {
+        if (!exigerIdentite()) return false;
         const cible = missionsRef.current.find((m) => m.id === missionId);
         if (!cible?.idServeur || !jeton) {
             Alert.alert('Candidature impossible', "Cette mission n'est pas enregistrée sur le serveur.");

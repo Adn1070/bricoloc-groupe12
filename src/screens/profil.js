@@ -212,6 +212,12 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
             <Text style={styles.sectionTitre}>Mon compte</Text>
             <View style={styles.carte}>
                 {ligne({ icone: 'lock', label: 'Mon compte', onPress: () => nav.ouvrir('mon-compte') })}
+                {ligne({
+                    icone: 'shield',
+                    label: "Carte d'identité",
+                    valeur: { verifiee: 'Vérifiée', refusee: 'Refusée', aucune: 'À faire' }[utilisateur.identite],
+                    onPress: () => nav.ouvrir('carte-identite'),
+                })}
                 {ligne({ icone: 'file-text', label: 'Conditions générales', onPress: () => setVoirCgu(true), derniere: true })}
             </View>
 

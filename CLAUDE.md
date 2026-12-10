@@ -229,6 +229,8 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 
 22. **Documents d'examen** (10/12) : `~/Documents/Hackathon/Bricoloc/Examen/` (hors Git) contient 3 PDF — `Bricoloc_Examen_1_Recapitulatif`, `_2_Justification_Choix` (techno, vibrations, notifications, sécurité, design, questions d'oral), `_3_Base_Donnees_Stockage` (conception, tables, contraintes, où sont les données). Sources HTML + `style.css` dans `Examen/source/` ; régénérer avec Chrome headless (`--headless=new --no-pdf-header-footer --print-to-pdf=...`). Points relevés : `expo-clipboard` installé mais pas utilisé ; tables `Favori` (missions) et `Notification` pas utilisées par l'API ; les coordonnées GPS exactes des missions sont renvoyées par `missions.php` (à arrondir côté serveur).
 
+23. **Vérification d'identité** (10/12) : carte d'identité (recto + verso) obligatoire pour publier, candidater, accepter/refuser, suivre une mission et écrire dans le chat ; connexion, inscription et consultation restent libres. App : `screens/carte-identite.js` (Profil → ligne « Carte d'identité », et section en haut de Mon compte), `exigerIdentite()` dans `utilisateur.js` (alerte + bouton « Vérifier maintenant »), écrans protégés `publier` / `ma-candidature` dans `main-app.js`. Serveur : `identite.sql`, `profil.php` actions `identite` et `moi`, `exiger_identite()` dans `commun.php`, `identites.php` (contrôle par l'équipe, clé CLE_RAPPORT). Vérification **automatique** dès que les 2 faces sont reçues (pas de lecture de la carte : prévu avec itsme / un service KYC) ; l'équipe peut refuser ensuite.
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs

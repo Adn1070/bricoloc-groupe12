@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { definirUtilisateurJournal } from './services/journal';
-import { photoProfilApi, profilApi, versUtilisateurApp } from './services/api';
+import { carteIdentiteApi, photoProfilApi, profilApi, versUtilisateurApp } from './services/api';
 import { sauverSession } from './services/session';
 
 // Libellés des rôles, affichés dans le profil
@@ -21,7 +21,13 @@ const UtilisateurContext = createContext({
     changerRole: () => {},
     modifierProfil: () => {},
     deconnecter: () => {},
+    identiteVerifiee: true,
+    exigerIdentite: () => true,
+    definirOuvertureIdentite: () => {},
 });
+
+// Garde seulement les champs connus (sinon un champ absent effacerait la valeur actuelle)
+const sansVides = (objet) => Object.fromEntries(Object.entries(objet).filter(([, v]) => v !== undefined));
 
 // Mode utilisé dans l'app selon le rôle du compte ('client' par défaut pour "les deux")
 function modeDuRole(role, modeActuel = 'client') {
@@ -42,6 +48,20 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
     // Mode de départ : celui du compte, ou la tuile choisie à la connexion pour un compte "les deux"
     const [roleActif, setRoleActif] = useState(() => modeDuRole(depart.role, depart.modeInitial));
 
+    // Écran « Carte d'identité » à ouvrir quand une action la demande (fourni par la navigation)
+    const ouvertureIdentite = useRef(null);
+
+    // À l'ouverture : profil relu sur le serveur (ex. carte d'identité validée ou refusée entre-temps)
+    useEffect(() => {
+        if (!jeton) return;
+        profilApi('moi', {}, jeton)
+            .then((serveur) => {
+                const suivant = sansVides(versUtilisateurApp(serveur));
+                setUtilisateur((actuel) => ({ ...actuel, ...suivant }));
+            })
+            .catch(() => {}); // pas de réseau : on garde le profil de la session
+    }, [jeton]);
+
     // Les bugs enregistrés indiquent quel utilisateur les a rencontrés
     useEffect(() => {
         definirUtilisateurJournal(utilisateur.idServeur);
@@ -59,10 +79,43 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
             return true;
         };
 
+        // Bloqué seulement si le serveur dit « pas de carte » ou « refusée »
+        const identiteVerifiee = !['aucune', 'refusee'].includes(utilisateur.identite);
+
         return {
             utilisateur,
             jeton,
             roleActif,
+            identiteVerifiee,
+            // Actions mission (publier, candidater, accepter, suivi, chat) : carte d'identité obligatoire.
+            // Renvoie true si on peut continuer ; sinon explique pourquoi et propose de la vérifier.
+            exigerIdentite: () => {
+                if (identiteVerifiee) return true;
+                const refusee = utilisateur.identite === 'refusee';
+                Alert.alert(
+                    refusee ? 'Carte d’identité refusée' : 'Vérifie ton identité',
+                    refusee
+                        ? 'Ta carte d’identité n’a pas été acceptée. Envoie une nouvelle photo, nette et en entier.'
+                        : 'Pour la sécurité de tous, une photo de ta carte d’identité est demandée avant de publier, candidater ou échanger sur une mission. Elle n’est jamais visible par les autres utilisateurs.',
+                    [
+                        { text: 'Plus tard', style: 'cancel' },
+                        { text: 'Vérifier maintenant', onPress: () => ouvertureIdentite.current?.() },
+                    ]
+                );
+                return false;
+            },
+            definirOuvertureIdentite: (ouvrir) => {
+                ouvertureIdentite.current = ouvrir;
+            },
+            // Envoie une face de la carte (recto / verso). Renvoie null si c'est bon, sinon le message d'erreur
+            envoyerCarteIdentite: async (face, uri) => {
+                try {
+                    appliquerProfil(await carteIdentiteApi(face, uri, jeton));
+                    return null;
+                } catch (e) {
+                    return e.message;
+                }
+            },
             // Changer de mode n'est possible que pour un compte "les deux"
             changerRole: (nouveau) => {
                 if (utilisateur.role === 'les_deux') setRoleActif(nouveau);

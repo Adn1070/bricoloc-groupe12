@@ -90,8 +90,9 @@ export default function MissionDetailClient({ mission, nav }) {
             {
                 text: 'Accepter',
                 onPress: () => {
+                    // false = bloqué (carte d'identité pas vérifiée) : on reste sur l'écran
+                    if (accepterCandidature(mission.id, candidature.id) === false) return;
                     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                    accepterCandidature(mission.id, candidature.id);
                     nav.creerConversation(candidature.bricoleur.nom, mission.titre, {
                         missionIdServeur: mission.idServeur,
                         autreIdServeur: candidature.bricoleur.idServeur,

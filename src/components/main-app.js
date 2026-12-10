@@ -24,6 +24,7 @@ import ChatScreen from '../screens/chat';
 import ProfilScreen from '../screens/profil';
 import ProfilPublicScreen from '../screens/profil-public';
 import FavorisScreen from '../screens/favoris';
+import CarteIdentiteScreen from '../screens/carte-identite';
 import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
 import BoutonAjouter from './bouton-ajouter';
@@ -50,6 +51,9 @@ import {
 } from '../utils/notifications';
 
 
+// Écrans qui demandent une carte d'identité vérifiée (publier une mission, candidater)
+const ECRANS_AVEC_IDENTITE = ['publier', 'ma-candidature'];
+
 // Heure actuelle au format "HH:MM"
 function heureActuelle() {
     const maintenant = new Date();
@@ -61,7 +65,7 @@ function heureActuelle() {
 export default function MainApp() {
     const { colors } = useTheme();
     // Rôle actif : seul le mode client peut publier une mission
-    const { roleActif, jeton, utilisateur } = useUtilisateur();
+    const { roleActif, jeton, utilisateur, exigerIdentite, definirOuvertureIdentite } = useUtilisateur();
     // Id en base de l'utilisateur connecté (pour savoir quels messages sont « les miens »)
     const monId = utilisateur?.idServeur;
     const estClient = roleActif === 'client';
@@ -89,8 +93,14 @@ export default function MainApp() {
 
     // Empile un écran ({ remplacer: true } remplace l'écran du haut, ex. après publication)
     const ouvrir = (nom, params = {}, { remplacer = false } = {}) => {
+        // Publier / candidater : carte d'identité vérifiée obligatoire (sinon explication + lien)
+        if (ECRANS_AVEC_IDENTITE.includes(nom) && !exigerIdentite()) return;
         setPile((p) => [...(remplacer ? p.slice(0, -1) : p), { nom, params }]);
     };
+    // L'alerte « Vérifie ton identité » peut ouvrir l'écran de la carte
+    useEffect(() => {
+        definirOuvertureIdentite(() => setPile((p) => [...p, { nom: 'carte-identite', params: {} }]));
+    }, [definirOuvertureIdentite]);
     const retour = () => setPile((p) => p.slice(0, -1));
     const retourAccueil = () => {
         setPile([]);
@@ -285,6 +295,7 @@ export default function MainApp() {
 
     // Envoi d'un message (texte ou photo) dans une vraie conversation
     const envoyerMessage = (conversationId, texte, image = null) => {
+        if (!exigerIdentite()) return;
         const reelle = conversationsApi?.find((c) => c.id === conversationId);
         if (reelle) {
             envoyerMessageServeur(reelle, texte, image);
@@ -382,6 +393,7 @@ export default function MainApp() {
                 {nomEcran === 'paiements' && <PaiementsScreen nav={nav} />}
                 {nomEcran === 'mon-compte' && <MonCompteScreen nav={nav} />}
                 {nomEcran === 'favoris' && <FavorisScreen nav={nav} />}
+                {nomEcran === 'carte-identite' && <CarteIdentiteScreen nav={nav} />}
                 {nomEcran === 'profil-public' && (
                     <ProfilPublicScreen
                         key={ecran.params.utilisateurId}

@@ -66,6 +66,10 @@ export function versUtilisateurApp(u) {
         latitude: u.latitude != null ? Number(u.latitude) : undefined,
         longitude: u.longitude != null ? Number(u.longitude) : undefined,
         note: u.note_moyenne != null ? Number(u.note_moyenne) : null,
+        // Carte d'identité : 'aucune' | 'verifiee' | 'refusee' (undefined = serveur pas encore à jour)
+        identite: u.identite_statut ?? undefined,
+        identiteRecto: u.identite_recto_ok != null ? Number(u.identite_recto_ok) === 1 : undefined,
+        identiteVerso: u.identite_verso_ok != null ? Number(u.identite_verso_ok) === 1 : undefined,
     };
 }
 
@@ -423,6 +427,12 @@ export async function favorisApi(jeton) {
 // Nouvelle photo de profil ; renvoie le profil à jour (format serveur)
 export async function photoProfilApi(uri, jeton) {
     const donnees = await envoyerFichierApi('profil.php', { action: 'photo' }, uri, jeton);
+    return donnees.utilisateur;
+}
+
+// Une face de la carte d'identité (face = 'recto' | 'verso') : renvoie le profil à jour
+export async function carteIdentiteApi(face, uri, jeton) {
+    const donnees = await envoyerFichierApi('profil.php', { action: 'identite', face }, uri, jeton);
     return donnees.utilisateur;
 }
 

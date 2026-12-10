@@ -153,6 +153,26 @@ export default function MonCompteScreen({ nav }) {
                 </View>
             )}
 
+            {/* Carte d'identité : obligatoire pour les missions */}
+            <Text style={styles.sectionTitre}>Carte d’identité</Text>
+            <TouchableOpacity style={styles.carte} onPress={() => nav.ouvrir('carte-identite')} activeOpacity={0.85}>
+                <View style={styles.emailLigne}>
+                    <Feather
+                        name={utilisateur.identite === 'verifiee' ? 'check-circle' : 'shield'}
+                        size={18}
+                        color={utilisateur.identite === 'verifiee' ? JOUR.vert : JOUR.terracotta}
+                    />
+                    <Text style={styles.email}>
+                        {utilisateur.identite === 'verifiee'
+                            ? 'Identité vérifiée'
+                            : utilisateur.identite === 'refusee'
+                              ? 'Carte refusée : à renvoyer'
+                              : 'À vérifier (recto + verso)'}
+                    </Text>
+                    <Feather name="chevron-right" size={18} color={colors.texteDiscret} />
+                </View>
+            </TouchableOpacity>
+
             {/* Section adresse e-mail */}
             <Text style={styles.sectionTitre}>Adresse e-mail</Text>
             <View style={styles.carte}>

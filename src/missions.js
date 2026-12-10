@@ -41,7 +41,14 @@ function fusionner(locale, serveur) {
 // Tout vient de l'API (base MySQL) : missions, photos, candidatures, rendez-vous, étapes, paiement, avis.
 // Aucune donnée inventée : sans serveur, la liste est simplement vide.
 export function MissionsProvider({ children }) {
-    const { utilisateur, jeton } = useUtilisateur();
+    const { utilisateur, jeton, roleActif } = useUtilisateur();
+    // Mode actif lisible dans la synchro (sans la relancer à chaque changement de mode)
+    const roleActifRef = useRef(roleActif);
+    useEffect(() => {
+        roleActifRef.current = roleActif;
+    }, [roleActif]);
+    // Missions ouvertes déjà vues (pour prévenir le bricoleur des nouvelles). null = premier chargement
+    const missionsVues = useRef(null);
     // Au départ : vide, puis les missions du serveur
     const [missions, setMissions] = useState([]);
     // true pendant le chargement depuis le serveur (roue « tirer pour actualiser »)
@@ -105,6 +112,25 @@ export function MissionsProvider({ children }) {
         });
     };
 
+    // Mode bricoleur : prévient quand quelqu'un publie une nouvelle mission (pas les miennes)
+    const notifierNouvellesMissions = (ouvertes) => {
+        const avant = missionsVues.current;
+        missionsVues.current = new Set(ouvertes.map((m) => m.idServeur));
+        if (!avant || roleActifRef.current !== 'bricoleur') return; // premier chargement : rien
+        ouvertes
+            .filter((m) => !avant.has(m.idServeur) && m.auteurId !== 'moi')
+            .forEach((m) => {
+                const idLocal = missionsRef.current.find((x) => x.idServeur === m.idServeur)?.id ?? m.id;
+                envoyerNotification(
+                    'Nouvelle mission',
+                    `${m.titre}${m.quartier ? ` · ${m.quartier}` : ''} — ${m.prix} €`,
+                    1,
+                    { ecran: 'detail', missionId: idLocal, missionIdServeur: m.idServeur, cle: `mission-${m.idServeur}` }
+                );
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            });
+    };
+
     // Charge les missions de la base et remplace les exemples.
     // silencieux = true : rechargement automatique, sans la roue de chargement
     const rechargerMissions = useCallback(
@@ -127,6 +153,7 @@ export function MissionsProvider({ children }) {
                 [...ouvertes, ...miennes].forEach((m) => parId.set(Number(m.id), m));
                 const depuisServeur = [...parId.values()].map((m) => completerMission(versMissionApp(m, monId)));
                 notifierNouveautes(depuisServeur.filter((m) => m.candidatures.length > 0));
+                notifierNouvellesMissions(depuisServeur.filter((m) => m.etape === 'publiee'));
 
                 setMissions((actuelles) => {
                     const localesParId = new Map(actuelles.filter((m) => m.idServeur).map((m) => [m.idServeur, m]));

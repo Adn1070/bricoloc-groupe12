@@ -16,7 +16,12 @@ export default function BricoleurAccepteScreen({ missionId, nav }) {
             titre={`${nom} a été accepté !`}
             texte="Vous pouvez maintenant échanger et organiser le rendez-vous."
         >
-            <Bouton titre="Ouvrir le chat" icone="message-circle" onPress={() => nav.ouvrirChat(nom, mission?.titre)} />
+            <Bouton titre="Ouvrir le chat" icone="message-circle" onPress={() =>
+                    nav.ouvrirChat(nom, mission?.titre, {
+                        missionIdServeur: mission?.idServeur,
+                        autreIdServeur: mission?.bricoleurAccepte?.idServeur,
+                    })
+                } />
             <Bouton
                 titre="Contacter via WhatsApp"
                 variante="positif"

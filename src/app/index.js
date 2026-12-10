@@ -23,10 +23,10 @@ import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
 import FenetreConditions from '../components/conditions';
-import { connexionApi, enregistrerJetonPushApi, inscriptionApi, versUtilisateurApp } from '../services/api';
+import { connexionApi, enregistrerJetonPushApi, inscriptionApi, profilApi, versUtilisateurApp } from '../services/api';
 import { effacerSession, lireSession, sauverSession } from '../services/session';
 
-// Les 3 rôles proposés à la connexion
+// Les 3 rôles proposés à l'inscription (à la connexion : seulement Client / Bricoleur)
 const ROLES = [
   { key: 'client', label: 'Client', icon: 'user' },
   { key: 'bricoleur', label: 'Bricoleur', icon: 'tool' },
@@ -75,6 +75,8 @@ export default function LoginScreen() {
   const [erreurServeur, setErreurServeur] = useState(null);
   const [isSignup, setIsSignup] = useState(false);
   const [role, setRole] = useState('client');
+  // Connexion : mode dans lequel on veut utiliser l'app (client ou bricoleur)
+  const [modeConnexion, setModeConnexion] = useState('client');
   const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
@@ -102,7 +104,39 @@ export default function LoginScreen() {
   // Changement de rôle : vibration de sélection
   const choisirRole = (cle) => {
     Haptics.selectionAsync();
-    setRole(cle);
+    if (isSignup) setRole(cle);
+    else setModeConnexion(cle);
+  };
+
+  // Question Oui / Non qui attend la réponse (fenêtre du téléphone ou du navigateur)
+  const demander = (titre, message, oui, non) =>
+    new Promise((resoudre) =>
+      Alert.alert(titre, message, [
+        { text: non, style: 'cancel', onPress: () => resoudre(false) },
+        { text: oui, onPress: () => resoudre(true) },
+      ])
+    );
+
+  // Connexion dans un mode que le compte n'a pas (ex. compte client qui choisit « Bricoleur ») :
+  // on propose de passer le compte en « Client et bricoleur ». Renvoie le profil serveur à utiliser.
+  const verifierMode = async (reponse) => {
+    const compte = reponse.utilisateur;
+    if (compte.role === 'les_deux' || compte.role === modeConnexion) return compte;
+    const libelle = compte.role === 'client' ? 'client' : 'bricoleur';
+    const voulu = modeConnexion === 'client' ? 'client' : 'bricoleur';
+    const accepter = await demander(
+      `Ton compte est un compte ${libelle}`,
+      `Veux-tu aussi l'utiliser comme ${voulu} ? Ton compte deviendra « Client et bricoleur » (tu pourras changer de mode depuis ton profil).`,
+      'Oui',
+      `Non, rester ${libelle}`
+    );
+    if (!accepter) return compte;
+    try {
+      return await profilApi('modifier', { role: 'les_deux' }, reponse.jeton);
+    } catch (e) {
+      Alert.alert('Rôle non modifié', e.message);
+      return compte;
+    }
   };
 
   // Vérifie les champs et renvoie les erreurs trouvées (objet vide si tout va bien)
@@ -132,11 +166,13 @@ export default function LoginScreen() {
         ? await inscriptionApi({ nom: nom.trim(), email: email.trim(), motDePasse, role, cgu })
         : await connexionApi(email.trim(), motDePasse);
 
+      // Connexion : le mode choisi doit correspondre au compte (sinon on propose « les deux »)
+      const compte = isSignup ? reponse.utilisateur : await verifierMode(reponse);
       const profil = {
         ...ZONE_PAR_DEFAUT,
-        ...Object.fromEntries(Object.entries(versUtilisateurApp(reponse.utilisateur)).filter(([, v]) => v !== undefined)),
-        // Pour un compte "les deux", la tuile choisie décide du mode au démarrage
-        modeInitial: role === 'bricoleur' ? 'bricoleur' : 'client',
+        ...Object.fromEntries(Object.entries(versUtilisateurApp(compte)).filter(([, v]) => v !== undefined)),
+        // Mode de départ : la tuile choisie (connexion) ou le rôle choisi (inscription « les deux » = client)
+        modeInitial: (isSignup ? role : modeConnexion) === 'bricoleur' ? 'bricoleur' : 'client',
       };
       // Le token est rangé dans le Keychain / Keystore du téléphone (jamais le mot de passe)
       await sauverSession(reponse.jeton, profil);
@@ -216,11 +252,11 @@ export default function LoginScreen() {
             <Logo taille={40} slogan />
           </View>
 
-          {/* Choix du rôle : 3 tuiles côte à côte */}
-          <Text style={styles.sectionTitre}>Choisis ton rôle</Text>
+          {/* Inscription : 3 rôles. Connexion : le mode dans lequel on entre (client ou bricoleur) */}
+          <Text style={styles.sectionTitre}>{isSignup ? 'Je m’inscris comme' : 'Je me connecte en tant que'}</Text>
           <View style={styles.roles}>
-            {ROLES.map((r) => {
-              const actif = role === r.key;
+            {(isSignup ? ROLES : ROLES.slice(0, 2)).map((r) => {
+              const actif = (isSignup ? role : modeConnexion) === r.key;
               return (
                   <TouchableOpacity
                       key={r.key}

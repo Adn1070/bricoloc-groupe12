@@ -12,7 +12,7 @@ import { ilYA } from '../utils/dates';
 import { ouvrirWhatsApp } from '../utils/whatsapp';
 
 // Une candidature reçue : bricoleur, note, distance, message et boutons Accepter / Refuser
-function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, onVoirProfil, styles, colors }) {
+function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, onVoirProfil, onEcrire, styles, colors }) {
     const [ouvert, setOuvert] = useState(false);
     const { bricoleur } = candidature;
     const refusee = candidature.statut === 'refusee';
@@ -65,6 +65,10 @@ function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, on
                     <Bouton titre="Refuser" compact variante="secondaire" onPress={onRefuser} style={{ flex: 1 }} />
                 </View>
             )}
+            {/* Poser une question au candidat avant de choisir */}
+            {onEcrire && !refusee && (
+                <Bouton titre="Écrire au bricoleur" compact variante="secondaire" icone="message-circle" onPress={onEcrire} />
+            )}
         </View>
     );
 }
@@ -88,7 +92,10 @@ export default function MissionDetailClient({ mission, nav }) {
                 onPress: () => {
                     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                     accepterCandidature(mission.id, candidature.id);
-                    nav.creerConversation(candidature.bricoleur.nom, mission.titre);
+                    nav.creerConversation(candidature.bricoleur.nom, mission.titre, {
+                        missionIdServeur: mission.idServeur,
+                        autreIdServeur: candidature.bricoleur.idServeur,
+                    });
                     nav.ouvrir('bricoleur-accepte', { missionId: mission.id });
                 },
             },
@@ -156,6 +163,15 @@ export default function MissionDetailClient({ mission, nav }) {
                             peutRepondre={!accepte}
                             onAccepter={() => accepter(c)}
                             onRefuser={() => refuser(c)}
+                            onEcrire={
+                                !accepte && c.bricoleur.idServeur
+                                    ? () =>
+                                          nav.ouvrirChat(c.bricoleur.nom, mission.titre, {
+                                              missionIdServeur: mission.idServeur,
+                                              autreIdServeur: c.bricoleur.idServeur,
+                                          })
+                                    : null
+                            }
                             onVoirProfil={
                                 c.bricoleur.idServeur
                                     ? () => nav.ouvrir('profil-public', { utilisateurId: c.bricoleur.idServeur, nom: c.bricoleur.nom })
@@ -178,7 +194,12 @@ export default function MissionDetailClient({ mission, nav }) {
                                 titre="Ouvrir le chat"
                                 variante="plein"
                                 icone="message-circle"
-                                onPress={() => nav.ouvrirChat(accepte.nom, mission.titre)}
+                                onPress={() =>
+                                    nav.ouvrirChat(accepte.nom, mission.titre, {
+                                        missionIdServeur: mission.idServeur,
+                                        autreIdServeur: accepte.idServeur,
+                                    })
+                                }
                             />
                         </View>
                     )}

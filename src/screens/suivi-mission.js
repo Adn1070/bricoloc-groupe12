@@ -205,7 +205,12 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                         titre={modeClient ? 'Contacter le bricoleur' : 'Contacter le client'}
                         variante="secondaire"
                         icone="message-circle"
-                        onPress={() => nav.ouvrirChat(autrePersonne, mission.titre)}
+                        onPress={() =>
+                            nav.ouvrirChat(autrePersonne, mission.titre, {
+                                missionIdServeur: mission.idServeur,
+                                autreIdServeur: autreIdServeur,
+                            })
+                        }
                     />
                 )}
                 {(modeClient || modeBricoleur) && autreIdServeur && (

@@ -195,7 +195,10 @@ function DetailBricoleur({ mission, nav }) {
                             onPress={() => {
                                 // Petit choc puis ouverture de la conversation avec le client
                                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                nav.ouvrirChat(mission.client?.nom, mission.titre);
+                                nav.ouvrirChat(mission.client?.nom, mission.titre, {
+                                    missionIdServeur: mission.idServeur,
+                                    autreIdServeur: mission.client?.idServeur,
+                                });
                             }}
                         >
                             <Feather name="message-circle" size={18} color={BLANC} />

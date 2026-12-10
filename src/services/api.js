@@ -454,13 +454,16 @@ function versMessageApp(m, monIdServeur) {
     };
 }
 
-// Mes conversations (une par mission avec un bricoleur accepté) et leurs messages
+// Identifiant d'une conversation : une mission + l'autre personne
+export const idConversation = (missionIdServeur, autreIdServeur) => `api-m${missionIdServeur}-u${autreIdServeur}`;
+
+// Mes conversations (une par mission et par personne, questions avant acceptation comprises) et leurs messages
 export async function synchroMessagesApi(jeton, monIdServeur) {
     const reponse = await appelApi('messages.php', { methode: 'POST', jeton, corps: { action: 'synchro' } });
     return reponse.conversations.map((c) => {
         const messages = c.messages.map((m) => versMessageApp(m, monIdServeur));
         return {
-            id: `api-m${c.mission_id}`,
+            id: idConversation(c.mission_id, c.autre_id),
             missionIdServeur: Number(c.mission_id),
             depuisApi: true,
             nom: c.autre_nom,
@@ -473,24 +476,33 @@ export async function synchroMessagesApi(jeton, monIdServeur) {
 }
 
 // Envoie un message texte ; renvoie le message enregistré
-export async function envoyerMessageApi(missionIdServeur, texte, jeton, monIdServeur) {
+export async function envoyerMessageApi(missionIdServeur, texte, jeton, monIdServeur, destinataireIdServeur) {
     const reponse = await appelApi('messages.php', {
         methode: 'POST',
         jeton,
-        corps: { action: 'envoyer', mission_id: missionIdServeur, texte },
+        corps: { action: 'envoyer', mission_id: missionIdServeur, destinataire_id: destinataireIdServeur, texte },
     });
     return versMessageApp(reponse.message, monIdServeur);
 }
 
 // Envoie une photo dans le chat ; renvoie le message enregistré
-export async function envoyerPhotoChatApi(missionIdServeur, uri, jeton, monIdServeur) {
-    const donnees = await envoyerFichierApi('messages.php', { action: 'photo', mission_id: missionIdServeur }, uri, jeton);
+export async function envoyerPhotoChatApi(missionIdServeur, uri, jeton, monIdServeur, destinataireIdServeur) {
+    const donnees = await envoyerFichierApi(
+        'messages.php',
+        { action: 'photo', mission_id: missionIdServeur, destinataire_id: destinataireIdServeur },
+        uri,
+        jeton
+    );
     return versMessageApp(donnees.message, monIdServeur);
 }
 
 // Marque comme lus les messages reçus dans une conversation
-export function marquerLuApi(missionIdServeur, jeton) {
-    return appelApi('messages.php', { methode: 'POST', jeton, corps: { action: 'lu', mission_id: missionIdServeur } });
+export function marquerLuApi(missionIdServeur, jeton, autreIdServeur) {
+    return appelApi('messages.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action: 'lu', mission_id: missionIdServeur, autre_id: autreIdServeur },
+    });
 }
 
 // --- Notifications push ---

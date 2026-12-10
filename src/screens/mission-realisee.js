@@ -19,7 +19,12 @@ export default function MissionRealiseeScreen({ missionId, nav }) {
                 titre="Contacter le client"
                 variante="plein"
                 icone="message-circle"
-                onPress={() => nav.ouvrirChat(mission?.client?.nom, mission?.titre)}
+                onPress={() =>
+                    nav.ouvrirChat(mission?.client?.nom, mission?.titre, {
+                        missionIdServeur: mission?.idServeur,
+                        autreIdServeur: mission?.client?.idServeur,
+                    })
+                }
             />
         </EcranResultat>
     );

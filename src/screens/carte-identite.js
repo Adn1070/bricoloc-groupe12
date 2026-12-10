@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Bouton from '../components/bouton';
 import EnTete from '../components/en-tete';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
@@ -19,7 +20,8 @@ const FACES = [
 
 // Carte d'identité : obligatoire avant de publier, candidater ou échanger sur une mission.
 // Les photos partent sur le serveur dans un dossier fermé au public (jamais montrées aux autres utilisateurs).
-export default function CarteIdentiteScreen({ nav }) {
+// ensuite = { nom, params } : action demandée avant la vérification (ex. publier), reprise une fois validée
+export default function CarteIdentiteScreen({ nav, ensuite }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
@@ -85,6 +87,15 @@ export default function CarteIdentiteScreen({ nav }) {
                     <Text style={styles.etatTexte}>{etat.texte}</Text>
                 </View>
             </View>
+
+            {/* Carte validée : on reprend là où on s'était arrêté */}
+            {statut === 'verifiee' && ensuite && (
+                <Bouton
+                    titre={ensuite.nom === 'publier' ? 'Continuer : publier ma mission' : 'Continuer : envoyer ma candidature'}
+                    icone="arrow-right"
+                    onPress={() => nav.ouvrir(ensuite.nom, ensuite.params, { remplacer: true })}
+                />
+            )}
 
             {/* Les deux faces */}
             {FACES.map((f) => {

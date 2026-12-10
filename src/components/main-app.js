@@ -94,12 +94,12 @@ export default function MainApp() {
     // Empile un écran ({ remplacer: true } remplace l'écran du haut, ex. après publication)
     const ouvrir = (nom, params = {}, { remplacer = false } = {}) => {
         // Publier / candidater : carte d'identité vérifiée obligatoire (sinon explication + lien)
-        if (ECRANS_AVEC_IDENTITE.includes(nom) && !exigerIdentite()) return;
+        if (ECRANS_AVEC_IDENTITE.includes(nom) && !exigerIdentite({ nom, params })) return;
         setPile((p) => [...(remplacer ? p.slice(0, -1) : p), { nom, params }]);
     };
     // L'alerte « Vérifie ton identité » peut ouvrir l'écran de la carte
     useEffect(() => {
-        definirOuvertureIdentite(() => setPile((p) => [...p, { nom: 'carte-identite', params: {} }]));
+        definirOuvertureIdentite((suite) => setPile((p) => [...p, { nom: 'carte-identite', params: { ensuite: suite } }]));
     }, [definirOuvertureIdentite]);
     const retour = () => setPile((p) => p.slice(0, -1));
     const retourAccueil = () => {
@@ -393,7 +393,7 @@ export default function MainApp() {
                 {nomEcran === 'paiements' && <PaiementsScreen nav={nav} />}
                 {nomEcran === 'mon-compte' && <MonCompteScreen nav={nav} />}
                 {nomEcran === 'favoris' && <FavorisScreen nav={nav} />}
-                {nomEcran === 'carte-identite' && <CarteIdentiteScreen nav={nav} />}
+                {nomEcran === 'carte-identite' && <CarteIdentiteScreen nav={nav} ensuite={ecran?.params.ensuite} />}
                 {nomEcran === 'profil-public' && (
                     <ProfilPublicScreen
                         key={ecran.params.utilisateurId}

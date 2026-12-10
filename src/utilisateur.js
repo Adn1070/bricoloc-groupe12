@@ -79,8 +79,8 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
             return true;
         };
 
-        // Bloqué seulement si le serveur dit « pas de carte » ou « refusée »
-        const identiteVerifiee = !['aucune', 'refusee'].includes(utilisateur.identite);
+        // Débloqué SEULEMENT si le serveur confirme « vérifiée » (pas de réponse = pas vérifié)
+        const identiteVerifiee = utilisateur.identite === 'verifiee';
 
         return {
             utilisateur,
@@ -89,7 +89,8 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
             identiteVerifiee,
             // Actions mission (publier, candidater, accepter, suivi, chat) : carte d'identité obligatoire.
             // Renvoie true si on peut continuer ; sinon explique pourquoi et propose de la vérifier.
-            exigerIdentite: () => {
+            // suite = { nom, params } : écran à ouvrir une fois la carte validée (ex. publier)
+            exigerIdentite: (suite = null) => {
                 if (identiteVerifiee) return true;
                 const refusee = utilisateur.identite === 'refusee';
                 Alert.alert(
@@ -99,7 +100,7 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
                         : 'Pour la sécurité de tous, une photo de ta carte d’identité est demandée avant de publier, candidater ou échanger sur une mission. Elle n’est jamais visible par les autres utilisateurs.',
                     [
                         { text: 'Plus tard', style: 'cancel' },
-                        { text: 'Vérifier maintenant', onPress: () => ouvertureIdentite.current?.() },
+                        { text: 'Vérifier maintenant', onPress: () => ouvertureIdentite.current?.(suite) },
                     ]
                 );
                 return false;

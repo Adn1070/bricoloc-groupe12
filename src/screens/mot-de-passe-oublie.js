@@ -17,15 +17,34 @@ import Bouton from '../components/bouton';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { motDePasseOublieApi } from '../services/api';
 
-// Mot de passe oublié, en 2 étapes :
+// Mot de passe oublié, en 3 étapes :
 // 1. l'e-mail → le serveur envoie un code à 6 chiffres
-// 2. le code + le nouveau mot de passe → connecté directement
+// 2. le code → vérifié tout de suite par le serveur
+// 3. le nouveau mot de passe → connecté directement
+// Les 3 étapes et leurs textes
+const ETAPES = ['email', 'code', 'mdp'];
+const TEXTES = {
+    email: {
+        icone: 'lock',
+        titre: 'Mot de passe oublié ?',
+        texte: 'Entre l’e-mail de ton compte. On t’envoie un code à 6 chiffres pour vérifier que c’est bien toi.',
+        bouton: 'Recevoir le code',
+    },
+    code: { icone: 'mail', titre: 'Vérifie tes e-mails', texte: '', bouton: 'Vérifier le code' },
+    mdp: {
+        icone: 'shield',
+        titre: 'Nouveau mot de passe',
+        texte: 'Code vérifié. Choisis ton nouveau mot de passe (8 caractères minimum).',
+        bouton: 'Changer mon mot de passe',
+    },
+};
+
 export default function MotDePasseOublie({ emailInitial = '', onRetour, onConnecte }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
 
-    const [etape, setEtape] = useState('email'); // 'email' puis 'code'
+    const [etape, setEtape] = useState('email'); // 'email' → 'code' → 'mdp'
     const [email, setEmail] = useState(emailInitial);
     const [code, setCode] = useState('');
     const [motDePasse, setMotDePasse] = useState('');
@@ -70,10 +89,27 @@ export default function MotDePasseOublie({ emailInitial = '', onRetour, onConnec
         }
     };
 
-    // Étape 2 : vérification du code et nouveau mot de passe
+    // Étape 2 : le serveur vérifie le code avant de passer au mot de passe
+    const verifierCode = async () => {
+        setErreur(null);
+        if (code.length !== 6) return setErreur('Le code contient 6 chiffres.');
+        Keyboard.dismiss();
+        setChargement(true);
+        try {
+            await motDePasseOublieApi('verifier', { email: email.trim(), code });
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            setEtape('mdp');
+        } catch (e) {
+            setErreur(e.message);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        } finally {
+            setChargement(false);
+        }
+    };
+
+    // Étape 3 : nouveau mot de passe (le code est revérifié par le serveur)
     const changer = async () => {
         setErreur(null);
-        if (code.replace(/\D/g, '').length !== 6) return setErreur('Le code contient 6 chiffres.');
         if (motDePasse.length < 8) return setErreur('Le mot de passe doit faire au moins 8 caractères.');
         if (motDePasse !== confirmation) return setErreur('Les deux mots de passe ne sont pas identiques.');
         Keyboard.dismiss();
@@ -116,13 +152,22 @@ export default function MotDePasseOublie({ emailInitial = '', onRetour, onConnec
                 </TouchableOpacity>
 
                 <View style={styles.pastille}>
-                    <Feather name={etape === 'email' ? 'lock' : 'mail'} size={26} color={JOUR.terracotta} />
+                    <Feather name={TEXTES[etape].icone} size={26} color={JOUR.terracotta} />
                 </View>
-                <Text style={styles.titre}>{etape === 'email' ? 'Mot de passe oublié ?' : 'Vérifie tes e-mails'}</Text>
+                {/* Avancement : 3 traits, orange jusqu'à l'étape en cours */}
+                <View style={styles.etapes}>
+                    {ETAPES.map((e, i) => (
+                        <View
+                            key={e}
+                            style={[styles.trait, i <= ETAPES.indexOf(etape) && { backgroundColor: JOUR.terracotta }]}
+                        />
+                    ))}
+                </View>
+                <Text style={styles.titre}>{TEXTES[etape].titre}</Text>
                 <Text style={styles.texte}>
-                    {etape === 'email'
-                        ? 'Entre l’e-mail de ton compte. On t’envoie un code à 6 chiffres pour choisir un nouveau mot de passe.'
-                        : `Entre le code reçu à ${email.trim()} (pense à regarder dans les spams), puis ton nouveau mot de passe.`}
+                    {etape === 'code'
+                        ? `Entre le code à 6 chiffres envoyé à ${email.trim()}. Pense à regarder dans les spams.`
+                        : TEXTES[etape].texte}
                 </Text>
 
                 {etape === 'email' ? (
@@ -138,7 +183,7 @@ export default function MotDePasseOublie({ emailInitial = '', onRetour, onConnec
                             onSubmitEditing: envoyerCode,
                         })}
                     </>
-                ) : (
+                ) : etape === 'code' ? (
                     <>
                         {/* Code : gros chiffres espacés, collage automatique depuis l'e-mail */}
                         <TextInput
@@ -151,9 +196,13 @@ export default function MotDePasseOublie({ emailInitial = '', onRetour, onConnec
                             textContentType="oneTimeCode"
                             autoComplete="one-time-code"
                             maxLength={6}
-                            returnKeyType="next"
-                            onSubmitEditing={() => motDePasseRef.current?.focus()}
+                            returnKeyType="done"
+                            onSubmitEditing={verifierCode}
+                            autoFocus
                         />
+                    </>
+                ) : (
+                    <>
                         {champ('lock', {
                             ref: motDePasseRef,
                             value: motDePasse,
@@ -162,6 +211,7 @@ export default function MotDePasseOublie({ emailInitial = '', onRetour, onConnec
                             secureTextEntry: !visible,
                             autoCapitalize: 'none',
                             textContentType: 'newPassword',
+                            autoFocus: true,
                             returnKeyType: 'next',
                             submitBehavior: 'submit',
                             onSubmitEditing: () => confirmationRef.current?.focus(),
@@ -193,8 +243,8 @@ export default function MotDePasseOublie({ emailInitial = '', onRetour, onConnec
                 )}
 
                 <Bouton
-                    titre={etape === 'email' ? 'Recevoir le code' : 'Changer mon mot de passe'}
-                    onPress={etape === 'email' ? envoyerCode : changer}
+                    titre={TEXTES[etape].bouton}
+                    onPress={{ email: envoyerCode, code: verifierCode, mdp: changer }[etape]}
                     chargement={chargement}
                     style={styles.bouton}
                 />
@@ -227,6 +277,8 @@ const creerStyles = (colors) =>
     StyleSheet.create({
         container: { flex: 1, backgroundColor: colors.fond },
         retour: { width: 40, height: 40, justifyContent: 'center', marginBottom: 16 },
+        etapes: { flexDirection: 'row', gap: 6, marginBottom: 16 },
+        trait: { width: 28, height: 4, borderRadius: 2, backgroundColor: colors.bordure },
         pastille: {
             width: 56,
             height: 56,

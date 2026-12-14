@@ -11,7 +11,6 @@ import {
   Keyboard,
   TouchableWithoutFeedback,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -23,6 +22,8 @@ import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
 import FenetreConditions from '../components/conditions';
+import EcranChargement from '../components/ecran-chargement';
+import MotDePasseOublie from '../screens/mot-de-passe-oublie';
 import { connexionApi, enregistrerJetonPushApi, inscriptionApi, profilApi, versUtilisateurApp } from '../services/api';
 import { effacerSession, lireSession, sauverSession } from '../services/session';
 
@@ -86,6 +87,12 @@ export default function LoginScreen() {
   const [cgu, setCgu] = useState(false);
   const [voirCgu, setVoirCgu] = useState(false);
 
+  // Écran « mot de passe oublié » ouvert
+  const [oubli, setOubli] = useState(false);
+  // Écran de chargement : affiché au moins 1,4 s, puis fondu (chargementVisible = encore à l'écran)
+  const [dureeMinimale, setDureeMinimale] = useState(false);
+  const [chargementVisible, setChargementVisible] = useState(true);
+
   // Références des champs pour passer au suivant avec la touche "Suivant"
   const emailRef = useRef(null);
   const motDePasseRef = useRef(null);
@@ -99,6 +106,12 @@ export default function LoginScreen() {
       }
       setVerificationSession(false);
     });
+  }, []);
+
+  // Durée minimale de l'écran de chargement (pour qu'il ne clignote pas)
+  useEffect(() => {
+    const t = setTimeout(() => setDureeMinimale(true), 1400);
+    return () => clearTimeout(t);
   }, []);
 
   // Changement de rôle : vibration de sélection
@@ -149,6 +162,27 @@ export default function LoginScreen() {
     return trouvees;
   };
 
+  // Ouvre la session : profil complété, jeton rangé dans le Keychain / Keystore (jamais le mot de passe)
+  const ouvrirSession = async (nouveauJeton, compte, modeInitial) => {
+    const profil = {
+      ...ZONE_PAR_DEFAUT,
+      ...Object.fromEntries(Object.entries(versUtilisateurApp(compte)).filter(([, v]) => v !== undefined)),
+      modeInitial,
+    };
+    await sauverSession(nouveauJeton, profil);
+    setJeton(nouveauJeton);
+    setUtilisateur(profil);
+  };
+
+  // Mot de passe changé avec le code reçu par e-mail : connecté directement
+  const apresReinitialisation = async (reponse) => {
+    const mode = reponse.utilisateur.role === 'bricoleur' ? 'bricoleur' : 'client';
+    await ouvrirSession(reponse.jeton, reponse.utilisateur, mode);
+    setOubli(false);
+    setMotDePasse('');
+    Alert.alert('Mot de passe changé', 'Ton nouveau mot de passe est enregistré. Tu es connecté.');
+  };
+
   // Validation du formulaire puis appel à l'API (connexion ou inscription)
   const handleSubmit = async () => {
     const trouvees = valider();
@@ -168,18 +202,9 @@ export default function LoginScreen() {
 
       // Connexion : le mode choisi doit correspondre au compte (sinon on propose « les deux »)
       const compte = isSignup ? reponse.utilisateur : await verifierMode(reponse);
-      const profil = {
-        ...ZONE_PAR_DEFAUT,
-        ...Object.fromEntries(Object.entries(versUtilisateurApp(compte)).filter(([, v]) => v !== undefined)),
-        // Mode de départ : la tuile choisie (connexion) ou le rôle choisi (inscription « les deux » = client)
-        modeInitial: (isSignup ? role : modeConnexion) === 'bricoleur' ? 'bricoleur' : 'client',
-      };
-      // Le token est rangé dans le Keychain / Keystore du téléphone (jamais le mot de passe)
-      await sauverSession(reponse.jeton, profil);
-
+      // Mode de départ : la tuile choisie (connexion) ou le rôle choisi (inscription « les deux » = client)
+      await ouvrirSession(reponse.jeton, compte, (isSignup ? role : modeConnexion) === 'bricoleur' ? 'bricoleur' : 'client');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setJeton(reponse.jeton);
-      setUtilisateur(profil);
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setErreurServeur(e.message);
@@ -212,9 +237,25 @@ export default function LoginScreen() {
     setErreurs({});
   };
 
+  // Écran de chargement posé par-dessus le contenu, jusqu'à la fin de son fondu
+  const avecChargement = (contenu) => (
+    <View style={styles.container}>
+      {contenu}
+      {chargementVisible && (
+        <EcranChargement
+          termine={!verificationSession && dureeMinimale}
+          onFini={() => setChargementVisible(false)}
+        />
+      )}
+    </View>
+  );
+
+  // Pendant la relecture de la session : seulement l'écran de chargement
+  if (verificationSession) return avecChargement(null);
+
   // Connecté : l'app principale, avec l'utilisateur et les missions accessibles partout
   if (utilisateur) {
-    return (
+    return avecChargement(
       <UtilisateurProvider utilisateur={utilisateur} jeton={jeton} onDeconnexion={deconnexion}>
         <MissionsProvider>
           <MainApp />
@@ -223,16 +264,18 @@ export default function LoginScreen() {
     );
   }
 
-  // Pendant la relecture de la session : petite roue d'attente
-  if (verificationSession) {
+  // Mot de passe oublié
+  if (oubli) {
     return (
-      <View style={[styles.container, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator color={JOUR.terracotta} />
-      </View>
+      <MotDePasseOublie
+        emailInitial={email}
+        onRetour={() => setOubli(false)}
+        onConnecte={apresReinitialisation}
+      />
     );
   }
 
-  return (
+  return avecChargement(
       <KeyboardAvoidingView
           style={styles.container}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -326,6 +369,20 @@ export default function LoginScreen() {
                 </TouchableOpacity>
               }
           />
+
+          {/* Connexion : lien vers la réinitialisation du mot de passe */}
+          {!isSignup && (
+              <TouchableOpacity
+                  onPress={() => {
+                    setErreurServeur(null);
+                    setOubli(true);
+                  }}
+                  style={styles.oubliZone}
+                  hitSlop={8}
+              >
+                <Text style={styles.oubli}>Mot de passe oublié ?</Text>
+              </TouchableOpacity>
+          )}
 
           {/* Inscription : acceptation des conditions générales (obligatoire) */}
           {isSignup && (
@@ -438,6 +495,9 @@ const creerStyles = (colors) =>
   champInput: { flex: 1, paddingVertical: 16, ...TYPO.texte, color: colors.texte },
   erreur: { ...TYPO.petit, color: JOUR.rouge, marginTop: 4, marginLeft: 4 },
   bouton: { marginTop: 12 },
+  // Lien « Mot de passe oublié ? », aligné à droite sous le champ
+  oubliZone: { alignSelf: 'flex-end', marginTop: -4, marginBottom: 4, paddingVertical: 4 },
+  oubli: { ...TYPO.petit, fontFamily: FONTS.semi, color: JOUR.terracotta },
   // Case à cocher des conditions générales
   cguLigne: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
   caseCgu: {

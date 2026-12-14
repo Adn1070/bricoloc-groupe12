@@ -363,6 +363,12 @@ export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
 // --- Profil (profil.php) ---
 
 // action = modifier | supprimer_photo | email | mot_de_passe ; renvoie le profil à jour (format serveur)
+// --- Mot de passe oublié (mot_de_passe_oublie.php), sans être connecté ---
+// 'demander' { email } → code envoyé par e-mail ; 'changer' { email, code, mot_de_passe } → { jeton, utilisateur }
+export async function motDePasseOublieApi(action, corps) {
+    return appelApi('mot_de_passe_oublie.php', { methode: 'POST', corps: { action, ...corps } });
+}
+
 export async function profilApi(action, corps, jeton) {
     const reponse = await appelApi('profil.php', { methode: 'POST', jeton, corps: { action, ...corps } });
     return reponse.utilisateur;

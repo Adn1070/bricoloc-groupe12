@@ -12,7 +12,6 @@ import {
     Inter_700Bold,
 } from '@expo-google-fonts/inter';
 import { Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
-import { AnimatedSplashOverlay } from '../components/animated-icon';
 import { AppThemeProvider, useTheme } from '../theme';
 import { configurerNotifications } from '../utils/notifications';
 import { installerJournal } from '../services/journal';
@@ -52,13 +51,17 @@ function Navigation() {
         Poppins_700Bold,
     });
 
+    // Polices prêtes : on cache l'écran de démarrage natif, notre écran de chargement prend le relais
+    useEffect(() => {
+        if (policesChargees) SplashScreen.hideAsync();
+    }, [policesChargees]);
+
     // On attend que les polices soient prêtes avant d'afficher l'app
     if (!policesChargees) return null;
 
     return (
         <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
             <StatusBar style={isDark ? 'light' : 'dark'} />
-            <AnimatedSplashOverlay />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.fond } }} />
         </ThemeProvider>
     );

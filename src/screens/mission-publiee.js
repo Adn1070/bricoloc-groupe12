@@ -13,8 +13,8 @@ export default function MissionPublieeScreen({ missionId, nav }) {
     return (
         <EcranResultat
             visuel={<CercleSucces />}
-            titre="Votre mission a été publiée !"
-            texte="Vous recevrez une notification lorsqu'un bricoleur candidatera."
+            titre="Ta mission est publiée !"
+            texte="Tu recevras une notification dès qu'un bricoleur candidate."
         >
             <Bouton titre="Voir ma mission" onPress={() => nav.ouvrir('detail', { missionId }, { remplacer: true })} />
             <Bouton titre="Retour à l'accueil" variante="secondaire" onPress={nav.retourAccueil} />

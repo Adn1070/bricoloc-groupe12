@@ -57,7 +57,14 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
         profilApi('moi', {}, jeton)
             .then((serveur) => {
                 const suivant = sansVides(versUtilisateurApp(serveur));
-                setUtilisateur((actuel) => ({ ...actuel, ...suivant }));
+                setUtilisateur((actuel) => {
+                    const complet = { ...actuel, ...suivant };
+                    // Gardé dans la session : à jour même sans réseau au prochain lancement
+                    sauverSession(jeton, complet);
+                    return complet;
+                });
+                // Rôle changé depuis un autre appareil : le mode actif s'adapte
+                setRoleActif((mode) => modeDuRole(suivant.role, mode));
             })
             .catch(() => {}); // pas de réseau : on garde le profil de la session
     }, [jeton]);

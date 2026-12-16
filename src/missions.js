@@ -5,8 +5,10 @@ import { completerMission } from './data/missions';
 import { envoyerNotification } from './utils/notifications';
 import { formaterDispo, versDateSql } from './utils/dates';
 import { useUtilisateur } from './utilisateur';
+import { lireFavoris, sauverFavoris } from './services/session';
 import {
     accepterCandidatureApi,
+    annulerMissionApi,
     candidaterApi,
     chargerMissionsApi,
     envoyerPhotoApi,
@@ -62,8 +64,21 @@ export function MissionsProvider({ children }) {
 
     // Candidatures déjà vues (pour notifier seulement les nouveautés). null = premier chargement
     const dejaVues = useRef(null);
-    // Actions à lancer quand MA candidature est acceptée (ex. ouvrir la conversation), par id de mission en base
-    const aLAcceptation = useRef({});
+
+    // Missions en favori (cœur) : id en base, gardés dans le téléphone pour ce compte
+    const [favoris, setFavoris] = useState([]);
+    useEffect(() => {
+        if (utilisateur?.idServeur) lireFavoris(utilisateur.idServeur).then(setFavoris);
+    }, [utilisateur?.idServeur]);
+    const estFavori = (mission) => favoris.includes(mission?.idServeur);
+    const basculerFavori = (mission) => {
+        if (!mission?.idServeur) return;
+        const suivants = favoris.includes(mission.idServeur)
+            ? favoris.filter((id) => id !== mission.idServeur)
+            : [...favoris, mission.idServeur];
+        setFavoris(suivants);
+        sauverFavoris(utilisateur?.idServeur, suivants);
+    };
 
     // Prévient l'utilisateur des nouvelles candidatures reçues et des réponses à ses candidatures
     const notifierNouveautes = (depuisServeur) => {
@@ -83,7 +98,7 @@ export function MissionsProvider({ children }) {
                     console.log(`[API] Nouvelle candidature de ${c.bricoleur.nom} sur « ${m.titre} »`);
                     envoyerNotification(
                         'Nouvelle candidature',
-                        `${c.bricoleur.nom} a candidaté à votre mission « ${m.titre} »`,
+                        `${c.bricoleur.nom} a candidaté à ta mission « ${m.titre} »`,
                         1,
                         { ecran: 'detail', missionId: idLocal, cle: `cand-${c.idServeur}-nouvelle` }
                     );
@@ -95,18 +110,14 @@ export function MissionsProvider({ children }) {
                     envoyerNotification(
                         'Bricoloc',
                         acceptee
-                            ? `Le client a accepté votre candidature pour la mission « ${m.titre} » !`
-                            : `Votre candidature pour « ${m.titre} » n'a pas été retenue.`,
+                            ? `Le client a accepté ta candidature pour la mission « ${m.titre} » !`
+                            : `Ta candidature pour « ${m.titre} » n'a pas été retenue.`,
                         1,
                         { ecran: acceptee ? 'suivi' : 'detail', missionId: idLocal, cle: `cand-${c.idServeur}-${c.statut}` }
                     );
                     Haptics.notificationAsync(
                         acceptee ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
                     );
-                    if (acceptee) {
-                        aLAcceptation.current[m.idServeur]?.(m);
-                        delete aLAcceptation.current[m.idServeur];
-                    }
                 }
             });
         });
@@ -158,11 +169,8 @@ export function MissionsProvider({ children }) {
                 setMissions((actuelles) => {
                     const localesParId = new Map(actuelles.filter((m) => m.idServeur).map((m) => [m.idServeur, m]));
                     const fusionnees = depuisServeur.map((s) => fusionner(localesParId.get(s.idServeur), s));
-                    const idsServeur = new Set(depuisServeur.map((m) => m.idServeur));
                     // On garde seulement ma mission en cours de publication (pas encore d'id serveur)
-                    const locales = actuelles.filter(
-                        (m) => !m.idServeur && m.auteurId === 'moi' && !idsServeur.has(m.idServeur)
-                    );
+                    const locales = actuelles.filter((m) => !m.idServeur && m.auteurId === 'moi');
                     return [...locales, ...fusionnees].sort(
                         (a, b) => new Date(b.datePublication) - new Date(a.datePublication)
                     );
@@ -180,14 +188,16 @@ export function MissionsProvider({ children }) {
     // Premier chargement à l'ouverture de l'app, puis vérification régulière des candidatures
     // (chargement discret : la roue « tirer pour actualiser » sert seulement au geste de l'utilisateur)
     useEffect(() => {
-        rechargerMissions(true);
-        if (!jeton) return undefined;
+        // Premier chargement juste après l'affichage (pas pendant le rendu de l'écran)
+        const premier = setTimeout(() => rechargerMissions(true), 0);
+        if (!jeton) return () => clearTimeout(premier);
         const minuteur = setInterval(() => rechargerMissions(true), INTERVALLE_SYNCHRO);
         // Retour de l'app au premier plan : vérification immédiate (notification sans attendre)
         const abonnement = AppState.addEventListener('change', (etat) => {
             if (etat === 'active') rechargerMissions(true);
         });
         return () => {
+            clearTimeout(premier);
             clearInterval(minuteur);
             abonnement.remove();
         };
@@ -255,7 +265,13 @@ export function MissionsProvider({ children }) {
                 statut: c.id === candidatureId ? 'acceptee' : 'refusee',
             }));
             const acceptee = candidatures.find((c) => c.id === candidatureId);
-            return { candidatures, bricoleurAccepte: acceptee?.bricoleur ?? null, etape: 'acceptee' };
+            // Le tarif proposé par le bricoleur devient le prix convenu (comme sur le serveur)
+            return {
+                candidatures,
+                bricoleurAccepte: acceptee?.bricoleur ?? null,
+                etape: 'acceptee',
+                prix: acceptee?.tarif ?? m.prix,
+            };
         });
     };
 
@@ -269,6 +285,22 @@ export function MissionsProvider({ children }) {
     // Retrouve une candidature dans une mission
     const trouverCandidature = (missionId, candidatureId) =>
         missionsRef.current.find((m) => m.id === missionId)?.candidatures.find((c) => c.id === candidatureId);
+
+    // Le client annule sa mission (encore ouverte) : enregistré sur le serveur, puis liste rechargée.
+    // Renvoie true si c'est fait.
+    const annulerMission = async (missionId) => {
+        const mission = missionsRef.current.find((m) => m.id === missionId);
+        if (!mission?.idServeur || !jeton) return false;
+        try {
+            await annulerMissionApi(mission.idServeur, jeton);
+            modifier(missionId, () => ({ etape: 'annulee' }));
+            rechargerMissions(true);
+            return true;
+        } catch (e) {
+            Alert.alert('Mission non annulée', e.message);
+            return false;
+        }
+    };
 
     // Accepte une candidature : affichée tout de suite, puis enregistrée sur le serveur.
     // Si le serveur refuse, on recharge la vraie situation et on prévient l'utilisateur.
@@ -284,6 +316,7 @@ export function MissionsProvider({ children }) {
                     rechargerMissions(true);
                 });
         }
+        return true;
     };
 
     // Refuse une candidature (même principe)
@@ -364,9 +397,9 @@ export function MissionsProvider({ children }) {
 
     // --- Parcours bricoleur ---
 
-    // Candidature de l'utilisateur (bricoleur) : enregistrée en base, le client répond depuis son téléphone.
-    // onAcceptee(mission) : appelé quand le client accepte (ex. ouvrir la conversation)
-    const candidater = (missionId, { message, disponibilite, dateDisponible, tarif }, utilisateur, onAcceptee) => {
+    // Candidature de l'utilisateur (bricoleur) : enregistrée en base, le client répond depuis son téléphone
+    // (le bricoleur est prévenu par notification quand le client accepte ou refuse).
+    const candidater = (missionId, { message, disponibilite, dateDisponible, tarif }) => {
         if (!exigerIdentite()) return false;
         const cible = missionsRef.current.find((m) => m.id === missionId);
         if (!cible?.idServeur || !jeton) {
@@ -375,7 +408,7 @@ export function MissionsProvider({ children }) {
         }
         const candidature = {
             id: `cand-moi-${Date.now()}`,
-            bricoleur: { id: 'moi', nom: utilisateur?.nom ?? 'Moi', note: null, nbAvis: 0, distanceKm: null },
+            bricoleur: { id: 'moi', idServeur: utilisateur?.idServeur, nom: utilisateur?.nom ?? 'Moi', note: null, nbAvis: 0, distanceKm: null },
             message,
             disponibilite,
             dateDisponible,
@@ -385,16 +418,13 @@ export function MissionsProvider({ children }) {
         };
         ajouterCandidature(missionId, candidature);
 
-        const mission = cible;
-        aLAcceptation.current[mission.idServeur] = onAcceptee;
-        candidaterApi(mission.idServeur, { message, dateDisponible, tarif }, jeton)
+        candidaterApi(cible.idServeur, { message, dateDisponible, tarif }, jeton)
             .then((idServeur) => {
                 console.log(`[API] Candidature enregistrée en base (id ${idServeur})`);
                 rechargerMissions(true);
             })
             .catch((e) => {
                 // Refusée par le serveur : on retire la candidature affichée
-                delete aLAcceptation.current[mission.idServeur];
                 modifier(missionId, (m) => ({
                     candidatures: m.candidatures.filter((c) => c.id !== candidature.id),
                 }));
@@ -409,6 +439,9 @@ export function MissionsProvider({ children }) {
         rechargerMissions,
         trouverMission: (id) => missions.find((m) => m.id === id),
         publierMission,
+        annulerMission,
+        estFavori,
+        basculerFavori,
         ajouterCandidature,
         accepterCandidature,
         refuserCandidature,

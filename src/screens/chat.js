@@ -9,6 +9,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     Alert,
+    Linking,
     Modal,
     StyleSheet,
 } from 'react-native';
@@ -36,8 +37,14 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
     const [photoPleinEcran, setPhotoPleinEcran] = useState(null);
 
     const peutEnvoyer = texte.trim().length > 0;
-    // Mission liée à la conversation (retrouvée par son titre)
-    const mission = missions.find((m) => m.titre === conversation.mission);
+    // Mission liée à la conversation (par son id en base : deux missions peuvent avoir le même titre)
+    const mission = missions.find((m) => m.idServeur === conversation.missionIdServeur);
+    // Numéro de l'autre personne : donné par le serveur seulement après l'acceptation
+    const telephone = mission
+        ? mission.auteurId === 'moi'
+            ? mission.bricoleurAccepte?.telephone
+            : mission.client?.telephone
+        : null;
 
     // Envoi : on vide le champ, on transmet le message (le clavier reste ouvert)
     const envoyer = () => {
@@ -75,8 +82,11 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
         }
     };
 
-    // Téléphone : pas encore disponible
-    const appeler = () => Alert.alert('Appel bientôt disponible', "L'appel depuis l'app arrivera avec la version finale.");
+    // Appel : ouvre le téléphone avec le numéro de l'autre personne
+    const appeler = () =>
+        Linking.openURL(`tel:${telephone.replace(/[^0-9+]/g, '')}`).catch(() =>
+            Alert.alert('Appel impossible', "Cet appareil ne peut pas passer d'appel.")
+        );
 
     // Menu "…" : voir la mission, WhatsApp ou annuler
     const ouvrirMenu = () => {
@@ -84,7 +94,8 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
             ...(mission ? [{ text: 'Voir la mission', onPress: () => onOuvrirMission(mission.id) }] : []),
             {
                 text: 'Contacter via WhatsApp',
-                onPress: () => ouvrirWhatsApp(`Bonjour ${conversation.nom}, c'est pour la mission « ${conversation.mission} » sur BricoLoc.`),
+                onPress: () =>
+                    ouvrirWhatsApp(`Bonjour ${conversation.nom}, c'est pour la mission « ${conversation.mission} » sur Brico Loc.`, telephone),
             },
             { text: 'Annuler', style: 'cancel' },
         ]);
@@ -151,9 +162,12 @@ export default function ChatScreen({ conversation, onBack, onSend, onOuvrirMissi
                         <Text style={styles.enLigneTexte}>{conversation.autreIdServeur ? 'Voir le profil' : ' '}</Text>
                     </View>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={appeler} hitSlop={10} style={styles.action}>
-                    <Feather name="phone" size={20} color={colors.texte} />
-                </TouchableOpacity>
+                {/* Bouton appel seulement si on connaît le numéro (après acceptation, s'il l'a donné) */}
+                {telephone ? (
+                    <TouchableOpacity onPress={appeler} hitSlop={10} style={styles.action}>
+                        <Feather name="phone" size={20} color={colors.texte} />
+                    </TouchableOpacity>
+                ) : null}
                 <TouchableOpacity onPress={ouvrirMenu} hitSlop={10} style={styles.action}>
                     <Feather name="more-horizontal" size={22} color={colors.texte} />
                 </TouchableOpacity>

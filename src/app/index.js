@@ -24,7 +24,14 @@ import { MissionsProvider } from '../missions';
 import FenetreConditions from '../components/conditions';
 import EcranChargement from '../components/ecran-chargement';
 import MotDePasseOublie from '../screens/mot-de-passe-oublie';
-import { connexionApi, enregistrerJetonPushApi, inscriptionApi, profilApi, versUtilisateurApp } from '../services/api';
+import {
+  connexionApi,
+  definirSessionExpiree,
+  enregistrerJetonPushApi,
+  inscriptionApi,
+  profilApi,
+  versUtilisateurApp,
+} from '../services/api';
 import { effacerSession, lireSession, sauverSession } from '../services/session';
 
 // Les 3 rôles proposés à l'inscription (à la connexion : seulement Client / Bricoleur)
@@ -96,6 +103,8 @@ export default function LoginScreen() {
   // Références des champs pour passer au suivant avec la touche "Suivant"
   const emailRef = useRef(null);
   const motDePasseRef = useRef(null);
+  // true dès que la session a expiré (évite plusieurs messages d'affilée)
+  const sessionExpiree = useRef(false);
 
   // Au démarrage : si un jeton est enregistré dans le téléphone, on reste connecté
   useEffect(() => {
@@ -170,6 +179,7 @@ export default function LoginScreen() {
       modeInitial,
     };
     await sauverSession(nouveauJeton, profil);
+    sessionExpiree.current = false;
     setJeton(nouveauJeton);
     setUtilisateur(profil);
   };
@@ -236,6 +246,20 @@ export default function LoginScreen() {
     setMotDePasse('');
     setErreurs({});
   };
+
+  // Jeton refusé par le serveur (expiré après 30 jours, ou compte supprimé) : retour à la connexion
+  // (plusieurs demandes peuvent échouer en même temps : un seul message)
+  useEffect(() => {
+    definirSessionExpiree(() => {
+      if (sessionExpiree.current) return;
+      sessionExpiree.current = true;
+      effacerSession();
+      setJeton(null);
+      setUtilisateur(null);
+      Alert.alert('Session expirée', 'Reconnecte-toi pour continuer.');
+    });
+    return () => definirSessionExpiree(null);
+  }, []);
 
   // Écran de chargement posé par-dessus le contenu, jusqu'à la fin de son fondu
   const avecChargement = (contenu) => (

@@ -22,7 +22,7 @@ import { useMissions } from '../missions';
 const LIBELLES = { 1: 'Décevant', 2: 'Moyen', 3: 'Correct', 4: 'Très bon travail !', 5: 'Excellent !' };
 const MAX_CARACTERES = 300;
 
-// Évaluation du bricoleur par le client, à la fin de la mission
+// Avis à la fin de la mission : le client note le bricoleur, et le bricoleur note le client (avis réciproques)
 export default function EvaluationScreen({ missionId, nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
@@ -32,7 +32,8 @@ export default function EvaluationScreen({ missionId, nav }) {
     const [commentaire, setCommentaire] = useState('');
     const [envoi, setEnvoi] = useState(false);
     const mission = trouverMission(missionId);
-    const nom = mission?.bricoleurAccepte?.nom ?? 'Le bricoleur';
+    const jeSuisClient = mission?.auteurId === 'moi';
+    const nom = jeSuisClient ? (mission?.bricoleurAccepte?.nom ?? 'Le bricoleur') : (mission?.client?.nom ?? 'Le client');
 
     // Choix de la note : vibration de sélection
     const choisirNote = (valeur) => {
@@ -43,7 +44,7 @@ export default function EvaluationScreen({ missionId, nav }) {
     // Envoi : l'avis du client est enregistré en base (table Avis), puis retour à l'accueil
     const envoyer = async () => {
         setEnvoi(true);
-        const ok = await laisserAvis(missionId, { note, commentaire: commentaire.trim() }, 'client');
+        const ok = await laisserAvis(missionId, { note, commentaire: commentaire.trim() }, jeSuisClient ? 'client' : 'bricoleur');
         setEnvoi(false);
         if (!ok) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -54,6 +55,7 @@ export default function EvaluationScreen({ missionId, nav }) {
         <ScrollView
             style={styles.container}
             contentContainerStyle={{ paddingTop: insets.top + 24, paddingHorizontal: 16, paddingBottom: 32 }}
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
@@ -61,9 +63,9 @@ export default function EvaluationScreen({ missionId, nav }) {
             {/* Toucher en dehors du champ ferme le clavier */}
             <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false} disabled={Platform.OS === 'web'}>
                 <View>
-                    <Text style={styles.titre}>Noter le bricoleur</Text>
+                    <Text style={styles.titre}>{jeSuisClient ? 'Noter le bricoleur' : 'Noter le client'}</Text>
 
-                    {/* Bricoleur évalué */}
+                    {/* Personne évaluée */}
                     <View style={styles.personne}>
                         <Avatar nom={nom} taille={80} />
                         <Text style={styles.nom}>{nom}</Text>
@@ -84,7 +86,7 @@ export default function EvaluationScreen({ missionId, nav }) {
                         style={styles.champ}
                         value={commentaire}
                         onChangeText={setCommentaire}
-                        placeholder="Votre avis (optionnel)…"
+                        placeholder="Ton avis (facultatif)…"
                         placeholderTextColor={colors.texteDiscret}
                         multiline
                         maxLength={MAX_CARACTERES}

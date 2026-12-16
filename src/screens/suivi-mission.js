@@ -9,6 +9,7 @@ import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
+import Introuvable from '../components/introuvable';
 
 // Les 5 étapes de la frise, dans l'ordre
 const ETAPES = [
@@ -44,7 +45,7 @@ export default function SuiviMissionScreen({ missionId, nav }) {
     const [envoi, setEnvoi] = useState(false);
     // Calendrier ouvert pour changer un rendez-vous déjà fixé
     const [changerRdv, setChangerRdv] = useState(false);
-    if (!mission) return null;
+    if (!mission) return <Introuvable onBack={nav.retour} />;
 
     // Côté client : on voit le bricoleur ; côté bricoleur : on voit le client
     // (le client garde ses actions même si son compte « les deux » est en mode bricoleur)
@@ -198,6 +199,9 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                 )}
                 {modeBricoleur && mission.etape === 'terminee' && (
                     <Bouton titre="Voir le paiement" onPress={() => nav.ouvrir('paiement-recu', { missionId })} />
+                )}
+                {modeBricoleur && mission.etape === 'terminee' && !mission.avisBricoleur && (
+                    <Bouton titre="Noter le client" icone="star" variante="secondaire" onPress={() => nav.ouvrir('evaluation', { missionId })} />
                 )}
                 {/* Chat et profil de l'autre personne */}
                 {(modeClient || modeBricoleur) && autrePersonne && (

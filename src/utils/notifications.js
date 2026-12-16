@@ -38,6 +38,8 @@ export function configurerNotifications() {
     if (Platform.OS === 'android') {
         Notifications.setNotificationChannelAsync('default', {
             name: 'Brico Loc',
+            // (l'outil de lint ne voit pas cette valeur, pourtant bien exportée par expo-notifications)
+            // eslint-disable-next-line import/namespace
             importance: Notifications.AndroidImportance.DEFAULT,
             lightColor: '#E07A3E',
         }).catch((erreur) => console.log('Canal de notification impossible :', erreur));

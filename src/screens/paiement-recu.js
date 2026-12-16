@@ -5,13 +5,14 @@ import { COMMISSION } from '../data/config';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { calculerMontants, formaterPrix } from '../utils/prix';
+import Introuvable from '../components/introuvable';
 
 // Paiement reçu par le bricoleur, avec le récapitulatif des montants
 export default function PaiementRecuScreen({ missionId, nav }) {
     const { colors } = useTheme();
     const { trouverMission } = useMissions();
     const mission = trouverMission(missionId);
-    if (!mission) return null;
+    if (!mission) return <Introuvable onBack={nav.retour} />;
 
     // Montants enregistrés au paiement, sinon calculés avec la commission
     const { prix, commission, net } = mission.paiement ?? calculerMontants(mission.prix);
@@ -40,7 +41,7 @@ export default function PaiementRecuScreen({ missionId, nav }) {
         <EcranResultat
             visuel={<CercleSucces />}
             titre="Paiement reçu !"
-            texte="Le client a validé la mission. Le montant va être transféré sur votre compte."
+            texte="Le client a validé la mission. Le montant va être transféré sur ton compte."
             contenu={recap}
         >
             <Bouton titre="Voir le détail" onPress={() => nav.ouvrir('mission-terminee', { missionId })} />

@@ -10,6 +10,7 @@ import PastilleMode from '../components/pastille-mode';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
+import { ecranDeMission } from '../data/missions';
 
 // Les 3 étapes expliquées au client
 const ETAPES = [
@@ -19,7 +20,7 @@ const ETAPES = [
 ];
 
 // Écran d'accueil en MODE CLIENT : publier une mission et suivre les siennes.
-// (En mode bricoleur, l'accueil est la liste des missions autour de soi : app/home.js)
+// (En mode bricoleur, l'accueil est la liste des missions autour de soi : screens/accueil-bricoleur.js)
 export default function AccueilClient({ nav, onPublier, onOuvrirProfil }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
@@ -29,14 +30,12 @@ export default function AccueilClient({ nav, onPublier, onOuvrirProfil }) {
     const prenom = (utilisateur?.nom ?? '').trim().split(' ')[0];
 
     // Mes missions pas encore terminées, les plus récentes d'abord
-    const enCours = missions.filter((m) => m.auteurId === 'moi' && m.etape !== 'terminee');
+    const enCours = missions.filter((m) => m.auteurId === 'moi' && !['terminee', 'annulee'].includes(m.etape));
 
     // Écran adapté à l'avancement de la mission (comme dans Mes missions)
     const ouvrirMission = (m) => {
         Haptics.selectionAsync();
-        if (m.etape === 'publiee') nav.ouvrir('detail', { missionId: m.id });
-        else if (m.etape === 'attente_paiement') nav.ouvrir('paiement', { missionId: m.id });
-        else nav.ouvrir('suivi', { missionId: m.id });
+        nav.ouvrir(ecranDeMission(m, false), { missionId: m.id });
     };
 
     // Ce qui attend le client sur une mission (texte court sous le titre)

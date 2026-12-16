@@ -14,14 +14,17 @@ export default function MissionTermineeScreen({ missionId, nav }) {
             <EcranResultat
                 visuel={<CercleOrange icone="award" />}
                 titre="Mission terminée !"
-                texte="Merci pour votre travail. Vous pouvez consulter votre avis et continuer à chercher d'autres missions."
+                texte="Merci pour ton travail ! Tu peux voir l'avis du client et chercher d'autres missions."
             >
                 <Bouton
-                    titre="Voir mon avis"
+                    titre="Voir l'avis du client"
                     icone="star"
                     onPress={() => nav.ouvrir('avis-client', { missionId })}
                     desactive={!mission?.avisClient}
                 />
+                {!mission?.avisBricoleur && (
+                    <Bouton titre="Noter le client" variante="secondaire" onPress={() => nav.ouvrir('evaluation', { missionId })} />
+                )}
                 <Bouton titre="Retour à l'accueil" variante="secondaire" onPress={nav.retourAccueil} />
             </EcranResultat>
         );
@@ -32,7 +35,7 @@ export default function MissionTermineeScreen({ missionId, nav }) {
         <EcranResultat
             visuel={<CercleSucces />}
             titre="Mission terminée !"
-            texte="Merci pour votre confiance. Vous pouvez laisser un avis."
+            texte="Merci pour ta confiance. Tu peux laisser un avis au bricoleur."
         >
             <Bouton titre="Laisser un avis" onPress={() => nav.ouvrir('evaluation', { missionId }, { remplacer: true })} />
             <Bouton titre="Retour à l'accueil" variante="secondaire" onPress={nav.retourAccueil} />

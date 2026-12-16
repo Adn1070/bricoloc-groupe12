@@ -11,6 +11,16 @@ import { codeDisponibilite, depuisDateSql, formaterDispo, versDateSql } from '..
 // Adresse de l'API sur l'hébergement EPHEC
 export const API_URL = 'https://mobile12.mob23.ephec.be/api';
 
+// Temps maximum d'attente d'une réponse (sinon la roue tournerait sans fin)
+const DELAI_MAX = 15000;
+
+// Fonction appelée quand le serveur répond 401 (jeton expiré ou invalide) : retour à la connexion.
+// Elle est fournie par l'écran de connexion (app/index.js).
+let surSessionExpiree = null;
+export function definirSessionExpiree(fonction) {
+    surSessionExpiree = fonction;
+}
+
 // Envoie une demande à l'API et renvoie la réponse JSON.
 // fichier : 'connexion.php', 'missions.php'…
 // methode : 'GET' ou 'POST' ; corps : données à envoyer ; jeton : badge de connexion
@@ -19,11 +29,15 @@ export async function appelApi(fichier, { methode = 'GET', corps, jeton } = {}) 
     const entetes = { 'Content-Type': 'application/json' };
     if (jeton) entetes.Authorization = `Bearer ${jeton}`;
 
+    // Coupe la demande si le serveur ne répond pas à temps
+    const controleur = new AbortController();
+    const minuteur = setTimeout(() => controleur.abort(), DELAI_MAX);
     let reponse;
     try {
         reponse = await fetch(`${API_URL}/${fichier}`, {
             method: methode,
             headers: entetes,
+            signal: controleur.signal,
             // Le jeton est aussi glissé dans les données : l'hébergement de l'école
             // supprime parfois l'en-tête Authorization
             body: methode === 'GET' ? undefined : JSON.stringify({ ...corps, ...(jeton ? { jeton } : {}) }),
@@ -31,6 +45,8 @@ export async function appelApi(fichier, { methode = 'GET', corps, jeton } = {}) 
     } catch (e) {
         journaliser('api', `Serveur injoignable (${fichier})`, e?.message);
         throw new Error('Impossible de joindre le serveur. Vérifie ta connexion internet.');
+    } finally {
+        clearTimeout(minuteur);
     }
 
     let donnees;
@@ -44,6 +60,8 @@ export async function appelApi(fichier, { methode = 'GET', corps, jeton } = {}) 
     if (!reponse.ok || donnees.ok === false) {
         const erreur = new Error(donnees.erreur || 'Une erreur est survenue.');
         erreur.statut = reponse.status; // 401 = plus connecté
+        // Jeton refusé alors qu'on était connecté : la session a expiré, on revient à la connexion
+        if (reponse.status === 401 && jeton) surSessionExpiree?.();
         // Erreurs serveur (500…) : enregistrées. Les refus normaux (mauvais mot de passe…) ne sont pas des bugs.
         if (reponse.status >= 500) journaliser('api', `${fichier} : ${erreur.message}`, `Statut HTTP ${reponse.status}`);
         throw erreur;
@@ -59,7 +77,7 @@ export function versUtilisateurApp(u) {
         idServeur: Number(u.id),
         nom: u.nom,
         email: u.email,
-        telephone: u.telephone,
+        telephone: u.telephone || '',
         role: u.role,
         photo: u.photo_profil || null,
         quartier: u.quartier || undefined,
@@ -103,7 +121,7 @@ const ETAPES = {
     en_cours: 'en_cours',
     realisee: 'attente_paiement',
     terminee: 'terminee',
-    annulee: 'terminee',
+    annulee: 'annulee',
 };
 
 // Transforme une mission de l'API au format des écrans de l'app.
@@ -127,7 +145,8 @@ export function versMissionApp(m, monIdServeur) {
         duree: DUREES_API[m.duree_estimee] || 'Environ 2h',
         materiel: m.materiel || 'fourni',
         auteurId: clientId,
-        client: { id: clientId, idServeur: Number(m.client_id), nom: m.client_nom },
+        // Téléphone : donné par le serveur seulement entre le client et le bricoleur accepté
+        client: { id: clientId, idServeur: Number(m.client_id), nom: m.client_nom, telephone: m.client_telephone || null },
         photos,
         photo,
         // Acceptée + rendez-vous enregistré = étape « rendez-vous fixé »
@@ -171,6 +190,7 @@ export function versMissionApp(m, monIdServeur) {
                   id: Number(m.bricoleur_id) === Number(monIdServeur) ? 'moi' : `u${m.bricoleur_id}`,
                   idServeur: Number(m.bricoleur_id),
                   nom: m.bricoleur_nom,
+                  telephone: m.bricoleur_telephone || null,
               }
             : null,
         // Candidatures connues (seulement pour mes missions ou mes candidatures)
@@ -360,15 +380,20 @@ export async function envoyerPhotoApi(missionIdServeur, uri, jeton) {
     return donnees.url;
 }
 
-// --- Profil (profil.php) ---
+// Le client annule sa mission (tant qu'aucun bricoleur n'est accepté)
+export function annulerMissionApi(missionIdServeur, jeton) {
+    return appelApi('missions.php', { methode: 'POST', jeton, corps: { action: 'annuler', mission_id: missionIdServeur } });
+}
 
-// action = modifier | supprimer_photo | email | mot_de_passe ; renvoie le profil à jour (format serveur)
 // --- Mot de passe oublié (mot_de_passe_oublie.php), sans être connecté ---
-// 'demander' { email } → code envoyé par e-mail ; 'changer' { email, code, mot_de_passe } → { jeton, utilisateur }
+// 'demander' { email } → code envoyé ; 'verifier' { email, code } ; 'changer' { email, code, mot_de_passe } → { jeton, utilisateur }
 export async function motDePasseOublieApi(action, corps) {
     return appelApi('mot_de_passe_oublie.php', { methode: 'POST', corps: { action, ...corps } });
 }
 
+// --- Profil (profil.php) ---
+
+// action = modifier | supprimer_photo | email | mot_de_passe | moi ; renvoie le profil à jour (format serveur)
 export async function profilApi(action, corps, jeton) {
     const reponse = await appelApi('profil.php', { methode: 'POST', jeton, corps: { action, ...corps } });
     return reponse.utilisateur;

@@ -39,13 +39,27 @@ function Champ({ label, erreur, secret = false, styles, colors, ...props }) {
     );
 }
 
-// Mon compte : changer d'adresse e-mail et de mot de passe
+// Mon compte : carte d'identité, téléphone, adresse e-mail et mot de passe
 export default function MonCompteScreen({ nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { utilisateur, changerEmail, changerMotDePasse } = useUtilisateur();
-    const [envoi, setEnvoi] = useState(false);
+    const { utilisateur, changerEmail, changerMotDePasse, modifierProfil } = useUtilisateur();
+    // Bouton en cours d'envoi : 'email' | 'mdp' | 'tel' | null
+    const [envoi, setEnvoi] = useState(null);
+
+    // Section téléphone (facultatif) : donné seulement à la personne avec qui tu fais une mission
+    const [telephone, setTelephone] = useState(utilisateur.telephone ?? '');
+    const telephoneChange = telephone.trim() !== (utilisateur.telephone ?? '');
+    const enregistrerTelephone = async () => {
+        Keyboard.dismiss();
+        setEnvoi('tel');
+        const ok = await modifierProfil({ telephone: telephone.trim() });
+        setEnvoi(null);
+        if (!ok) return;
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setBanniere(telephone.trim() ? 'Ton numéro de téléphone a été enregistré.' : 'Ton numéro de téléphone a été retiré.');
+    };
 
     // Section e-mail
     const [modifEmail, setModifEmail] = useState(false);
@@ -60,11 +74,9 @@ export default function MonCompteScreen({ nav }) {
     // Bannière verte après un changement réussi
     const [banniere, setBanniere] = useState(null);
 
-    // Règles du nouveau mot de passe (vertes quand elles sont respectées)
+    // Règles du nouveau mot de passe (les mêmes qu'à l'inscription et sur le serveur)
     const regles = [
         { label: 'Au moins 8 caractères', ok: nouveauMdp.length >= 8 },
-        { label: 'Une majuscule', ok: /[A-Z]/.test(nouveauMdp) },
-        { label: 'Un chiffre', ok: /[0-9]/.test(nouveauMdp) },
         { label: 'Les deux mots de passe sont identiques', ok: nouveauMdp.length > 0 && nouveauMdp === confirmation },
     ];
     const mdpPret = mdpActuel.length > 0 && regles.every((r) => r.ok);
@@ -95,9 +107,9 @@ export default function MonCompteScreen({ nav }) {
             return;
         }
         Keyboard.dismiss();
-        setEnvoi(true);
+        setEnvoi('email');
         const erreur = await changerEmail(email, mdpEmail);
-        setEnvoi(false);
+        setEnvoi(null);
         if (erreur) {
             setErreursEmail(/mot de passe/i.test(erreur) ? { mdp: erreur } : { email: erreur });
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -117,9 +129,9 @@ export default function MonCompteScreen({ nav }) {
     // Changement de mot de passe : le serveur vérifie l'actuel et enregistre le nouveau (haché en bcrypt)
     const mettreAJourMdp = async () => {
         Keyboard.dismiss();
-        setEnvoi(true);
+        setEnvoi('mdp');
         const erreur = await changerMotDePasse(mdpActuel, nouveauMdp);
-        setEnvoi(false);
+        setEnvoi(null);
         if (erreur) {
             setErreurMdp(erreur);
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -136,6 +148,7 @@ export default function MonCompteScreen({ nav }) {
         <ScrollView
             style={styles.container}
             contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}
+            automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
@@ -172,6 +185,27 @@ export default function MonCompteScreen({ nav }) {
                     <Feather name="chevron-right" size={18} color={colors.texteDiscret} />
                 </View>
             </TouchableOpacity>
+
+            {/* Section téléphone (facultatif) */}
+            <Text style={styles.sectionTitre}>Téléphone</Text>
+            <View style={[styles.carte, styles.formulaire]}>
+                <Champ
+                    label="Numéro (facultatif)"
+                    styles={styles}
+                    colors={colors}
+                    value={telephone}
+                    onChangeText={setTelephone}
+                    keyboardType="phone-pad"
+                    textContentType="telephoneNumber"
+                    placeholder="+32 470 12 34 56"
+                />
+                <Text style={styles.aideTel}>
+                    Visible seulement par la personne avec qui tu fais une mission (appel et WhatsApp).
+                </Text>
+                {telephoneChange && (
+                    <Bouton titre="Enregistrer le numéro" onPress={enregistrerTelephone} chargement={envoi === 'tel'} />
+                )}
+            </View>
 
             {/* Section adresse e-mail */}
             <Text style={styles.sectionTitre}>Adresse e-mail</Text>
@@ -210,7 +244,7 @@ export default function MonCompteScreen({ nav }) {
                         />
                         <View style={styles.boutonsRow}>
                             <Bouton titre="Annuler" variante="secondaire" onPress={annulerEmail} style={{ flex: 1 }} />
-                            <Bouton titre="Enregistrer" onPress={enregistrerEmail} chargement={envoi} style={{ flex: 1 }} />
+                            <Bouton titre="Enregistrer" onPress={enregistrerEmail} chargement={envoi === 'email'} style={{ flex: 1 }} />
                         </View>
                     </View>
                 )}
@@ -258,7 +292,7 @@ export default function MonCompteScreen({ nav }) {
                     ))}
                 </View>
 
-                <Bouton titre="Mettre à jour" onPress={mettreAJourMdp} desactive={!mdpPret} chargement={envoi} />
+                <Bouton titre="Mettre à jour" onPress={mettreAJourMdp} desactive={!mdpPret} chargement={envoi === 'mdp'} />
             </View>
         </ScrollView>
     );
@@ -278,6 +312,7 @@ const creerStyles = (colors) =>
     },
     banniereTexte: { flex: 1, ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texte },
     sectionTitre: { ...TYPO.h2, color: colors.texte, marginTop: 24, marginBottom: 8 },
+    aideTel: { ...TYPO.petit, color: colors.texteDiscret },
     carte: {
         backgroundColor: colors.surface,
         borderRadius: 14,

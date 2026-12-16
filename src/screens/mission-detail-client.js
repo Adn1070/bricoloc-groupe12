@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, Alert, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Image, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,6 +57,10 @@ function CarteCandidature({ candidature, peutRepondre, onAccepter, onRefuser, on
             {candidature.disponibilite && (
                 <Text style={styles.discret}>Disponible : {candidature.disponibilite}</Text>
             )}
+            {/* Tarif proposé par le bricoleur : il devient le prix de la mission si tu l'acceptes */}
+            {candidature.tarif != null && (
+                <Text style={styles.tarif}>Tarif proposé : {candidature.tarif} €</Text>
+            )}
 
             {/* Réponse du client tant qu'aucun bricoleur n'est accepté */}
             {peutRepondre && candidature.statut === 'en_attente' && (
@@ -78,14 +82,35 @@ export default function MissionDetailClient({ mission, nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { width } = useWindowDimensions();
-    const { accepterCandidature, refuserCandidature } = useMissions();
+    // Largeur réelle des photos (mesurée : sur ordinateur l'app est plus étroite que la fenêtre)
+    const [width, setWidth] = useState(0);
+    const { accepterCandidature, refuserCandidature, annulerMission } = useMissions();
     const accepte = mission.bricoleurAccepte;
+    const annulee = mission.etape === 'annulee';
+
+    // Annuler la mission : possible tant qu'aucun bricoleur n'est accepté
+    const annuler = () => {
+        Alert.alert('Annuler cette mission ?', 'Elle disparaîtra des annonces et les bricoleurs qui ont candidaté seront prévenus.', [
+            { text: 'Non', style: 'cancel' },
+            {
+                text: 'Oui, annuler',
+                style: 'destructive',
+                onPress: async () => {
+                    if (await annulerMission(mission.id)) {
+                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                        nav.retour();
+                    }
+                },
+            },
+        ]);
+    };
 
     // Accepter : confirmation, puis les autres candidatures sont refusées,
     // la conversation avec le bricoleur est préparée et on affiche la confirmation
     const accepter = (candidature) => {
-        Alert.alert('Accepter ce bricoleur ?', `${candidature.bricoleur.nom} sera prévenu et les autres candidatures seront refusées.`, [
+        Alert.alert('Accepter ce bricoleur ?', `${candidature.bricoleur.nom} sera prévenu et les autres candidatures seront refusées.${
+            candidature.tarif != null ? ` Le prix de la mission passera à ${candidature.tarif} €.` : ''
+        }`, [
             { text: 'Annuler', style: 'cancel' },
             {
                 text: 'Accepter',
@@ -118,7 +143,12 @@ export default function MissionDetailClient({ mission, nav }) {
             <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
                 {/* Photos de la mission (défilement horizontal) */}
                 {mission.photos.length > 0 ? (
-                    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+                    <ScrollView
+                        horizontal
+                        pagingEnabled
+                        showsHorizontalScrollIndicator={false}
+                        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+                    >
                         {mission.photos.map((uri) => (
                             <Image key={uri} source={{ uri }} style={[styles.photo, { width }]} />
                         ))}
@@ -140,8 +170,14 @@ export default function MissionDetailClient({ mission, nav }) {
                     </View>
                     <Text style={styles.prix}>{mission.prix} €</Text>
 
+                    {/* Description et infos pratiques (ce que voient les bricoleurs) */}
+                    {mission.description ? <Text style={styles.description}>{mission.description}</Text> : null}
+                    <Text style={styles.discret}>
+                        {mission.duree} · {mission.materiel === 'fourni' ? 'Matériel fourni' : 'Outils à apporter'}
+                    </Text>
+
                     {/* Mission acceptée : accès au suivi */}
-                    {mission.etape !== 'publiee' && (
+                    {!['publiee', 'annulee'].includes(mission.etape) && (
                         <Bouton
                             titre="Suivre la mission"
                             icone="clipboard"
@@ -150,9 +186,11 @@ export default function MissionDetailClient({ mission, nav }) {
                         />
                     )}
 
+                    {annulee && <Text style={[styles.discret, styles.suivre]}>Tu as annulé cette mission.</Text>}
+
                     {/* Candidatures reçues */}
                     <Text style={styles.sectionTitre}>Candidatures ({mission.candidatures.length})</Text>
-                    {mission.candidatures.length === 0 && (
+                    {mission.candidatures.length === 0 && !annulee && (
                         <Text style={styles.discret}>
                             {"Aucune candidature pour l'instant. Tu seras notifié dès qu'un bricoleur postule."}
                         </Text>
@@ -161,11 +199,11 @@ export default function MissionDetailClient({ mission, nav }) {
                         <CarteCandidature
                             key={c.id}
                             candidature={c}
-                            peutRepondre={!accepte}
+                            peutRepondre={!accepte && !annulee}
                             onAccepter={() => accepter(c)}
                             onRefuser={() => refuser(c)}
                             onEcrire={
-                                !accepte && c.bricoleur.idServeur
+                                !accepte && !annulee && c.bricoleur.idServeur
                                     ? () =>
                                           nav.ouvrirChat(c.bricoleur.nom, mission.titre, {
                                               missionIdServeur: mission.idServeur,
@@ -189,7 +227,12 @@ export default function MissionDetailClient({ mission, nav }) {
                             <Bouton
                                 titre="Contacter via WhatsApp"
                                 variante="positif"
-                                onPress={() => ouvrirWhatsApp(`Bonjour ${accepte.nom}, c'est pour la mission « ${mission.titre} » sur BricoLoc.`)}
+                                onPress={() =>
+                                    ouvrirWhatsApp(
+                                        `Bonjour ${accepte.nom}, c'est pour la mission « ${mission.titre} » sur Brico Loc.`,
+                                        accepte.telephone
+                                    )
+                                }
                             />
                             <Bouton
                                 titre="Ouvrir le chat"
@@ -203,6 +246,11 @@ export default function MissionDetailClient({ mission, nav }) {
                                 }
                             />
                         </View>
+                    )}
+
+                    {/* Mission encore ouverte : le client peut l'annuler */}
+                    {mission.etape === 'publiee' && (
+                        <Bouton titre="Annuler la mission" variante="secondaire" icone="x-circle" onPress={annuler} style={styles.suivre} />
                     )}
                 </View>
             </ScrollView>
@@ -238,6 +286,8 @@ const creerStyles = (colors) =>
     discret: { ...TYPO.petit, color: colors.texteDiscret },
     prix: { fontFamily: FONTS.bold, fontSize: 22, color: colors.texte, marginTop: 8 },
     suivre: { marginTop: 16 },
+    description: { ...TYPO.texte, lineHeight: 21, color: colors.texteSecondaire, marginTop: 12, marginBottom: 4 },
+    tarif: { ...TYPO.petit, fontFamily: FONTS.semi, color: JOUR.terracotta },
     sectionTitre: { ...TYPO.h2, color: colors.texte, marginTop: 24, marginBottom: 12 },
     // Carte d'une candidature
     candidature: {

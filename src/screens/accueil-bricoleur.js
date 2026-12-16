@@ -16,6 +16,7 @@ import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trouverQuartier } from '../data/quartiers';
+import { nombreCandidatures } from '../data/missions';
 import { distanceKm, formaterDistance } from '../utils/distance';
 import { normaliser } from '../utils/texte';
 import { useMissions } from '../missions';
@@ -70,12 +71,11 @@ function Apparition({ children }) {
 // onOuvrirProfil : l'avatar en haut à droite ouvre l'onglet Profil
 export default function HomeScreen({ missions = [], onSelectMission, onOuvrirProfil }) {
     // Tirer la liste vers le bas recharge les missions depuis le serveur
-    const { rechargerMissions, chargementMissions } = useMissions() ?? {};
+    const { rechargerMissions, chargementMissions, estFavori, basculerFavori: basculerFavoriMission } = useMissions();
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
     const { utilisateur, roleActif } = useUtilisateur();
-    const [favoris, setFavoris] = useState([]);
     const [recherche, setRecherche] = useState('');
     const [tri, setTri] = useState('recentes');
     const [position, setPosition] = useState(null);
@@ -207,11 +207,14 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
         onOuvrirProfil?.();
     };
 
-    const basculerFavori = (id) => {
-        // Petit choc quand on ajoute ou retire un favori
+    // Cœur : mission gardée en favori (enregistré dans le téléphone)
+    const basculerFavori = (mission) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setFavoris(favoris.includes(id) ? favoris.filter((f) => f !== id) : [...favoris, id]);
+        basculerFavoriMission(mission);
     };
+
+    // Un filtre est-il actif ? (pour adapter le message quand la liste est vide)
+    const filtreActif = recherche.trim() !== '' || zone !== 'tous' || prix !== 'tous';
 
     // Puces de zone : vibration de sélection, "Tous" remet aussi le prix à zéro
     const changerZone = (cle) => {
@@ -293,11 +296,7 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
             <View style={styles.lieuLigne}>
                 <Feather name="map-pin" size={14} color={JOUR.terracotta} />
                 <Text style={styles.lieuTexte} numberOfLines={2}>
-                    Missions à faire autour de vous <Text style={styles.lieuGras}>{texteLieu}</Text>
-                </Text>
-                {/* Ancien lien "Modifier", gardé invisible pour conserver exactement le même espace */}
-                <Text style={[styles.modifier, styles.invisible]} accessible={false}>
-                    Modifier
+                    Missions à faire autour de toi · <Text style={styles.lieuGras}>{texteLieu}</Text>
                 </Text>
             </View>
 
@@ -365,9 +364,10 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
 
     // Carte de mission en ligne : photo à gauche, infos à droite
     const renderItem = ({ item }) => {
-        const estFavori = favoris.includes(item.id);
-        // Nombre de candidatures (tableau ou nombre selon les données)
-        const nbCandidatures = Array.isArray(item.candidatures) ? item.candidatures.length : item.candidatures ?? 0;
+        const favori = estFavori(item);
+        // Nombre de candidatures (compté par le serveur) et ma propre candidature éventuelle
+        const nbCandidatures = nombreCandidatures(item);
+        const dejaCandidate = item.candidatures.some((c) => c.bricoleur.id === 'moi');
 
         return (
             <Apparition>
@@ -384,8 +384,8 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
                         {/* Titre + cœur favori */}
                         <View style={styles.hautRow}>
                             <Text style={styles.missionTitre} numberOfLines={2}>{item.titre}</Text>
-                            <TouchableOpacity onPress={() => basculerFavori(item.id)} hitSlop={10}>
-                                <Coeur plein={estFavori} couleur={colors.texteDiscret} />
+                            <TouchableOpacity onPress={() => basculerFavori(item)} hitSlop={10}>
+                                <Coeur plein={favori} couleur={favori ? JOUR.terracotta : colors.texteDiscret} />
                             </TouchableOpacity>
                         </View>
 
@@ -401,7 +401,13 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
                         {/* Prix + badge (candidatures, sinon statut) */}
                         <View style={styles.basRow}>
                             <Text style={styles.prix}>{item.prix} €</Text>
-                            {nbCandidatures > 0 ? (
+                            {dejaCandidate ? (
+                                <Badge
+                                    texte="Candidature envoyée"
+                                    fond={STATUTS_COULEURS.acceptee.fond}
+                                    couleur={STATUTS_COULEURS.acceptee.texte}
+                                />
+                            ) : nbCandidatures > 0 ? (
                                 <Badge
                                     texte={`${nbCandidatures} candidature${nbCandidatures > 1 ? 's' : ''}`}
                                     fond={STATUTS_COULEURS.en_candidature.fond}
@@ -433,8 +439,14 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
                         <View style={styles.videIcone}>
                             <Feather name="search" size={26} color={JOUR.terracotta} />
                         </View>
-                        <Text style={styles.videTitre}>Aucune mission ne correspond</Text>
-                        <Text style={styles.videTexte}>Essaie un autre filtre ou un rayon plus grand.</Text>
+                        <Text style={styles.videTitre}>
+                            {filtreActif ? 'Aucune mission ne correspond' : 'Aucune mission pour le moment'}
+                        </Text>
+                        <Text style={styles.videTexte}>
+                            {filtreActif
+                                ? 'Essaie un autre filtre ou un rayon plus grand.'
+                                : 'Tire la liste vers le bas pour actualiser. Tu seras prévenu des nouvelles missions.'}
+                        </Text>
                     </View>
                 }
                 // Le clavier se ferme quand on fait glisser, les boutons restent cliquables
@@ -480,8 +492,6 @@ const creerStyles = (colors) =>
     lieuLigne: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 16 },
     lieuTexte: { ...TYPO.petit, flex: 1, color: colors.texteDiscret },
     lieuGras: { fontFamily: FONTS.bold, color: colors.texte },
-    modifier: { ...TYPO.petit, fontFamily: FONTS.semi, color: JOUR.terracotta },
-    invisible: { opacity: 0 },
     // Titres des sections du panneau réglages
     sectionPanneau: { ...TYPO.h3, color: colors.texte, marginBottom: 12 },
     // Recherche

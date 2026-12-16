@@ -116,7 +116,7 @@
 |---|---|
 | `app/_layout.js` | Polices, thème, barre d'état, `installerJournal()`, `<GardeErreur>` autour de l'app |
 | `app/index.js` | **Connexion / inscription reliées à l'API** (rôle, champs, œil, Apple/Google/Facebook = « Bientôt disponible »). Relit la session au démarrage. Une fois connecté, rend `UtilisateurProvider > MissionsProvider > MainApp` |
-| `app/home.js` | Accueil : « Bonjour {prénom} », recherche, filtres (Tous / Mon quartier / < 5 km / Prix), panneau rayon + tri, cartes mission, **tirer pour actualiser** (recharge l'API) |
+| `screens/accueil-bricoleur.js` | (ex-`app/home.js`, sorti du dossier des routes le 16/12) Accueil bricoleur : « Bonjour {prénom} », recherche, filtres (Tous / Mon quartier / < 5 km / Prix), panneau rayon + tri, cartes mission, **tirer pour actualiser** (recharge l'API) |
 | `components/main-app.js` | Navigation : onglet actif + **pile d'écrans** (`ouvrir(nom, params, {remplacer})`, `retour()`), conversations du chat, informe le journal de l'écran affiché |
 | `components/` | `bouton`, `badge`, `bottom-nav`, `bouton-ajouter`, `avatar`, `logo`, `choix-lieu` (carte pour choisir l'adresse), `mini-carte-mission`, `panneau-bas`, `en-tete`, `segments`, `etoile`, `coeur`, `ecran-resultat`, `garde-erreur` (écran « Oups » si plantage) |
 | `screens/` | `mission-detail` (bricoleur), `mission-detail-client`, `publier`, `mission-publiee`, `ma-candidature`, `candidature-envoyee`, `bricoleur-accepte`, `suivi-mission`, `mission-realisee`, `paiement`, `paiement-recu`, `paiements`, `mission-terminee`, `evaluation`, `evaluations`, `avis-client`, `mes-missions`, `messages`, `chat`, `profil`, `mon-compte` |
@@ -233,6 +233,21 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 
 24. **Écran de chargement et mot de passe oublié** (14/12) : `components/ecran-chargement.js` (logo + barre orange, fondu, au moins 1,4 s ; remplace l'ancien splash bleu d'Expo retiré de `_layout.js`). `screens/mot-de-passe-oublie.js` en 3 étapes (e-mail → code à 6 chiffres vérifié → nouveau mot de passe, connecté directement), lien sous le champ mot de passe. Serveur : `mot_de_passe_oublie.php` (actions demander / verifier / changer ; code hashé, 15 min, 5 essais, 1 envoi par minute, réponse neutre), `envoyer_email()` dans `commun.php` (mail() du serveur), colonnes `mdp_code`, `mdp_code_expire`, `mdp_code_essais` (`mot_de_passe_oublie.sql`, exécuté). ⚠️ Le serveur de l'école accepte l'envoi mais **les e-mails n'arrivent pas** (bloqués par Gmail) : accepté tel quel par Adnane (pas de Brevo : le compte Brevo connecté est celui de GenixCook). Le code est hashé en base : on ne peut pas le relire pour une démo. Site publié, iPhone pas encore mis à jour (eas update à faire à la fin).
 
+25. **Relecture complète du code** (16/12) — corrigé :
+    - **Prix convenu** : à l'acceptation, le tarif proposé par le bricoleur devient `Mission.prix_propose` (avant, le paiement ignorait ce tarif). Le client voit le tarif proposé sur chaque candidature.
+    - **Annuler une mission** (client, tant qu'aucun bricoleur n'est accepté) : `missions.php` action `annuler`, statut `annulee` affiché « Annulée » (avant, `annulee` s'affichait « Terminée »).
+    - **Avis réciproques** : le bricoleur peut maintenant noter le client (`evaluation.js` sert aux deux).
+    - **Téléphone** facultatif dans Mon compte ; partagé seulement entre le client et le bricoleur accepté (`candidatures.php` synchro). WhatsApp et le bouton d'appel du chat utilisent ce numéro (plus de faux numéro d'exemple).
+    - **Vie privée** : positions des missions arrondies (~500 m) dans `missions.php` et pour les candidats non acceptés ; cercle de 600 m sur la carte.
+    - **Favoris (cœur)** : enregistrés dans le téléphone par compte (`lireFavoris` / `sauverFavoris` dans `services/session*.js`), partagés entre l'accueil et le détail.
+    - Badge « N candidatures » juste pour les missions des autres (`nombreCandidatures()`), badge « Candidature envoyée », message d'accueil vide adapté aux filtres.
+    - Plus d'écran blanc : `components/introuvable.js` (mission ou conversation introuvable / en chargement).
+    - API : délai max 15 s, session expirée (401) → retour à la connexion (`definirSessionExpiree`).
+    - Publier : plus de double publication (bouton bloqué pendant l'envoi), prix ≤ 5 000 €, titre ≤ 100 caractères (aussi vérifié par le serveur).
+    - Clavier iPhone : `automaticallyAdjustKeyboardInsets` sur les formulaires. Site web sur ordinateur : app centrée, 560 px max (`_layout.js`).
+    - Chat relié à sa mission par l'id (et plus par le titre). Textes harmonisés en « tu ». Règles du mot de passe identiques partout (8 caractères).
+    - Supprimé : restes du modèle Expo (`app/explore.tsx` = page `/explore` sur le site, fichiers `.ts/.tsx` jamais utilisés), code mort `aLAcceptation`. Lint : 0 erreur.
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs
@@ -271,7 +286,7 @@ bbf0c33 Étape 5 UI/UX : parcours bricoleur
 - Notifications **push** réelles (jeton Expo dans `Utilisateur.push_token`, envoi depuis PHP via le service Expo ; `eas init` pour le projectId ; Android push = build compilé).
 - **Stripe** en mode test pour le paiement (calcul de la commission côté serveur).
 - Relier « Mon compte », photo de profil, favoris, avis, messages à l'API.
-- Nettoyage final : supprimer `tester.html` du serveur, `test.php` du Mac, `Code/package-lock.json` ; remplacer le numéro WhatsApp d'exemple.
+- Nettoyage final : supprimer `tester.html` du serveur, `test.php` du Mac, `Code/package-lock.json`.
 - Versions natives pures (SwiftUI puis Kotlin) : projet bonus, après l'app compilée.
 
 ---

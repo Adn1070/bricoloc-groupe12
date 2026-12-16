@@ -31,3 +31,21 @@ export async function effacerSession() {
     await SecureStore.deleteItemAsync(CLE_JETON);
     await SecureStore.deleteItemAsync(CLE_UTILISATEUR);
 }
+
+// Missions mises en favori (cœur), par compte : liste d'id en base
+export async function lireFavoris(idUtilisateur) {
+    try {
+        const texte = await SecureStore.getItemAsync(`bricoloc_favoris_${idUtilisateur}`);
+        return texte ? JSON.parse(texte) : [];
+    } catch {
+        return [];
+    }
+}
+
+export async function sauverFavoris(idUtilisateur, ids) {
+    try {
+        await SecureStore.setItemAsync(`bricoloc_favoris_${idUtilisateur}`, JSON.stringify(ids));
+    } catch {
+        // pas grave : les favoris resteront seulement pour cette ouverture de l'app
+    }
+}

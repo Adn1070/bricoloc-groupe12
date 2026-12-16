@@ -19,8 +19,8 @@ import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
-import { useUtilisateur } from '../utilisateur';
 import { formaterDispo } from '../utils/dates';
+import Introuvable from '../components/introuvable';
 
 const MAX_MESSAGE = 500;
 
@@ -30,7 +30,6 @@ export default function MaCandidatureScreen({ missionId, nav }) {
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
     const { trouverMission, candidater } = useMissions();
-    const { utilisateur } = useUtilisateur();
     const mission = trouverMission(missionId);
     const existante = mission?.candidatures.find((c) => c.bricoleur.id === 'moi');
 
@@ -40,7 +39,7 @@ export default function MaCandidatureScreen({ missionId, nav }) {
     const [dateDispo, setDateDispo] = useState(null);
     const [tarif, setTarif] = useState(existante?.tarif ? String(existante.tarif) : '');
     const lectureSeule = Boolean(existante);
-    if (!mission) return null;
+    if (!mission) return <Introuvable onBack={nav.retour} />;
 
     // Envoi : candidature enregistrée en base, puis écran de confirmation.
     // Quand le client accepte, le bricoleur reçoit une notification et le vrai chat s'ouvre entre eux.
@@ -53,8 +52,7 @@ export default function MaCandidatureScreen({ missionId, nav }) {
                 disponibilite: formaterDispo(dateDispo),
                 dateDisponible: dateDispo,
                 tarif: montant > 0 ? montant : null,
-            },
-            utilisateur
+            }
         );
         if (!ok) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -64,6 +62,7 @@ export default function MaCandidatureScreen({ missionId, nav }) {
     return (
         <ScrollView
             style={styles.container}
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"

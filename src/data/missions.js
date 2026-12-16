@@ -21,15 +21,33 @@ export function statutDeMission(mission) {
             return 'en_cours';
         case 'terminee':
             return 'terminee';
+        case 'annulee':
+            return 'annulee';
         default:
-            return mission.candidatures?.length > 0 ? 'en_candidature' : 'publiee';
+            return nombreCandidatures(mission) > 0 ? 'en_candidature' : 'publiee';
     }
+}
+
+// Nombre de candidatures d'une mission. Pour la mission d'un autre client, l'app ne connaît
+// que la mienne : on prend donc aussi le total compté par le serveur.
+export function nombreCandidatures(mission) {
+    return Math.max(mission.candidatures?.length ?? 0, mission.nbCandidaturesServeur ?? 0);
+}
+
+// Écran à ouvrir quand on touche une mission (accueil client, Mes missions),
+// selon son avancement et selon que je suis le client ou le bricoleur
+export function ecranDeMission(mission, modeBricoleur) {
+    const suisAccepte = mission.bricoleurAccepte?.id === 'moi';
+    if (['publiee', 'annulee'].includes(mission.etape) || (modeBricoleur && !suisAccepte)) return 'detail';
+    if (['acceptee', 'rdv_fixe', 'en_cours'].includes(mission.etape)) return 'suivi';
+    if (modeBricoleur) return mission.etape === 'terminee' ? 'paiement-recu' : 'mission-realisee';
+    return mission.etape === 'attente_paiement' ? 'paiement' : 'suivi';
 }
 
 // Complète une mission avec tous les champs du modèle et recalcule son statut
 // auteurId, client { id, nom }, photos, duree ('< 1h' | 'Environ 2h' | 'Demi-journée'),
 // materiel ('fourni' | 'a_apporter'), datePublication, candidatures, bricoleurAccepte,
-// etape ('publiee' | 'acceptee' | 'rdv_fixe' | 'en_cours' | 'attente_paiement' | 'terminee'),
+// etape ('publiee' | 'acceptee' | 'rdv_fixe' | 'en_cours' | 'attente_paiement' | 'terminee' | 'annulee'),
 // rendezVous, paiement { prix, commission, net, moyen, date },
 // avisClient (avis laissé par le client), avisBricoleur (avis laissé par le bricoleur)
 export function completerMission(mission) {

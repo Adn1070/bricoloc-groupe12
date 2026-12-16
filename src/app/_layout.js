@@ -1,6 +1,6 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 // Polices du design system : Inter (texte) et Poppins (titres)
@@ -20,6 +20,9 @@ import GardeErreur from '../components/garde-erreur';
 import '../utils/alerte-web';
 
 SplashScreen.preventAutoHideAsync();
+
+// Largeur maximale de l'app dans un navigateur d'ordinateur (taille d'un grand téléphone)
+const LARGEUR_MAX_WEB = 560;
 
 export default function RootLayout() {
     // Réglage des notifications locales, une seule fois au démarrage
@@ -41,6 +44,9 @@ export default function RootLayout() {
 
 function Navigation() {
     const { isDark, colors } = useTheme();
+    // Écran plus large qu'un téléphone (ordinateur) : l'app est centrée avec un fin contour
+    const { width } = useWindowDimensions();
+    const grandEcran = Platform.OS === 'web' && width > LARGEUR_MAX_WEB;
 
     const [policesChargees] = useFonts({
         Inter_400Regular,
@@ -62,7 +68,27 @@ function Navigation() {
     return (
         <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
             <StatusBar style={isDark ? 'light' : 'dark'} />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.fond } }} />
+            {/* Sur ordinateur (site web), l'app garde une largeur de téléphone, centrée,
+                au lieu de s'étirer sur tout l'écran */}
+            <View style={{ flex: 1, backgroundColor: colors.fond }}>
+                <View
+                    style={
+                        grandEcran
+                            ? {
+                                  flex: 1,
+                                  width: '100%',
+                                  maxWidth: LARGEUR_MAX_WEB,
+                                  alignSelf: 'center',
+                                  borderLeftWidth: 1,
+                                  borderRightWidth: 1,
+                                  borderColor: colors.bordure,
+                              }
+                            : { flex: 1 }
+                    }
+                >
+                    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.fond } }} />
+                </View>
+            </View>
         </ThemeProvider>
     );
 }

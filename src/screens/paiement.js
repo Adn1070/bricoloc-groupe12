@@ -10,6 +10,7 @@ import { COMMISSION } from '../data/config';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { calculerMontants, formaterPrix } from '../utils/prix';
+import Introuvable from '../components/introuvable';
 
 // Moyens de paiement proposés (icône Feather ou FontAwesome)
 const MOYENS = [
@@ -27,7 +28,7 @@ export default function PaiementScreen({ missionId, nav }) {
     const [moyen, setMoyen] = useState('carte');
     const [enCours, setEnCours] = useState(false);
     const mission = trouverMission(missionId);
-    if (!mission) return null;
+    if (!mission) return <Introuvable onBack={nav.retour} />;
 
     // Montants calculés avec la commission de la plateforme
     const { prix, commission, net } = calculerMontants(mission.prix);

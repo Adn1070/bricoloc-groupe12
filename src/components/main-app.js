@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, View, StyleSheet } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import HomeScreen from '../app/home';
+import HomeScreen from '../screens/accueil-bricoleur';
 import AccueilClient from '../screens/accueil-client';
 import MissionDetail from '../screens/mission-detail';
 import PublierScreen from '../screens/publier';
@@ -29,6 +29,7 @@ import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
 import BoutonAjouter from './bouton-ajouter';
 import BanniereApp from './banniere-app';
+import Introuvable from './introuvable';
 import { useTheme } from '../theme';
 import { useClavierOuvert } from '../hooks/use-clavier';
 import { useUtilisateur } from '../utilisateur';
@@ -175,7 +176,7 @@ export default function MainApp() {
         activerNotifications(actif);
     };
 
-    // Conversation affichée (haut de la pile), et sa copie lisible dans le minuteur de la simulation
+    // Conversation affichée (haut de la pile), et sa copie lisible dans la synchro des messages
     const conversationOuverteId = ecran?.nom === 'chat' ? ecran.params.conversationId : null;
     const conversationOuverteRef = useRef(null);
     useEffect(() => {
@@ -231,7 +232,7 @@ export default function MainApp() {
         };
     }, [jeton, synchroniserMessages]);
 
-    // Conversations affichées : connecté → les vraies (+ celles des missions d'exemple), sinon la démonstration
+    // Conversations affichées : celles du serveur + celles créées ici mais pas encore envoyées (1re question)
     const toutesConversations = useMemo(() => {
         if (!jeton || !conversationsApi) return conversations;
         // Conversations pas encore sur le serveur (question pas encore envoyée)
@@ -400,6 +401,15 @@ export default function MainApp() {
                         utilisateurId={ecran.params.utilisateurId}
                         nom={ecran.params.nom}
                         nav={nav}
+                    />
+                )}
+                {/* Conversation pas encore arrivée (ex. ouverte depuis une notification) : attente, puis message */}
+                {nomEcran === 'chat' && !conversationOuverte && (
+                    <Introuvable
+                        chargement={Boolean(jeton) && conversationsApi === null}
+                        titre="Conversation introuvable"
+                        texte="Elle apparaîtra dès qu’un message aura été échangé."
+                        onBack={retour}
                     />
                 )}
                 {nomEcran === 'chat' && conversationOuverte && (

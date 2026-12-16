@@ -7,6 +7,7 @@ import Segments from '../components/segments';
 import { FONTS, JOUR, STATUTS_COULEURS, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
+import { ecranDeMission } from '../data/missions';
 
 // Segments selon le mode
 const SEGMENTS_CLIENT = [
@@ -50,26 +51,13 @@ export default function MesMissionsScreen({ nav }) {
         if (segment === 'candidatures') return m.candidatures.some((c) => c.bricoleur.id === 'moi');
         if (segment === 'services') return m.bricoleurAccepte?.id === 'moi';
         if (m.auteurId !== 'moi') return false;
-        return segment === 'terminees' ? m.etape === 'terminee' : m.etape !== 'terminee';
+        // Terminées = finies ou annulées
+        const finie = ['terminee', 'annulee'].includes(m.etape);
+        return segment === 'terminees' ? finie : !finie;
     });
 
     // Écran adapté à l'avancement de la mission
-    const ouvrirMission = (m) => {
-        const suisAccepte = m.bricoleurAccepte?.id === 'moi';
-        let ecran;
-        if (m.etape === 'publiee' || (modeBricoleur && !suisAccepte)) {
-            ecran = 'detail'; // mission ouverte (ou candidature refusée)
-        } else if (['acceptee', 'rdv_fixe', 'en_cours'].includes(m.etape)) {
-            ecran = 'suivi';
-        } else if (modeBricoleur) {
-            // Paiement reçu une fois payé, sinon on attend la validation du client
-            ecran = m.etape === 'terminee' ? 'paiement-recu' : 'mission-realisee';
-        } else {
-            // Client : payer si besoin, sinon le suivi (mission déjà payée)
-            ecran = m.etape === 'attente_paiement' ? 'paiement' : 'suivi';
-        }
-        nav.ouvrir(ecran, { missionId: m.id });
-    };
+    const ouvrirMission = (m) => nav.ouvrir(ecranDeMission(m, modeBricoleur), { missionId: m.id });
 
     // Badge d'une ligne : ma candidature (Mes candidatures), sinon le statut de la mission
     const badge = (m) => {

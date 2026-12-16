@@ -26,7 +26,9 @@ import { useUtilisateur } from '../utilisateur';
 
 // Limites du formulaire
 const MAX_DESCRIPTION = 500;
+const MAX_TITRE = 100;
 const MAX_PHOTOS = 3;
+const PRIX_MAX = 5000; // même limite que le serveur
 
 // Choix proposés pour la durée et le matériel
 const DUREES = ['< 1h', 'Environ 2h', 'Demi-journée'];
@@ -53,6 +55,8 @@ export default function PublierScreen({ onPublish, onBack }) {
     const [duree, setDuree] = useState('Environ 2h');
     const [materiel, setMateriel] = useState('fourni');
     const [erreurs, setErreurs] = useState({});
+    // true pendant l'envoi : empêche de publier deux fois en tapant deux fois sur le bouton
+    const [envoi, setEnvoi] = useState(false);
 
     // Référence du champ description pour y passer avec la touche "Suivant"
     const descriptionRef = useRef(null);
@@ -145,11 +149,13 @@ export default function PublierScreen({ onPublish, onBack }) {
         if (!description.trim()) trouvees.description = 'Décris ce dont tu as besoin.';
         const montant = Number(prix.replace(',', '.'));
         if (!prix || Number.isNaN(montant) || montant <= 0) trouvees.prix = 'Indique un prix valide.';
+        else if (montant > PRIX_MAX) trouvees.prix = `Le prix ne peut pas dépasser ${PRIX_MAX} €.`;
         if (!quartier) trouvees.adresse = "Choisis l'adresse sur la carte.";
         return trouvees;
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
+        if (envoi) return;
         const trouvees = valider();
         setErreurs(trouvees);
         if (Object.keys(trouvees).length > 0) {
@@ -157,7 +163,8 @@ export default function PublierScreen({ onPublish, onBack }) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             return;
         }
-        onPublish({
+        setEnvoi(true);
+        await onPublish({
             titre: titre.trim(),
             description: description.trim(),
             prix: Number(prix.replace(',', '.')),
@@ -172,6 +179,7 @@ export default function PublierScreen({ onPublish, onBack }) {
             auteurId: 'moi',
             client: { id: 'moi', nom: utilisateur?.nom ?? 'Moi' },
         });
+        setEnvoi(false);
     };
 
     // Libellé de champ + message d'erreur éventuel sous le champ
@@ -181,6 +189,8 @@ export default function PublierScreen({ onPublish, onBack }) {
         <ScrollView
             style={styles.container}
             contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}
+            // iPhone : la page remonte pour que le clavier ne cache pas le champ en cours
+            automaticallyAdjustKeyboardInsets
             // Le clavier se ferme quand on fait glisser, les boutons restent cliquables
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
@@ -198,6 +208,7 @@ export default function PublierScreen({ onPublish, onBack }) {
                 value={titre}
                 onChangeText={setTitre}
                 placeholder="Ex : Monter un meuble IKEA"
+                maxLength={MAX_TITRE}
                 placeholderTextColor={colors.texteDiscret}
                 // "Suivant" : passe à la description
                 returnKeyType="next"
@@ -307,7 +318,7 @@ export default function PublierScreen({ onPublish, onBack }) {
                 ))}
             </View>
 
-            <Bouton titre="Publier la mission" onPress={handleSubmit} style={styles.bouton} />
+            <Bouton titre="Publier la mission" onPress={handleSubmit} chargement={envoi} style={styles.bouton} />
             </View>
             </TouchableWithoutFeedback>
 

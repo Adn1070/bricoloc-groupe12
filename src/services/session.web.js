@@ -38,3 +38,21 @@ export async function effacerSession() {
         // rien à effacer
     }
 }
+
+// Missions mises en favori (cœur), par compte : liste d'id en base
+export async function lireFavoris(idUtilisateur) {
+    try {
+        const texte = localStorage.getItem(`bricoloc_favoris_${idUtilisateur}`);
+        return texte ? JSON.parse(texte) : [];
+    } catch {
+        return [];
+    }
+}
+
+export async function sauverFavoris(idUtilisateur, ids) {
+    try {
+        localStorage.setItem(`bricoloc_favoris_${idUtilisateur}`, JSON.stringify(ids));
+    } catch {
+        // navigation privée : favoris gardés seulement pendant la visite
+    }
+}

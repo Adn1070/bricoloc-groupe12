@@ -7,7 +7,6 @@ import {
     ScrollView,
     TouchableOpacity,
     StyleSheet,
-    useWindowDimensions,
 } from 'react-native';
 import MapView, { Circle } from '../components/carte';
 import { Feather } from '@expo/vector-icons';
@@ -20,6 +19,7 @@ import Avatar from '../components/avatar';
 import Badge from '../components/badge';
 import Bouton from '../components/bouton';
 import Coeur from '../components/coeur';
+import Introuvable from '../components/introuvable';
 import { ARDOISE, BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
@@ -30,7 +30,7 @@ import MissionDetailClient from './mission-detail-client';
 export default function MissionDetail({ missionId, distanceKm, nav }) {
     const { trouverMission } = useMissions();
     const mission = trouverMission(missionId);
-    if (!mission) return null;
+    if (!mission) return <Introuvable onBack={nav.retour} />;
     if (mission.auteurId === 'moi') return <MissionDetailClient mission={mission} nav={nav} />;
     return <DetailBricoleur mission={{ ...mission, distanceKm }} nav={nav} />;
 }
@@ -40,10 +40,12 @@ function DetailBricoleur({ mission, nav }) {
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { width } = useWindowDimensions();
     const { roleActif } = useUtilisateur();
+    const { estFavori, basculerFavori: basculerFavoriMission } = useMissions();
     const [photoActive, setPhotoActive] = useState(0);
-    const [favori, setFavori] = useState(false);
+    // Largeur réelle du carrousel (mesurée : sur ordinateur l'app est plus étroite que la fenêtre)
+    const [width, setWidth] = useState(0);
+    const favori = estFavori(mission);
 
     // Ma candidature à cette mission (si j'ai déjà candidaté)
     const maCandidature = mission.candidatures.find((c) => c.bricoleur.id === 'moi');
@@ -60,12 +62,12 @@ function DetailBricoleur({ mission, nav }) {
     // Favori : petit choc
     const basculerFavori = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setFavori(!favori);
+        basculerFavoriMission(mission);
     };
 
     // Numéro de la photo affichée, mis à jour à la fin du glissement
     const changerPhoto = (evenement) => {
-        setPhotoActive(Math.round(evenement.nativeEvent.contentOffset.x / width));
+        if (width > 0) setPhotoActive(Math.round(evenement.nativeEvent.contentOffset.x / width));
     };
 
     // Puces d'information : durée, lieu, matériel
@@ -79,7 +81,7 @@ function DetailBricoleur({ mission, nav }) {
         <View style={styles.container}>
             <ScrollView showsVerticalScrollIndicator={false}>
                 {/* Carrousel de photos, avec retour, cœur et compteur par-dessus */}
-                <View>
+                <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
                     {mission.photos.length > 0 ? (
                         <FlatList
                             data={mission.photos}
@@ -99,7 +101,7 @@ function DetailBricoleur({ mission, nav }) {
                         <Feather name="arrow-left" size={20} color={ARDOISE} />
                     </TouchableOpacity>
                     <TouchableOpacity style={[styles.boutonRond, styles.coeur, { top: insets.top + 8 }]} onPress={basculerFavori}>
-                        <Coeur plein={favori} couleur={ARDOISE} />
+                        <Coeur plein={favori} couleur={favori ? JOUR.terracotta : ARDOISE} />
                     </TouchableOpacity>
                     {mission.photos.length > 1 && (
                         <View style={styles.compteur}>
@@ -118,7 +120,7 @@ function DetailBricoleur({ mission, nav }) {
                         <Feather name="map-pin" size={14} color={JOUR.terracotta} />
                         <Text style={styles.infoTexte}>
                             {mission.quartier}
-                            {mission.distanceKm != null && ` · À ${formaterDistance(mission.distanceKm)} de vous`}
+                            {mission.distanceKm != null && ` · À ${formaterDistance(mission.distanceKm)} de toi`}
                         </Text>
                     </View>
                     <Text style={styles.prix}>{mission.prix} €</Text>
@@ -157,7 +159,7 @@ function DetailBricoleur({ mission, nav }) {
                                 >
                                     <Circle
                                         center={zone}
-                                        radius={300}
+                                        radius={600}
                                         fillColor="rgba(224, 122, 62, 0.2)"
                                         strokeColor={colors.terracotta}
                                         strokeWidth={2}

@@ -14,7 +14,7 @@ export default function BricoleurAccepteScreen({ missionId, nav }) {
         <EcranResultat
             visuel={<Avatar nom={nom} taille={112} />}
             titre={`${nom} a été accepté !`}
-            texte="Vous pouvez maintenant échanger et organiser le rendez-vous."
+            texte="Tu peux maintenant échanger avec lui et fixer le rendez-vous."
         >
             <Bouton titre="Ouvrir le chat" icone="message-circle" onPress={() =>
                     nav.ouvrirChat(nom, mission?.titre, {
@@ -25,7 +25,12 @@ export default function BricoleurAccepteScreen({ missionId, nav }) {
             <Bouton
                 titre="Contacter via WhatsApp"
                 variante="positif"
-                onPress={() => ouvrirWhatsApp(`Bonjour ${nom}, c'est pour la mission « ${mission?.titre} » sur BricoLoc.`)}
+                onPress={() =>
+                    ouvrirWhatsApp(
+                        `Bonjour ${nom}, c'est pour la mission « ${mission?.titre} » sur Brico Loc.`,
+                        mission?.bricoleurAccepte?.telephone
+                    )
+                }
             />
         </EcranResultat>
     );

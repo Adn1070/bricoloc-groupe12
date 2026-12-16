@@ -69,7 +69,7 @@
 | IDE | **WebStorm** sur MacBook Air (puce Apple) |
 | Node / npm | Node 24, npm 11 |
 | Back-end | **API PHP** + **MySQL/MariaDB** sur l'hébergement EPHEC |
-| Git | dépôt local dans `bricoloc/` (pas de remote), branche `main` |
+| Git | dépôt local dans `bricoloc/`, branche `main` ; le groupe utilise aussi **GitHub** pour partager le code entre les membres (ce dossier n'a pas de remote configuré) |
 
 ### Emplacements sur le Mac
 ```

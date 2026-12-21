@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bricoloc — Justification des choix — Groupe 12</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>@page { @bottom-center { content: "Bricoloc — Groupe 12 — Justification des choix — page " counter(page) " / " counter(pages); } }</style>
+</head>
+<body>
+
+<!-- ===================== COUVERTURE ===================== -->
+<section class="couverture">
+  <div class="haut">
+    <div class="marque">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M2.5 11.5 12 3l9.5 8.5M5 9.5V21h14V9.5" stroke="#E07A3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(6.6 9.4) scale(0.45)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" stroke="#2B3A42" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </svg>
+      <div>
+        <div class="nom">Brico<span style="color:#E07A3E">Loc</span></div>
+        <div class="slogan">Des voisins pour tous vos petits travaux</div>
+      </div>
+    </div>
+    <div class="titre">Justification<br>de nos choix</div>
+    <div class="sous-titre">Pour chaque décision du projet : ce qu'on a choisi, les autres options, pourquoi on a retenu celle-ci, et ce qu'elle apporte à l'utilisateur. Technologies, fonctions natives (vibrations, notifications…), sécurité, design et méthode.</div>
+    <div class="infos">
+      <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC</div>
+      <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
+      <div>Mis à jour le</div><div>16 décembre 2026</div>
+    </div>
+  </div>
+  <div class="bas"><strong>Notre règle :</strong> chaque choix doit servir l'utilisateur ou la fiabilité de l'application, être réalisable par notre équipe (bases en PHP / SQL / HTML) dans le temps du bootcamp, et pouvoir être expliqué simplement.</div>
+</section>
+
+<!-- ===================== SOMMAIRE ===================== -->
+<section>
+  <h1>Sommaire</h1>
+  <ul class="sommaire">
+    <li><span class="n">1</span>Choix technologiques de l'application<span class="desc">React Native, Expo, JavaScript, navigation</span></li>
+    <li><span class="n">2</span>Choix du serveur<span class="desc">API PHP, MySQL, hébergement, synchro</span></li>
+    <li><span class="n">3</span>Fonctions natives : pourquoi et à quoi elles servent<span class="desc">vibrations, notifications, GPS, carte, photos</span></li>
+    <li><span class="n">4</span>Choix de sécurité et de vie privée<span class="desc">mots de passe, jetons, adresse, secrets</span></li>
+    <li><span class="n">5</span>Choix de design et d'expérience utilisateur<span class="desc">design system, modes, statuts, commission</span></li>
+    <li><span class="n">6</span>Choix de compilation et de distribution<span class="desc">EAS, APK, iPhone, web, mises à jour</span></li>
+    <li><span class="n">7</span>Choix de méthode<span class="desc">Git et GitHub, debug, journal des bugs, IA</span></li>
+    <li><span class="n">8</span>Questions probables à l'oral<span class="desc">et réponses courtes</span></li>
+  </ul>
+  <div class="encadre"><strong>Comment lire ce document</strong>Chaque choix est présenté dans une carte : <b>Choix</b> (ce qu'on a pris), <b>Alternatives</b> (ce qu'on aurait pu prendre), <b>Pourquoi</b> (nos raisons), <b>Apport</b> (ce que ça change pour l'utilisateur ou le projet) et parfois <b>Limite</b> (ce qu'on accepte de perdre).</div>
+</section>
+
+<!-- ===================== 1. TECHNO APP ===================== -->
+<section class="chapitre">
+  <h1><span class="num">1</span>Choix technologiques de l'application</h1>
+
+  <div class="choix">
+    <h3>React Native <span class="etiquette">framework</span></h3>
+    <div class="ligne"><b>Choix</b><span>Développer l'application avec <b>React Native</b> : on écrit en JavaScript, et l'application affiche de <b>vrais composants natifs</b> iOS et Android (pas une page web).</span></div>
+    <div class="ligne"><b>Alternatives</b><span><b>Natif pur</b> (Swift pour iPhone + Kotlin pour Android) ; <b>Flutter</b> (langage Dart) ; <b>PWA</b> (site web installable) ; Ionic / Cordova (site web dans une coque).</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>
+      1) <b>Un seul code pour Android et iPhone</b> : avec 5 personnes et 3 samedis, écrire deux apps natives aurait doublé le travail.<br>
+      2) <b>JavaScript</b> est proche de ce qu'on connaît déjà (HTML, logique web) ; Dart (Flutter), Swift et Kotlin étaient totalement nouveaux.<br>
+      3) Le cours demande une <b>vraie app compilée</b> avec fonctions natives : une PWA n'aurait pas eu accès correctement aux notifications push iPhone, aux vibrations ni au coffre-fort du téléphone, et ne passe pas par les stores.<br>
+      4) Très grande communauté, utilisée en entreprise (Instagram, Discord, Shopify…) : beaucoup de documentation et de réponses aux problèmes.</span></div>
+    <div class="ligne"><b>Apport</b><span>Une seule équipe, un seul code, deux plateformes ; et même une version web gratuite pour les tests du groupe.</span></div>
+    <div class="ligne"><b>Limite</b><span>Un peu moins performant que du natif pur pour des animations lourdes — sans importance pour une app de formulaires, listes et cartes comme Bricoloc.</span></div>
+  </div>
+
+  <div class="choix">
+    <h3>Expo (SDK 58) <span class="etiquette">outils</span></h3>
+    <div class="ligne"><b>Choix</b><span>Utiliser <b>Expo</b> au-dessus de React Native.</span></div>
+    <div class="ligne"><b>Alternatives</b><span>React Native « nu » (CLI), où il faut configurer soi-même les projets Android Studio et Xcode.</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>
+      1) <b>Modules natifs prêts à l'emploi</b> (caméra, GPS, notifications, vibrations…) installés en une commande : <code>npx expo install</code>.<br>
+      2) <b>Expo Go</b> : on scanne un QR code et l'app tourne sur le téléphone en quelques secondes, rechargée à chaque sauvegarde.<br>
+      3) <b>EAS Build</b> compile et <b>signe</b> l'APK dans le cloud, sans installer Android Studio.<br>
+      4) C'est la méthode <b>recommandée officiellement</b> par l'équipe React Native.</span></div>
+    <div class="ligne"><b>Apport</b><span>On passe notre temps sur les fonctionnalités et pas sur la configuration.</span></div>
+    <div class="ligne"><b>Pourquoi le SDK 58</b><span>Le 21/11, Expo Go s'est mis à jour en SDK 58 et n'acceptait plus notre projet en 57 : on a migré (<code>npx expo install expo@^58 --fix</code>). Rester à jour = compatibilité avec les téléphones et correctifs de sécurité.</span></div>
+  </div>
+
+  <div class="choix">
+    <h3>JavaScript plutôt que TypeScript <span class="etiquette">langage</span></h3>
+    <div class="ligne"><b>Choix</b><span>Le modèle Expo est en TypeScript ; nous l'avons <b>volontairement converti en JavaScript</b>.</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>TypeScript ajoute des types partout : utile pour une grande équipe expérimentée, mais une couche de complexité de plus pour des débutants. En JavaScript, chaque membre peut lire et modifier le code.</span></div>
+    <div class="ligne"><b>Limite</b><span>Moins d'erreurs détectées avant l'exécution → compensé par des tests réguliers sur téléphone et le journal des bugs.</span></div>
+  </div>
+
+  <div class="choix">
+    <h3>Navigation : pile d'écrans maison <span class="etiquette">architecture</span></h3>
+    <div class="ligne"><b>Choix</b><span><code>expo-router</code> sert seulement de point d'entrée (connexion → app). Ensuite, la navigation est une <b>pile d'écrans</b> dans <code>main-app.js</code> : <code>ouvrir(écran)</code> ajoute un écran, <code>retour()</code> l'enlève.</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>La barre du bas, le bouton « + » et le mode client / bricoleur restent au même endroit ; on contrôle exactement ce qui s'affiche (ex. cacher la barre dans le chat). Une pile est simple à comprendre : comme une pile d'assiettes.</span></div>
+    <div class="ligne"><b>Apport</b><span>Navigation fluide et cohérente, état gardé quand on revient en arrière.</span></div>
+  </div>
+
+  <div class="choix">
+    <h3>Données partagées : contextes React <span class="etiquette">architecture</span></h3>
+    <div class="ligne"><b>Choix</b><span>Deux « contextes » : <code>useUtilisateur()</code> (qui est connecté, son mode) et <code>useMissions()</code> (les missions, la synchro). Tous les appels au serveur sont dans <b>un seul fichier</b> : <code>services/api.js</code>.</span></div>
+    <div class="ligne"><b>Alternatives</b><span>Redux ou d'autres bibliothèques de gestion d'état.</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>Inclus dans React, rien à installer, suffisant pour notre taille. Un seul fichier d'API = si l'adresse du serveur ou le format change, on ne modifie qu'un endroit.</span></div>
+  </div>
+</section>
+
+<!-- ===================== 2. SERVEUR ===================== -->
+<section class="chapitre">
+  <h1><span class="num">2</span>Choix du serveur</h1>
+
+  <div class="choix">
+    <h3>API PHP « maison » <span class="etiquette">backend</span></h3>
+    <div class="ligne"><b>Choix</b><span>Une <b>API en PHP</b> sans framework : un fichier par sujet (<code>missions.php</code>, <code>candidatures.php</code>, <code>messages.php</code>…), réponses en <b>JSON</b>.</span></div>
+    <div class="ligne"><b>Alternatives</b><span><b>Firebase / Supabase</b> (base « toute faite » dans le cloud) ; Node.js / Express ; Laravel.</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>
+      1) <b>PHP et SQL sont nos compétences de cours</b> : on comprend et on peut justifier chaque ligne.<br>
+      2) <b>L'hébergement de l'EPHEC fournit PHP + MySQL</b> gratuitement ; Node.js n'y tourne pas.<br>
+      3) Le cours évalue « l'intégration BDD &amp; API » : une API qu'on a écrite nous-mêmes le montre mieux qu'un service clé en main.<br>
+      4) Sans framework : pas de magie cachée, une petite API de 16 fichiers reste lisible.</span></div>
+    <div class="ligne"><b>Apport</b><span>On maîtrise toutes les règles (qui peut accepter, qui peut payer, calcul de la commission) côté serveur.</span></div>
+    <div class="ligne"><b>Limite</b><span>Pas de temps réel intégré comme Firebase → synchronisation régulière (voir plus bas).</span></div>
+  </div>
+
+  <div class="choix">
+    <h3>MySQL (base relationnelle) <span class="etiquette">base de données</span></h3>
+    <div class="ligne"><b>Choix</b><span>Une base <b>relationnelle</b> MySQL / MariaDB avec tables, clés étrangères et contraintes.</span></div>
+    <div class="ligne"><b>Alternatives</b><span>Base NoSQL (Firestore, MongoDB) qui stocke des « documents » sans schéma fixe.</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>Nos données sont <b>très liées</b> : une mission a un client, des candidatures, un paiement, des avis, des messages. Le relationnel garantit la cohérence (une candidature ne peut pas pointer vers une mission qui n'existe pas) et permet des <b>transactions</b> (accepter un candidat = plusieurs modifications qui réussissent toutes ou aucune). Détails dans le document « Base de données et stockage ».</span></div>
+  </div>
+
+  <div class="choix">
+    <h3>L'app ne touche jamais la base directement <span class="etiquette">architecture</span></h3>
+    <div class="ligne"><b>Choix</b><span>Application → API → base. Jamais application → base.</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>Si l'app contenait le mot de passe de la base, n'importe qui pourrait l'extraire de l'APK et lire ou effacer toutes les données. L'API est un « guichet » qui vérifie l'identité et les droits avant chaque action. En plus, la base EPHEC n'accepte que les connexions venant du serveur lui-même.</span></div>
+  </div>
+
+  <div class="choix">
+    <h3>Synchronisation toutes les 10 s (chat : 5 s) <span class="etiquette">temps réel</span></h3>
+    <div class="ligne"><b>Choix</b><span>Quand l'app est ouverte, elle redemande les nouveautés au serveur toutes les <b>10 secondes</b> (missions, candidatures) et toutes les <b>5 secondes</b> dans le chat, et <b>immédiatement au retour au premier plan</b>. App fermée : ce sont les <b>notifications push</b> qui préviennent.</span></div>
+    <div class="ligne"><b>Alternatives</b><span>WebSocket (connexion permanente, vrai temps réel).</span></div>
+    <div class="ligne"><b>Pourquoi</b><span>Un hébergement PHP classique ne garde pas de connexion ouverte ; l'interrogation régulière fonctionne partout, est simple à déboguer, et un délai de quelques secondes est acceptable pour une candidature ou un message entre voisins.</span></div>
+    <div class="ligne"><b>Apport</b><span>Le client voit arriver une candidature sans rien toucher ; le chat donne une impression de conversation.</span></div>
+  </div>
+</section>
+
+<!-- ===================== 3. NATIF ===================== -->
+<section class="chapitre">
+  <h1><span class="num">3</span>Fonctions natives : pourquoi et à quoi elles servent</h1>
+  <p>Chaque fonction native a été ajoutée pour <b>répondre à un besoin du parcours</b>, pas pour « faire du natif ».</p>
+
+  <h2>3.1 Les vibrations (retour haptique) — <code>expo-haptics</code></h2>
+  <p><b>Pourquoi vibrer ?</b> Sur un téléphone, on a souvent les yeux ailleurs ou le pouce sur le bouton. Une vibration courte <b>confirme une action sans avoir à lire l'écran</b>, comme le « clic » d'un vrai bouton. Les apps de référence (Apple, banques, paiement) le font. Nous avons choisi <b>5 types de vibration</b>, chacun avec un sens précis, pour que l'utilisateur apprenne à les reconnaître :</p>
+  <table>
+    <tr><th style="width:20%">Type</th><th style="width:13%">Sensation</th><th style="width:33%">Où dans Bricoloc</th><th>Pourquoi ce type</th></tr>
+    <tr><td><b>Sélection</b><br><code>selectionAsync</code></td><td>Tic très léger</td><td>Changer d'onglet, choisir un filtre / tri, un jour ou une heure dans le calendrier, une étoile, un moyen de paiement, le rôle, la durée / le matériel</td><td>On parcourt des choix : un tic discret confirme « c'est sélectionné » sans gêner quand on en touche plusieurs.</td></tr>
+    <tr><td><b>Impact léger</b><br><code>impactAsync(Light)</code></td><td>Petit choc</td><td>Bouton « + », envoyer un message, cœur favori, mode jour / nuit, interrupteur des notifications, épingle sur la carte</td><td>Une action simple et immédiate a été faite : imite l'appui sur un bouton physique.</td></tr>
+    <tr><td><b>Impact moyen</b><br><code>impactAsync(Medium)</code></td><td>Choc plus net</td><td>Retirer une photo de la mission</td><td>Action « destructive » : un choc plus fort attire l'attention sur ce qu'on vient d'enlever.</td></tr>
+    <tr><td><b>Succès</b><br><code>notificationAsync(Success)</code></td><td>Double vibration positive</td><td>Connexion réussie, mission publiée, candidature envoyée, candidat accepté, étape de suivi validée, paiement, avis, nouvelle candidature reçue, candidature acceptée</td><td>Récompense la fin d'une étape importante du parcours : l'utilisateur sait que « c'est bon, c'est enregistré ».</td></tr>
+    <tr><td><b>Avertissement</b><br><code>notificationAsync(Warning)</code></td><td>Vibration d'alerte</td><td>Champs obligatoires manquants (publier, connexion, mon compte), filtre de rayon sans position GPS, candidature refusée</td><td>Pas une panne, mais quelque chose à corriger ou une mauvaise nouvelle : on prévient sans alarmer.</td></tr>
+    <tr><td><b>Erreur</b><br><code>notificationAsync(Error)</code></td><td>Vibration forte et répétée</td><td>Connexion refusée (mauvais mot de passe, serveur injoignable)</td><td>L'action a échoué : signal clairement différent du succès, accompagné d'un message lisible à l'écran.</td></tr>
+  </table>
+  <div class="encadre"><strong>Nos règles pour les vibrations</strong>
+    <ul style="margin:0">
+      <li><b>Toujours avec un retour visuel</b> : la vibration complète l'écran, elle ne le remplace jamais (accessibilité, téléphone en mode silencieux).</li>
+      <li><b>Courtes et rares</b> : jamais de vibration en continu ni pendant le défilement ; seulement sur une action de l'utilisateur ou un événement important.</li>
+      <li><b>Toujours le même sens</b> : un succès vibre toujours de la même façon partout dans l'app.</li>
+      <li>On utilise <code>expo-haptics</code> (le moteur haptique : Taptic Engine sur iPhone) plutôt que la vibration « brute » <code>Vibration</code> de React Native, qui ne sait faire qu'un bourdonnement long et identique pour tout.</li>
+    </ul></div>
+
+  <h2>3.2 Les notifications — <code>expo-notifications</code></h2>
+  <div class="choix">
+    <h3>Push + notifications locales, sans doublon <span class="etiquette">natif</span></h3>
+    <div class="ligne"><b>À quoi ça sert</b><span>Dans une place de marché, <b>la réactivité fait la vente</b> : le premier bricoleur qui répond a souvent la mission, et le client veut savoir vite qu'on a candidaté.</span></div>
+    <div class="ligne"><b>Push</b><span>Envoyées par le serveur via le service gratuit d'Expo, <b>même app fermée</b> : nouvelle mission publiée (bricoleurs), nouvelle candidature (client), candidature acceptée / refusée, nouveau message, mission commencée / terminée, paiement reçu, nouvel avis.</span></div>
+    <div class="ligne"><b>Locales</b><span>Créées par l'app elle-même lors de la synchro (app ouverte) : fonctionnent aussi sur iPhone sans compte Apple payant.</span></div>
+    <div class="ligne"><b>Sans doublon</b><span>Chaque notification a une <b>clé</b> (ex. <code>cand-12-nouvelle</code>) : si le push et la synchro annoncent la même chose, elle n'est affichée qu'une fois.</span></div>
+    <div class="ligne"><b>Toucher la notif</b><span>Ouvre directement le bon écran (détail de la mission, suivi, chat).</span></div>
+    <div class="ligne"><b>Contrôle</b><span>Interrupteur dans le profil ; à la déconnexion, le jeton push est retiré du compte (plus de notifications pour quelqu'un d'autre sur ce téléphone).</span></div>
+  </div>
+
+  <h2>3.3 Les autres fonctions natives</h2>
+  <table>
+    <tr><th style="width:22%">Fonction</th><th style="width:39%">À quoi elle sert</th><th>Pourquoi ce choix</th></tr>
+    <tr><td><b>Géolocalisation</b><br><code>expo-location</code></td><td>Afficher la <b>distance</b> de chaque mission, filtres « &lt; 5 km » et rayon, tri par proximité.</td><td>Le concept est local. Position demandée <b>seulement à l'ouverture de l'accueil</b> (pas en continu) : économise la batterie et respecte la vie privée. Distance calculée dans le téléphone (formule de Haversine), la position n'est pas envoyée au serveur.</td></tr>
+    <tr><td><b>Carte</b><br><code>react-native-maps</code></td><td>Le client <b>pose l'adresse sur une carte</b> ; le bricoleur voit une <b>zone approximative</b>.</td><td>Plus fiable qu'une adresse tapée (fautes, communes) ; donne les coordonnées exactes pour la distance. Utilise les cartes natives (Apple Plans / Google Maps).</td></tr>
+    <tr><td><b>Appareil photo / galerie</b><br><code>expo-image-picker</code></td><td>Jusqu'à 3 photos par mission, photo de profil, photos dans le chat.</td><td>Une photo vaut mieux qu'une longue description : le bricoleur voit le travail et le matériel avant de candidater → moins de surprises et de malentendus.</td></tr>
+    <tr><td><b>Réduction des photos</b><br><code>expo-image-manipulator</code></td><td>Chaque photo réduite à <b>1200 px</b> dans le téléphone avant l'envoi.</td><td>Une photo d'iPhone fait 3 à 5 Mo ; réduite, ~200 Ko : envoi rapide en 4G, moins de forfait, et l'hébergement n'a que 50 Mo.</td></tr>
+    <tr><td><b>Coffre-fort</b><br><code>expo-secure-store</code></td><td>Garder le <b>jeton de connexion</b> pour rester connecté après fermeture de l'app.</td><td>Stocké chiffré dans le Keychain (iPhone) / Keystore (Android), et non en clair. Le mot de passe, lui, n'est jamais stocké.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 4. SÉCURITÉ ===================== -->
+<section class="chapitre">
+  <h1><span class="num">4</span>Choix de sécurité et de vie privée</h1>
+  <table>
+    <tr><th style="width:24%">Choix</th><th style="width:38%">Comment</th><th>Pourquoi</th></tr>
+    <tr><td><b>Mots de passe hachés</b></td><td><code>password_hash()</code> (bcrypt) à l'inscription, <code>password_verify()</code> à la connexion. Minimum 8 caractères.</td><td>Même si la base fuitait, on ne pourrait pas lire les mots de passe. C'est la méthode recommandée en PHP.</td></tr>
+    <tr><td><b>Jeton signé</b> (HMAC-SHA256)</td><td>À la connexion, le serveur donne un jeton = id + date d'expiration (30 jours) + <b>signature</b> avec une clé secrète. Chaque requête renvoie ce jeton.</td><td>Le serveur sait qui parle sans redemander le mot de passe. Impossible de fabriquer un faux jeton sans la clé secrète. Pas besoin de table de sessions.</td></tr>
+    <tr><td><b>Requêtes préparées</b> (PDO)</td><td>Toutes les requêtes SQL utilisent des <code>?</code> remplis séparément.</td><td>Protège contre l'<b>injection SQL</b> (quelqu'un qui taperait du code SQL dans un champ).</td></tr>
+    <tr><td><b>Droits vérifiés par le serveur</b></td><td>Seul le propriétaire accepte / refuse ; seul le client paie ; seuls les 2 participants lisent le chat ; pas de candidature à sa propre mission.</td><td>On ne fait jamais confiance à l'app : quelqu'un pourrait envoyer des requêtes à la main.</td></tr>
+    <tr><td><b>Calculs d'argent sur le serveur</b></td><td>La commission (15 %) est calculée par <code>suivi.php</code> à partir du prix en base.</td><td>Un utilisateur malin ne peut pas modifier le montant envoyé par l'app.</td></tr>
+    <tr><td><b>Adresse exacte protégée</b></td><td>L'API ne renvoie <b>jamais</b> la rue et le numéro : l'app affiche le <b>quartier</b> et une <b>zone approximative</b> sur la carte. Le client donne l'adresse dans le chat au bricoleur accepté.</td><td>Sécurité des clients (on ne publie pas son domicile à tout le monde). <i>Amélioration prévue :</i> les coordonnées GPS sont encore envoyées précises pour calculer la distance ; il faudrait les arrondir côté serveur (~200 m).</td></tr>
+    <tr><td><b>Message de connexion neutre</b></td><td>« E-mail ou mot de passe incorrect », sans dire lequel.</td><td>Ne révèle pas si un e-mail a un compte.</td></tr>
+    <tr><td><b>Secrets hors du code</b></td><td>Mots de passe de la base et clé secrète uniquement dans <code>config.php</code>, sur le serveur, jamais sur Git ni dans l'app.</td><td>L'APK peut être décompilé ; Git peut être partagé. Le FTP de l'école n'étant pas chiffré, on limite les fichiers sensibles.</td></tr>
+    <tr><td><b>HTTPS</b></td><td>L'app parle à <code>https://mobile12.mob23.ephec.be</code>.</td><td>Les échanges (mot de passe, jeton) sont chiffrés sur le réseau (Wi-Fi public…).</td></tr>
+    <tr><td><b>Photos vérifiées</b></td><td>JPG / PNG uniquement, 3 max, propriétaire vérifié, image recréée et réduite par le serveur.</td><td>Évite qu'on envoie un fichier dangereux déguisé en image, et remplit moins l'hébergement.</td></tr>
+    <tr><td><b>Conditions générales</b></td><td>Case obligatoire à l'inscription, date enregistrée (<code>date_cgu</code>).</td><td>Preuve du consentement (RGPD), nécessaire pour publier sur les stores.</td></tr>
+    <tr><td><b>Carte d'identité obligatoire</b></td><td>Photo recto + verso avant de publier, candidater, accepter ou écrire. Vérifiée par le serveur à chaque action (<code>exiger_identite()</code>). Photos rangées dans un dossier <b>fermé au public</b> (<code>.htaccess</code>), visibles seulement par l'équipe.</td><td>On fait entrer un inconnu chez soi : il faut savoir qui il est. Consulter reste libre pour ne pas faire fuir les nouveaux. Limite : pas encore de lecture automatique de la carte (itsme / KYC prévu).</td></tr>
+    <tr><td><b>Mot de passe oublié</b></td><td>Code à 6 chiffres par e-mail, <b>haché</b> en base, valable 15 min, 5 essais, 1 envoi par minute, réponse neutre.</td><td>Sans cette fonction, un utilisateur qui oublie son mot de passe perd son compte. Le hash et les limites empêchent de deviner le code. Limite : Gmail bloque les e-mails du serveur de l'école.</td></tr>
+    <tr><td><b>Journal limité</b></td><td>300 bugs maximum par heure ; rapport protégé par une clé.</td><td>Empêche qu'on remplisse la base de faux bugs ; le rapport n'est pas public.</td></tr>
+  </table>
+  <div class="encadre"><strong>Un vrai problème rencontré</strong>L'hébergement EPHEC <b>supprime l'en-tête <code>Authorization</code></b> des requêtes : le serveur ne voyait jamais le jeton (« Connexion requise »). Solution : l'app envoie le jeton <b>dans l'en-tête ET dans le corps</b> de la requête ; le serveur cherche aux deux endroits. On garde l'en-tête pour rester standard si on change d'hébergement.</div>
+</section>
+
+<!-- ===================== 5. DESIGN ===================== -->
+<section class="chapitre">
+  <h1><span class="num">5</span>Choix de design et d'expérience utilisateur</h1>
+  <table>
+    <tr><th style="width:24%">Choix</th><th>Pourquoi</th></tr>
+    <tr><td><b>Terracotta <code>#E07A3E</code> + ardoise <code>#2B3A42</code></b></td><td>Couleurs chaudes et « matière » (brique, bois, ardoise) : évoquent la maison et l'artisanat, inspirent confiance, se distinguent des apps bleues génériques. Fond crème <code>#F4F1EC</code> plus doux que le blanc pur.</td></tr>
+    <tr><td><b>Poppins + Inter</b></td><td>Poppins (titres) : ronde et amicale. Inter (textes) : conçue pour les écrans, très lisible en petite taille.</td></tr>
+    <tr><td><b>Design system centralisé</b> (<code>theme.js</code>)</td><td>Toutes les couleurs et tailles au même endroit : cohérence entre les 26 écrans et le mode nuit se fait en un seul fichier.</td></tr>
+    <tr><td><b>Mode nuit</b></td><td>Confort le soir, économie de batterie sur écrans OLED. Activé depuis le profil uniquement, pour que l'utilisateur garde le contrôle.</td></tr>
+    <tr><td><b>Couleur par statut</b></td><td>Gris (publiée) → orange (candidatures) → bleu (acceptée / en cours) → vert (terminée) / rouge (annulée) : on comprend l'état d'une mission d'un coup d'œil, sans lire.</td></tr>
+    <tr><td><b>Bouton flottant « + »</b></td><td>Publier est l'action principale du client : elle doit être accessible depuis partout, au pouce.</td></tr>
+    <tr><td><b>Modes client et bricoleur distincts</b></td><td>Barres du bas différentes (client : Accueil / Mes missions / « + » ; bricoleur : Trouver / Mes travaux) et pastille de mode : chacun ne voit que ce qui le concerne. Un compte « les deux » bascule depuis le profil ou choisit à la connexion.</td></tr>
+    <tr><td><b>Commission fixe de 15 %</b></td><td>Simple à expliquer, affichée avant de payer (transparence) ; dans la moyenne des plateformes de services, assez basse pour que le bricoleur garde 85 %.</td></tr>
+    <tr><td><b>Calendrier précis</b> (jour + heure)</td><td>« Cette semaine » était trop vague pour organiser un rendez-vous ; le bricoleur propose un vrai créneau (8 h – 20 h, 60 jours max).</td></tr>
+    <tr><td><b>Chat avant l'acceptation</b></td><td>Le bricoleur peut poser une question (« le matériel est fourni ? ») avant de candidater : moins de mauvaises surprises.</td></tr>
+    <tr><td><b>Lien WhatsApp</b> en plus du chat</td><td>Beaucoup de gens préfèrent leur messagerie habituelle pour s'organiser.</td></tr>
+    <tr><td><b>Exemples à Bruxelles</b></td><td>Quartiers réels (Ixelles, Schaerbeek…) : l'app paraît concrète pour notre public cible.</td></tr>
+    <tr><td><b>Messages d'erreur humains</b></td><td>« Session expirée, reconnecte-toi » plutôt qu'un code ; écran « Oups » au lieu d'un plantage blanc.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 6. COMPILATION ===================== -->
+<section class="chapitre">
+  <h1><span class="num">6</span>Choix de compilation et de distribution</h1>
+  <table>
+    <tr><th style="width:26%">Choix</th><th>Pourquoi</th></tr>
+    <tr><td><b>EAS Build</b> pour Android</td><td>Compile dans le cloud d'Expo : pas besoin d'Android Studio ni d'un ordinateur puissant. Crée et garde la <b>clé de signature</b> (keystore) en sécurité : la perdre empêcherait toute mise à jour sur le Play Store.</td></tr>
+    <tr><td><b>APK</b> (profil <code>preview</code>)</td><td>S'installe directement sur n'importe quel Android pour la démonstration et le professeur. Le profil <code>production</code> produit un <b>app-bundle</b> (.aab), le format exigé par le Play Store.</td></tr>
+    <tr><td>Identité : <code>be.bricoloc.app</code>, v1.0.0, versionCode 1</td><td>Identifiant unique au format « domaine inversé » ; numéro de version lisible + numéro de build qui augmente à chaque envoi au store.</td></tr>
+    <tr><td><b>iPhone avec Xcode</b> + compte gratuit</td><td>Le compte Apple Developer coûte 99 €/an : pour un projet étudiant, on a compilé avec un compte gratuit (app valable 7 jours, sans push). Projet copié <b>hors iCloud</b> car iCloud créait des doublons de fichiers qui cassaient la compilation.</td></tr>
+    <tr><td><b>EAS Update</b></td><td>Envoyer une correction aux iPhone <b>sans les rebrancher</b> au Mac : seule la partie JavaScript est mise à jour.</td></tr>
+    <tr><td><b>Version web</b> (bricoloc.expo.app)</td><td>Tout le groupe peut tester avec un simple lien, sans installer quoi que ce soit, même sur iPhone. Le livrable officiel reste l'APK.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 7. MÉTHODE ===================== -->
+<section class="chapitre">
+  <h1><span class="num">7</span>Choix de méthode</h1>
+  <table>
+    <tr><th style="width:26%">Choix</th><th>Pourquoi</th></tr>
+    <tr><td><b>GitHub : un dépôt partagé</b></td><td>À 5, il faut une seule version « officielle » du code. Avec GitHub, chaque membre récupère le code à jour sur son ordinateur, peut l'ouvrir, le tester sur son téléphone et voir qui a changé quoi. C'est aussi une sauvegarde en ligne : le code ne dépend plus d'un seul ordinateur. Les secrets (<code>config.php</code>) n'y sont jamais envoyés.</td></tr>
+    <tr><td><b>Git : un commit par étape qui marche</b></td><td>On peut revenir en arrière si une modification casse quelque chose ; l'historique montre l'avancement. Après la perte de l'ordinateur, Git + le zip ont sauvé le projet.</td></tr>
+    <tr><td><b>Parcours principal d'abord</b></td><td>Consigne du professeur : une app où publier → candidater → accepter marche vraiment vaut plus que dix fonctions à moitié faites.</td></tr>
+    <tr><td><b>Debug : Reproduire → Comprendre → Valider</b></td><td>Évite de « corriger au hasard » : on note l'écran et les actions, on lit le message exact, on trouve la cause, puis on reteste le cas ET le parcours complet avant de committer.</td></tr>
+    <tr><td><b>Journal des bugs</b> (<code>journal.php</code> + <code>rapport.php</code>)</td><td>Sur un téléphone de test, on ne voit pas la console. Les erreurs et plantages sont envoyés au serveur avec l'écran, l'appareil et la version : on voit les bugs des testeurs sans qu'ils doivent les décrire.</td></tr>
+    <tr><td><b>Tests par le groupe</b></td><td>Les 5 membres ont testé sur leurs téléphones ; leurs retours (zoom du chat sur iPhone, barre du bas cachée par le clavier…) ont été corrigés le 6/12.</td></tr>
+    <tr><td><b>Claude Code comme assistant</b></td><td>Accélère l'écriture du code et l'analyse des erreurs ; chaque proposition est relue, testée sur téléphone et expliquée. Les choix (technos, règles, design) restent ceux du groupe.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 8. QUESTIONS ===================== -->
+<section class="chapitre">
+  <h1><span class="num">8</span>Questions probables à l'oral</h1>
+  <div class="question"><div class="q">Pourquoi React Native et pas Flutter ?</div>Les deux font du multi-plateforme. React Native utilise JavaScript, proche de ce qu'on connaissait ; Flutter demandait d'apprendre Dart. Et Expo nous donnait les modules natifs et la compilation cloud tout prêts.</div>
+  <div class="question"><div class="q">Pourquoi pas une PWA, c'était plus simple ?</div>Le cours demande une vraie app compilée pour les stores. Une PWA a un accès limité aux push sur iPhone, aux vibrations et au stockage sécurisé, et ne se publie pas normalement sur les stores.</div>
+  <div class="question"><div class="q">À quoi servent les vibrations ?</div>À confirmer une action sans regarder l'écran. On a 5 types avec un sens fixe : sélection (choix), impact (appui), succès (étape réussie), avertissement (à corriger), erreur (échec). Toujours avec un retour visuel.</div>
+  <div class="question"><div class="q">Comment l'app sait-elle qui est connecté ?</div>Grâce à un jeton signé par le serveur (HMAC-SHA256) donné à la connexion, gardé dans le coffre-fort chiffré du téléphone et envoyé à chaque requête. Le serveur vérifie la signature et la date d'expiration.</div>
+  <div class="question"><div class="q">Pourquoi ne pas connecter l'app directement à MySQL ?</div>Il faudrait mettre le mot de passe de la base dans l'app : n'importe qui pourrait le récupérer. L'API vérifie l'identité et les droits ; en plus, la base EPHEC n'accepte que les connexions locales.</div>
+  <div class="question"><div class="q">Comment recevez-vous les nouveautés en temps réel ?</div>App ouverte : synchro toutes les 10 s (5 s dans le chat) et au retour dans l'app. App fermée : notifications push envoyées par le serveur via Expo. Une clé par notification évite les doublons.</div>
+  <div class="question"><div class="q">Et si deux clients… ou si le client accepte deux bricoleurs en même temps ?</div>Accepter est une <b>transaction</b> : la candidature passe à « acceptée », toutes les autres à « refusée » et la mission à « acceptée », tout ensemble. Une mission déjà acceptée ne peut plus l'être.</div>
+  <div class="question"><div class="q">Le paiement est-il réel ?</div>Non : il est enregistré en base avec la commission calculée par le serveur, mais sans transaction bancaire. Stripe en mode test est prévu ; la colonne <code>stripe_payment_id</code> existe déjà.</div>
+  <div class="question"><div class="q">Pourquoi pas de version sur l'App Store ?</div>Il faut un compte Apple Developer à 99 €/an. L'app est compilée et testée sur iPhone avec Xcode (compte gratuit, 7 jours) : techniquement prête.</div>
+  <div class="question"><div class="q">Quel a été votre plus gros bug ?</div>L'envoi de photos qui échouait en SDK 58 (« erreur réseau »). Reproduit sur iPhone, compris grâce au message exact (le nouveau <code>fetch</code> d'Expo refuse les fichiers dans un formulaire), corrigé avec <code>XMLHttpRequest</code> + réduction à 1200 px, validé sur le parcours complet.</div>
+</section>
+
+</body>
+</html>

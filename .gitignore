@@ -44,3 +44,10 @@ example
 
 # IDE
 .idea/
+
+# Secrets du serveur (jamais sur GitHub)
+serveur-api/config.php
+serveur-api/test.php
+serveur-api/uploads/
+*.apk
+.claude/launch.json

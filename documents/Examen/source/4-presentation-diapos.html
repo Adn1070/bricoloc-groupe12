@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bricoloc — Présentation orale — Groupe 12</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* Diapos 16:9 — design system Bricoloc */
+  :root { --t: #E07A3E; --tp: #FBEDE3; --tt: #C25F22; --a: #2B3A42; --s: #4e5e67; --d: #8d99a1; --f: #F4F1EC; --b: #e7e1d8; --v: #5B8C5A; --vp: #E3EEE2; }
+  @page { size: 338.67mm 190.5mm; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, sans-serif; color: var(--a); }
+  h1, h2, h3 { font-family: Poppins, sans-serif; margin: 0; line-height: 1.15; }
+  .diapo { width: 338.67mm; height: 190.5mm; padding: 16mm 20mm 14mm; position: relative; break-after: page; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .diapo:last-child { break-after: auto; }
+  .diapo.creme { background: var(--f); }
+  .diapo.sombre { background: var(--a); color: #F2EEE8; }
+  .diapo.sombre h1, .diapo.sombre h2 { color: #fff; }
+  .sur { font-size: 11pt; font-weight: 700; color: var(--t); text-transform: uppercase; letter-spacing: 1.5pt; margin-bottom: 3mm; }
+  h2 { font-size: 30pt; margin-bottom: 8mm; }
+  .bas-diapo { position: absolute; left: 20mm; right: 20mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 9pt; color: var(--d); }
+  .sombre .bas-diapo { color: #8d99a1; }
+  .grand { font-size: 17pt; line-height: 1.45; }
+  .moyen { font-size: 14pt; line-height: 1.45; }
+  ul.points { list-style: none; padding: 0; margin: 0; }
+  ul.points li { font-size: 16.5pt; line-height: 1.4; padding-left: 9mm; position: relative; margin-bottom: 4mm; }
+  ul.points li::before { content: ""; position: absolute; left: 0; top: 2.6mm; width: 3.5mm; height: 3.5mm; border-radius: 50%; background: var(--t); }
+  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; flex: 1; }
+  .col3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; }
+  .carte { background: #fff; border: 1.5px solid var(--b); border-radius: 5mm; padding: 6mm 7mm; }
+  .creme .carte { border-color: #e3dbcf; }
+  .carte h3 { font-size: 15pt; margin-bottom: 2.5mm; }
+  .carte p { font-size: 12.5pt; line-height: 1.4; margin: 0; color: var(--s); }
+  .carte .icone { font-family: Poppins; font-weight: 700; font-size: 26pt; color: var(--t); line-height: 1; margin-bottom: 2mm; }
+  b.o { color: var(--tt); }
+  .ecrans { display: flex; gap: 6mm; align-items: flex-start; justify-content: center; }
+  .ecrans figure { margin: 0; text-align: center; }
+  .ecrans img { height: 112mm; border-radius: 5mm; border: 1px solid var(--b); }
+  .ecrans figcaption { font-size: 11pt; font-weight: 600; margin-top: 2.5mm; }
+  .ecrans figcaption span { color: var(--t); margin-right: 1.5mm; }
+  .probleme { display: grid; grid-template-columns: 1fr 12mm 1fr; align-items: center; gap: 3mm; margin-bottom: 5.5mm; }
+  .probleme div { font-size: 15pt; line-height: 1.35; padding: 5mm 6mm; border-radius: 3mm; }
+  .probleme .pb { background: #F8DEDD; }
+  .probleme .so { background: var(--vp); }
+  .probleme .fl { text-align: center; font-size: 18pt; color: var(--t); padding: 0; }
+  .chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; }
+  .chiffres div { background: var(--f); border-radius: 4mm; padding: 5mm; text-align: center; }
+  .chiffres b { display: block; font-family: Poppins; font-size: 30pt; color: var(--t); line-height: 1.05; }
+  .chiffres span { font-size: 11pt; color: var(--s); }
+  .flux { display: flex; align-items: center; flex-wrap: wrap; gap: 3mm; }
+  .flux span.e { background: var(--tp); border: 1.5px solid var(--t); border-radius: 3mm; padding: 3mm 5mm; font-size: 13pt; font-weight: 600; }
+  .flux span.f { color: var(--t); font-size: 18pt; font-weight: 700; }
+  .archi { display: flex; align-items: stretch; gap: 0; margin-top: 4mm; }
+  .archi .bloc { flex: 1; border: 2px solid var(--a); border-radius: 4mm; padding: 5mm; background: #fff; }
+  .archi .bloc.o { border-color: var(--t); background: var(--tp); }
+  .archi .bloc h3 { font-size: 15pt; margin-bottom: 2mm; }
+  .archi .bloc p { font-size: 11.5pt; color: var(--s); margin: 0; line-height: 1.35; }
+  .archi .fl { width: 26mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10pt; color: var(--s); text-align: center; }
+  .archi .fl b { font-size: 22pt; color: var(--t); }
+  .logo { display: flex; align-items: center; gap: 6mm; }
+  .logo svg { width: 30mm; height: 30mm; }
+  .logo .nom { font-family: Poppins; font-weight: 700; font-size: 50pt; letter-spacing: -1pt; line-height: 1; }
+</style>
+</head>
+<body>
+
+<!-- 1. Titre -->
+<section class="diapo creme" style="justify-content:center">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M2.5 11.5 12 3l9.5 8.5M5 9.5V21h14V9.5" stroke="#E07A3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(6.6 9.4) scale(0.45)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" stroke="#2B3A42" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg>
+    <div><div class="nom">Brico<span style="color:#E07A3E">Loc</span></div>
+    <div style="font-size:16pt;color:#4e5e67;margin-top:2mm">Des voisins pour tous vos petits travaux</div></div>
+  </div>
+  <div style="margin-top:16mm;font-size:14pt;color:#4e5e67;line-height:1.6">
+    Groupe 12 · B3043EC Mobile Technology · EPHEC<br>
+    Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi
+  </div>
+</section>
+
+<!-- 2. Concept -->
+<section class="diapo">
+  <div class="sur">1 · Le concept</div>
+  <h2>Un petit travail chez soi ? Un voisin bricoleur s'en charge.</h2>
+  <div class="col3">
+    <div class="carte"><div class="icone">?</div><h3>Le besoin</h3><p>Monter une armoire, fixer une étagère, réparer une porte : trop petit pour un artisan, trop compliqué seul.</p></div>
+    <div class="carte"><div class="icone">◎</div><h3>Pour qui ?</h3><p>Les habitants de Bruxelles (étudiants, jeunes actifs, personnes âgées) et les bricoleurs du quartier qui veulent un revenu d'appoint.</p></div>
+    <div class="carte"><div class="icone">✓</div><h3>La réponse</h3><p>Le client publie, les bricoleurs proches candidatent, le client choisit. Paiement après le travail, avis réciproques. <b class="o">Commission fixe de 15 %.</b></p></div>
+  </div>
+  <div class="bas-diapo"><span>Bricoloc · Groupe 12</span><span>2</span></div>
+</section>
+
+<!-- 3. Démo : parcours -->
+<section class="diapo creme">
+  <div class="sur">2 · La démonstration</div>
+  <h2>Le parcours principal, de bout en bout</h2>
+  <div class="ecrans">
+    <figure><img src="images/05-publier.png"><figcaption><span>1</span>Le client publie</figcaption></figure>
+    <figure><img src="images/02-accueil.png"><figcaption><span>2</span>Le bricoleur la voit</figcaption></figure>
+    <figure><img src="images/04-candidature.png"><figcaption><span>3</span>Il candidate</figcaption></figure>
+    <figure><img src="images/06-candidatures.png"><figcaption><span>4</span>Le client accepte</figcaption></figure>
+  </div>
+  <div class="bas-diapo"><span>Ensuite : chat → rendez-vous → travail → paiement → avis</span><span>3</span></div>
+</section>
+
+<!-- 4. Démo : sous le capot -->
+<section class="diapo">
+  <div class="sur">2 · La démonstration</div>
+  <h2>Une vraie app, de vraies données</h2>
+  <div class="archi">
+    <div class="bloc o"><h3>App mobile</h3><p>React Native + Expo SDK 58<br>APK Android signé, iPhone (Xcode), web</p></div>
+    <div class="fl"><b>⇄</b>HTTPS + jeton</div>
+    <div class="bloc"><h3>API PHP</h3><p>16 fichiers, vérifie l'identité et les droits à chaque action</p></div>
+    <div class="fl"><b>⇄</b>SQL</div>
+    <div class="bloc"><h3>Base MySQL</h3><p>11 tables sur l'hébergement EPHEC</p></div>
+  </div>
+  <div style="margin-top:9mm" class="moyen"><b class="o">Natif :</b> appareil photo · GPS et distance · carte · notifications push · vibrations · coffre-fort chiffré du téléphone<br>
+  <b class="o">Confiance :</b> carte d'identité vérifiée · adresse exacte jamais publiée · avis 1 à 5 étoiles</div>
+  <div class="bas-diapo"><span>Bricoloc · Groupe 12</span><span>4</span></div>
+</section>
+
+<!-- 5. IA -->
+<section class="diapo">
+  <div class="sur">3 · L'intelligence artificielle</div>
+  <h2>L'IA a codé avec nous, pas à notre place</h2>
+  <div class="col2" style="flex:none">
+    <div>
+      <h3 style="font-size:16pt;margin-bottom:4mm">Nos outils</h3>
+      <ul class="points">
+        <li><b>Claude Code</b> dans WebStorm : écrit et modifie le code, lance les commandes, compile.</li>
+        <li><b>Claude</b> (projet « Cours BAC3 ») : modèle de données, design, documents.</li>
+        <li>Un fichier <b>CLAUDE.md</b> : la « mémoire » du projet relue à chaque séance.</li>
+        <li><b>GitHub</b> : le code partagé, chacun y a accès et récupère la dernière version.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="font-size:16pt;margin-bottom:4mm">Notre façon de travailler</h3>
+      <ul class="points">
+        <li><b>Petites étapes</b> : une demande précise → on teste sur téléphone → un commit Git.</li>
+        <li><b>Debug guidé</b> : Reproduire → Comprendre → Valider.</li>
+        <li><b>On vérifie</b> : l'IA s'est trompée (version d'Expo, site web blanc) ; c'est le test qui tranche.</li>
+      </ul>
+    </div>
+  </div>
+  <div style="margin-top:7mm;background:#FBEDE3;border-left:5px solid #E07A3E;border-radius:0 4mm 4mm 0;padding:5mm 7mm;font-size:14pt;line-height:1.45">
+    <b>Exemple réel :</b> photos refusées en « erreur réseau ». On a donné à l'IA l'écran, les actions et le <b>message exact</b> ; elle a trouvé la cause (nouveau <i>fetch</i> d'Expo 58) ; on a <b>retesté sur iPhone</b> tout le parcours avant de valider.
+  </div>
+  <div class="bas-diapo"><span>Les choix (techno, règles, design) restent ceux du groupe</span><span>5</span></div>
+</section>
+
+<!-- 6. Difficultés -->
+<section class="diapo creme">
+  <div class="sur">4 · Les difficultés</div>
+  <h2>Ce qui a cassé, et comment on l'a réparé</h2>
+  <div class="probleme"><div class="pb">Expo Go se met à jour : l'app ne s'ouvre plus</div><div class="fl">→</div><div class="so">Migration du projet en SDK 58</div></div>
+  <div class="probleme"><div class="pb">Le serveur de l'école efface l'en-tête de connexion</div><div class="fl">→</div><div class="so">Jeton envoyé aussi dans le corps de la requête</div></div>
+  <div class="probleme"><div class="pb">Les photos partent en « erreur réseau »</div><div class="fl">→</div><div class="so">Autre méthode d'envoi + photo réduite à 1200 px</div></div>
+  <div class="probleme"><div class="pb">iCloud crée des doublons : l'iPhone ne compile plus</div><div class="fl">→</div><div class="so">Projet copié hors iCloud</div></div>
+  <div class="probleme"><div class="pb">Ordinateur cassé en plein projet</div><div class="fl">→</div><div class="so">Restauré grâce au zip et à Git / GitHub</div></div>
+  <div class="bas-diapo"><span>Méthode : reproduire, lire le message exact, trouver la cause, retester tout le parcours</span><span>6</span></div>
+</section>
+
+<!-- 7. Bilan -->
+<section class="diapo">
+  <div class="sur">5 · Le bilan</div>
+  <h2>Satisfaits : le parcours complet fonctionne</h2>
+  <div class="chiffres">
+    <div><b>26</b><span>écrans</span></div>
+    <div><b>11</b><span>tables en ligne</span></div>
+    <div><b>7</b><span>fonctions natives</span></div>
+    <div><b>1</b><span>APK Android signé</span></div>
+  </div>
+  <div class="col2" style="margin-top:9mm;flex:none">
+    <div><h3 style="font-size:17pt;margin-bottom:4mm">Ce qu'on a appris</h3>
+      <ul class="points"><li>Une app de bout en bout : écran, API, base, compilation.</li><li>L'IA va vite, mais il faut la diriger et vérifier ce qu'elle fait.</li><li>Tester sur un vrai téléphone, souvent.</li></ul></div>
+    <div><h3 style="font-size:17pt;margin-bottom:4mm">Ce qu'on améliorerait</h3>
+      <ul class="points"><li>Vrai paiement (Stripe).</li><li>Carte d'identité lue automatiquement (itsme).</li><li>E-mails fiables, temps réel, publication sur les stores.</li></ul></div>
+  </div>
+  <div class="bas-diapo"><span>Bricoloc · Groupe 12</span><span>7</span></div>
+</section>
+
+<!-- 8. Merci -->
+<section class="diapo sombre" style="justify-content:center;align-items:center;text-align:center">
+  <h1 style="font-size:44pt">Merci !</h1>
+  <div style="font-size:18pt;margin-top:6mm;color:#F0A070">Vos questions</div>
+  <div style="font-size:12pt;margin-top:14mm;color:#c9c3ba">Testez l'app : <b style="color:#fff">bricoloc.expo.app</b> · APK Android : Brico-Loc-v1.0.0.apk</div>
+</section>
+
+</body>
+</html>

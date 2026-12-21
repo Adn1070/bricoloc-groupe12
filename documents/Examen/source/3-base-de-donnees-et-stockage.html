@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bricoloc — Base de données et stockage — Groupe 12</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>@page { @bottom-center { content: "Bricoloc — Groupe 12 — Base de données et stockage — page " counter(page) " / " counter(pages); } }</style>
+</head>
+<body>
+
+<!-- ===================== COUVERTURE ===================== -->
+<section class="couverture">
+  <div class="haut">
+    <div class="marque">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M2.5 11.5 12 3l9.5 8.5M5 9.5V21h14V9.5" stroke="#E07A3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(6.6 9.4) scale(0.45)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" stroke="#2B3A42" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </svg>
+      <div>
+        <div class="nom">Brico<span style="color:#E07A3E">Loc</span></div>
+        <div class="slogan">Des voisins pour tous vos petits travaux</div>
+      </div>
+    </div>
+    <div class="titre">Base de données<br>et stockage des données</div>
+    <div class="sous-titre">Comment nous avons conçu et créé la base, pourquoi elle est construite ainsi, à quoi sert chaque table et chaque règle, et où chaque donnée est stockée : serveur, téléphone ou service externe.</div>
+    <div class="infos">
+      <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC</div>
+      <div>Base</div><div>MySQL / MariaDB « mobile12 » · hébergement EPHEC · 11 tables</div>
+      <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
+      <div>Mis à jour le</div><div>16 décembre 2026</div>
+    </div>
+  </div>
+  <div class="bas"><strong>En une phrase :</strong> toutes les données partagées (comptes, missions, candidatures, messages, paiements, avis) sont dans une base MySQL sur le serveur de l'EPHEC ; l'application n'y accède jamais directement, elle passe toujours par notre API PHP ; le téléphone ne garde que le jeton de connexion, dans son coffre-fort chiffré.</div>
+</section>
+
+<!-- ===================== SOMMAIRE ===================== -->
+<section>
+  <h1>Sommaire</h1>
+  <ul class="sommaire">
+    <li><span class="n">1</span>Comment nous avons créé la base<span class="desc">démarche, versions, outils</span></li>
+    <li><span class="n">2</span>Le schéma : les 11 tables<span class="desc">vue d'ensemble et relations</span></li>
+    <li><span class="n">3</span>Chaque table en détail<span class="desc">rôle, colonnes, règles</span></li>
+    <li><span class="n">4</span>Pourquoi la base est construite comme ça<span class="desc">types, contraintes, clés, trigger, index</span></li>
+    <li><span class="n">5</span>Où sont stockées nos données<span class="desc">serveur, téléphone, services externes</span></li>
+    <li><span class="n">6</span>Le trajet d'une donnée<span class="desc">exemples pas à pas</span></li>
+    <li><span class="n">7</span>Sécurité et protection des données<span class="desc">RGPD, mots de passe, accès</span></li>
+    <li><span class="n">8</span>Questions probables à l'oral<span class="desc">et réponses courtes</span></li>
+  </ul>
+  <div class="archi">
+    <div class="bloc orange"><h4>Téléphone</h4><p>Jeton de connexion (coffre-fort chiffré), données affichées en mémoire, position GPS.</p></div>
+    <div class="fleche"><span>⇄</span>HTTPS<br>JSON + jeton</div>
+    <div class="bloc"><h4>API PHP</h4><p>Vérifie l'identité et les droits, applique les règles, range les photos.</p></div>
+    <div class="fleche"><span>⇄</span>PDO<br>localhost</div>
+    <div class="bloc"><h4>Base MySQL</h4><p>11 tables : toutes les données partagées entre utilisateurs.</p></div>
+  </div>
+</section>
+
+<!-- ===================== 1. CRÉATION ===================== -->
+<section class="chapitre">
+  <h1><span class="num">1</span>Comment nous avons créé la base</h1>
+  <h2>1.1 La démarche</h2>
+  <ol>
+    <li><b>Partir du parcours utilisateur</b> : on a écrit ce qui se passe dans l'app (« un client publie une mission », « un bricoleur candidate », « le client accepte », « on paie », « on laisse un avis »). Chaque <b>nom</b> important est devenu une <b>entité</b> (Utilisateur, Mission, Candidature, Paiement, Avis, Message) et chaque <b>verbe</b> une <b>relation</b>.</li>
+    <li><b>Dessiner le modèle entité-relation</b> (ERD) avec les cardinalités : un client publie 0 à n missions, une mission reçoit 0 à n candidatures, une mission a 0 ou 1 paiement…</li>
+    <li><b>Traduire en tables SQL</b> : chaque entité → une table avec une clé primaire <code>id</code> ; chaque relation « 1 à n » → une <b>clé étrangère</b> du côté « n » ; les attributs qui peuvent être multiples (les photos) → une table à part.</li>
+    <li><b>Ajouter les règles</b> dans la base elle-même (UNIQUE, CHECK, ENUM, clés étrangères) pour qu'aucune donnée incohérente ne puisse entrer, même en cas de bug dans l'API.</li>
+    <li><b>Remplir avec des données de test</b> réalistes (Bruxelles) couvrant tous les statuts, pour tester chaque écran.</li>
+    <li><b>Créer la base en ligne</b> : script SQL exécuté dans <b>phpMyAdmin</b> sur la base <code>mobile12</code> de l'hébergement EPHEC, puis petits scripts <code>ALTER</code> pour chaque évolution.</li>
+  </ol>
+
+  <h2>1.2 Les versions successives</h2>
+  <table>
+    <tr><th style="width:22%">Version</th><th>Changements</th></tr>
+    <tr><td><b>v1</b> (séance 1, septembre)</td><td>6 tables : Utilisateur, Mission, Candidature, Paiement, Avis, Message. Une seule photo par mission.</td></tr>
+    <tr><td><b>v2</b> (2e soumission, 4 nov.)</td><td>9 tables : + <code>Photo_Mission</code> (3 photos), <code>Favori</code>, <code>Notification</code>. Utilisateur : photo, coordonnées de la zone, <code>push_token</code>. Mission : <code>bricoleur_id</code>, durée, matériel, rendez-vous, statut <code>realisee</code>. Candidature : message, disponibilité, tarif, une seule par bricoleur. Paiement : taux 15 %, moyen, référence Stripe. Avis : <code>destinataire_id</code>. Message : destinataire, type, image, « lu ». Contraintes CHECK / UNIQUE, trigger de note moyenne, utf8mb4.</td></tr>
+    <tr><td>21 novembre</td><td>+ <code>Journal_Erreur</code> (journal des bugs) ; + <code>Candidature.date_disponible</code> (date et heure précises du calendrier).</td></tr>
+    <tr><td>6 décembre</td><td>+ <code>Favori_Bricoleur</code> (bricoleurs favoris) ; + <code>Utilisateur.date_cgu</code> (acceptation des conditions générales).</td></tr>
+    <tr><td>10 et 14 décembre</td><td>+ colonnes d'identité (<code>identite.sql</code>) et du mot de passe oublié (<code>mot_de_passe_oublie.sql</code>) dans <code>Utilisateur</code>.</td></tr>
+  </table>
+  <p class="petit">Fichiers : <code>Base de données/Bricoloc_Schema_SQL_Groupe12_2.sql</code> (schéma v2 + données de test), <code>bricoloc-api/favoris_cgu.sql</code>, <code>bricoloc-api/vider_donnees.sql</code> (vide toutes les données avec <code>DELETE</code> et non <code>TRUNCATE</code>, pour ne jamais réutiliser un ancien numéro d'id).</p>
+
+  <h2>1.3 Les outils</h2>
+  <table>
+    <tr><th style="width:24%">Outil</th><th>Usage</th></tr>
+    <tr><td>MySQL / MariaDB</td><td>Le système de gestion de base de données fourni par l'hébergement EPHEC.</td></tr>
+    <tr><td>phpMyAdmin</td><td>Interface web pour exécuter les scripts SQL, voir et vérifier les tables (https://lpow.ephec.be/phpMyAdmin/).</td></tr>
+    <tr><td>PDO (PHP)</td><td>La façon dont l'API se connecte à la base, avec des requêtes préparées.</td></tr>
+    <tr><td>FileZilla (FTP)</td><td>Envoyer les fichiers de l'API sur le serveur, dans <code>/api</code>.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 2. SCHÉMA ===================== -->
+<section class="chapitre">
+  <h1><span class="num">2</span>Le schéma : les 11 tables</h1>
+  <p class="petit"><span style="color:#C25F22;font-weight:700">PK</span> = clé primaire (identifiant unique de la ligne) · <span style="color:#2F6690">FK</span> = clé étrangère (lien vers une autre table). Encadré orange = tables du parcours principal.</p>
+  <div class="mcd">
+    <div class="t o"><h4>Utilisateur</h4><ul>
+      <li class="pk">id PK</li><li>nom, email UNIQUE</li><li>mot_de_passe (hash)</li><li>telephone, photo_profil</li><li>quartier, latitude, longitude</li><li>role ENUM</li><li>note_moyenne (trigger)</li><li>push_token, date_cgu</li><li>identite_statut, _recto, _verso</li><li>mdp_code (hash), _expire</li><li>date_creation</li></ul></div>
+    <div class="t o"><h4>Mission</h4><ul>
+      <li class="pk">id PK</li><li class="fk">client_id FK → Utilisateur</li><li class="fk">bricoleur_id FK → Utilisateur</li><li>titre, description</li><li>prix_propose DECIMAL</li><li>duree_estimee, materiel ENUM</li><li>quartier, adresse, lat, long</li><li>statut ENUM (7 valeurs)</li><li>date_rendez_vous, date_creation</li></ul></div>
+    <div class="t o"><h4>Candidature</h4><ul>
+      <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li class="fk">bricoleur_id FK → Utilisateur</li><li>message (≤ 500)</li><li>disponibilite ENUM</li><li>date_disponible</li><li>tarif_propose</li><li>statut ENUM</li><li>UNIQUE (mission, bricoleur)</li></ul></div>
+    <div class="t"><h4>Photo_Mission</h4><ul>
+      <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li>url</li><li>ordre (1 à 3)</li><li>UNIQUE (mission, ordre)</li></ul></div>
+    <div class="t o"><h4>Paiement</h4><ul>
+      <li class="pk">id PK</li><li class="fk">mission_id FK UNIQUE</li><li>montant_total, taux_commission</li><li>commission, montant_bricoleur</li><li>moyen_paiement ENUM</li><li>stripe_payment_id</li><li>statut_paiement, date_paiement</li></ul></div>
+    <div class="t o"><h4>Avis</h4><ul>
+      <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li class="fk">auteur_id FK → Utilisateur</li><li class="fk">destinataire_id FK → Utilisateur</li><li>note (1 à 5), commentaire</li><li>UNIQUE (mission, auteur)</li></ul></div>
+    <div class="t"><h4>Message</h4><ul>
+      <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li class="fk">expediteur_id FK</li><li class="fk">destinataire_id FK</li><li>type ENUM (texte / image / systeme)</li><li>contenu, image_url, lu</li><li>date_envoi</li></ul></div>
+    <div class="t"><h4>Favori_Bricoleur</h4><ul>
+      <li class="pk">(utilisateur_id, bricoleur_id) PK</li><li class="fk">utilisateur_id FK</li><li class="fk">bricoleur_id FK</li><li>date_ajout</li></ul></div>
+    <div class="t"><h4>Journal_Erreur</h4><ul>
+      <li class="pk">id PK</li><li>niveau (erreur / plantage / api)</li><li>message, details</li><li>ecran, plateforme, version_app</li><li>utilisateur_id</li><li>date_creation</li></ul></div>
+    <div class="t"><h4>Favori <span style="font-weight:400">(missions)</span></h4><ul>
+      <li class="pk">(utilisateur_id, mission_id) PK</li><li>date_ajout</li><li style="color:#8d99a1">prévue, pas encore utilisée</li></ul></div>
+    <div class="t"><h4>Notification</h4><ul>
+      <li class="pk">id PK</li><li class="fk">utilisateur_id, mission_id</li><li>type ENUM, titre, contenu, lue</li><li style="color:#8d99a1">prévue (historique), pas encore utilisée</li></ul></div>
+  </div>
+
+  <h2>Les relations (cardinalités)</h2>
+  <table>
+    <tr><th style="width:44%">Relation</th><th style="width:16%">Cardinalité</th><th>Comment c'est fait</th></tr>
+    <tr><td>Un client <b>publie</b> des missions</td><td>1 — 0..n</td><td><code>Mission.client_id</code></td></tr>
+    <tr><td>Un bricoleur <b>est retenu</b> pour des missions</td><td>0..1 — 0..n</td><td><code>Mission.bricoleur_id</code> (vide tant que personne n'est accepté)</td></tr>
+    <tr><td>Une mission <b>a</b> des photos</td><td>1 — 0..3</td><td><code>Photo_Mission.mission_id</code> + <code>ordre</code> 1 à 3</td></tr>
+    <tr><td>Un bricoleur <b>candidate</b> à une mission</td><td>n — n</td><td>Table <code>Candidature</code> (une ligne par couple, UNIQUE)</td></tr>
+    <tr><td>Une mission <b>est payée</b> une fois</td><td>1 — 0..1</td><td><code>Paiement.mission_id</code> UNIQUE</td></tr>
+    <tr><td>Un utilisateur <b>note</b> un autre pour une mission</td><td>n — n (via mission)</td><td><code>Avis</code> : auteur, destinataire, mission ; un avis par auteur et par mission</td></tr>
+    <tr><td>Deux utilisateurs <b>discutent</b> à propos d'une mission</td><td>n — n (via mission)</td><td><code>Message</code> : expéditeur, destinataire, mission</td></tr>
+    <tr><td>Un utilisateur <b>met en favori</b> un bricoleur</td><td>n — n</td><td><code>Favori_Bricoleur</code>, clé primaire composée</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 3. TABLES ===================== -->
+<section class="chapitre">
+  <h1><span class="num">3</span>Chaque table en détail</h1>
+  <table>
+    <tr><th style="width:17%">Table</th><th style="width:33%">Ce qu'elle contient</th><th>Points importants et pourquoi</th></tr>
+    <tr><td><b>Utilisateur</b></td><td>Les comptes : nom, e-mail, mot de passe, téléphone, photo, zone, rôle, note.</td><td><code>email</code> UNIQUE (un compte par e-mail). <code>mot_de_passe</code> = <b>hash bcrypt</b> de 60 caractères, jamais le mot de passe. <code>role</code> ENUM client / bricoleur / les_deux. <code>note_moyenne</code> calculée par un trigger. <code>push_token</code> = adresse du téléphone pour les notifications. <code>date_cgu</code> = preuve d'acceptation des conditions. <code>identite_statut</code> (aucune / verifiee / refusee) + noms des fichiers recto / verso. <code>mdp_code</code> = code « mot de passe oublié » <b>haché</b>, avec expiration et nombre d'essais.</td></tr>
+    <tr><td><b>Mission</b></td><td>Le travail publié : titre, description, prix, durée, matériel, lieu, statut, rendez-vous.</td><td>Deux liens vers Utilisateur : <code>client_id</code> (obligatoire) et <code>bricoleur_id</code> (vide au départ). <code>statut</code> suit le cycle de vie : publiee → en_candidature → acceptee → en_cours → realisee → terminee (ou annulee). <code>adresse</code> exacte stockée mais <b>jamais renvoyée</b> par l'API. Index sur <code>statut</code> et <code>quartier</code> car la liste filtre dessus.</td></tr>
+    <tr><td><b>Photo_Mission</b></td><td>L'adresse web (URL) de chaque photo.</td><td>On stocke l'<b>URL</b>, pas l'image : le fichier est dans <code>api/uploads/missions/</code>. Maximum 3 (CHECK sur <code>ordre</code> + vérification dans <code>photos.php</code>).</td></tr>
+    <tr><td><b>Candidature</b></td><td>La proposition d'un bricoleur : message, disponibilité, tarif, statut.</td><td>UNIQUE (mission, bricoleur) : <b>impossible de candidater deux fois</b> (l'API répond « déjà candidaté », code 409). <code>date_disponible</code> = créneau précis ; <code>disponibilite</code> (aujourd'hui / demain / cette semaine) en est déduite par le serveur.</td></tr>
+    <tr><td><b>Paiement</b></td><td>Le paiement d'une mission et le partage de l'argent.</td><td><code>mission_id</code> UNIQUE : <b>une mission ne peut être payée qu'une fois</b>. CHECK <code>montant_bricoleur = montant_total − commission</code> : la base refuse un calcul faux. <code>taux_commission</code> gardé (15.00) pour que les anciens paiements restent justes si le taux change un jour.</td></tr>
+    <tr><td><b>Avis</b></td><td>La note (1 à 5) et le commentaire après une mission.</td><td>Avis <b>réciproques</b> grâce à <code>auteur_id</code> et <code>destinataire_id</code>. UNIQUE (mission, auteur) : un seul avis par personne et par mission. Possible seulement quand la mission est terminée (règle de l'API).</td></tr>
+    <tr><td><b>Message</b></td><td>Le chat lié à une mission.</td><td><code>type</code> texte / image / systeme (« Candidature acceptée »). CHECK : il faut un texte ou une image. <code>lu</code> = coches grises / bleues. Index (mission, date) pour charger une conversation vite, (destinataire, lu) pour compter les non-lus.</td></tr>
+    <tr><td><b>Favori_Bricoleur</b></td><td>Les bricoleurs qu'un utilisateur garde en favoris.</td><td>Clé primaire composée (utilisateur, bricoleur) : pas de doublon possible, pas besoin d'<code>id</code>.</td></tr>
+    <tr><td><b>Journal_Erreur</b></td><td>Les bugs envoyés par les téléphones et les échecs de push.</td><td>Écran, plateforme, version de l'app, utilisateur : pour <b>reproduire</b> le bug. Lu par <code>rapport.php</code>. Maximum 300 par heure.</td></tr>
+    <tr><td><b>Favori</b>, <b>Notification</b></td><td>Missions en favori ; historique des notifications.</td><td>Créées dans la v2 pour la suite ; dans la V1, le cœur est gardé dans l'app et les notifications passent par le push sans historique.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 4. POURQUOI ===================== -->
+<section class="chapitre">
+  <h1><span class="num">4</span>Pourquoi la base est construite comme ça</h1>
+  <div class="choix">
+    <h3>Une base relationnelle (et pas NoSQL)</h3>
+    <p style="margin:0">Nos données sont fortement liées entre elles (mission ↔ client ↔ candidatures ↔ paiement ↔ avis). Le relationnel évite de répéter les informations (le nom d'un utilisateur est écrit une seule fois, dans <code>Utilisateur</code>), garantit les liens grâce aux clés étrangères et permet les <b>transactions</b>. C'est aussi ce que nous avons appris en cours (SQL).</p>
+  </div>
+  <div class="choix">
+    <h3>Normalisation : une information à un seul endroit</h3>
+    <p style="margin:0">Les photos sont dans une table à part plutôt que <code>photo1</code>, <code>photo2</code>, <code>photo3</code> dans Mission (une colonne vide ne sert à rien et on ne peut pas facilement en ajouter). Le paiement est à part car il n'existe qu'à la fin et a ses propres champs. Les candidatures sont une table de liaison entre bricoleurs et missions (relation plusieurs-à-plusieurs).</p>
+  </div>
+  <table>
+    <tr><th style="width:27%">Choix technique</th><th>Pourquoi</th></tr>
+    <tr><td><code>DECIMAL(6,2)</code> pour l'argent</td><td>Valeur exacte au centime. <code>FLOAT</code> fait des arrondis (0,1 + 0,2 ≠ 0,3) : inacceptable pour de l'argent.</td></tr>
+    <tr><td><code>ENUM</code> pour les statuts, rôles, durées</td><td>La base n'accepte que les valeurs prévues : pas de « Terminee » mal orthographié qui casserait l'app.</td></tr>
+    <tr><td><code>UNIQUE</code></td><td>Règles métier garanties par la base : un e-mail = un compte, une candidature par mission, un paiement par mission, un avis par mission et par personne.</td></tr>
+    <tr><td><code>CHECK</code></td><td>Prix &gt; 0, note entre 1 et 5, ordre des photos 1 à 3, montant du bricoleur = total − commission, message non vide.</td></tr>
+    <tr><td><code>ON DELETE CASCADE</code></td><td>Si un compte est supprimé, ses missions, candidatures, messages… partent avec lui : pas de données « orphelines » (et respect du droit à l'effacement).</td></tr>
+    <tr><td><code>ON DELETE SET NULL</code></td><td>Sur <code>Mission.bricoleur_id</code> : si le bricoleur supprime son compte, la mission du client n'est pas effacée, elle n'a simplement plus de bricoleur.</td></tr>
+    <tr><td><b>Trigger</b> <code>trg_avis_note_moyenne</code></td><td>Après chaque nouvel avis, la base recalcule toute seule la moyenne de la personne notée : jamais oubliée, toujours à jour, et l'app la lit directement sans calcul.</td></tr>
+    <tr><td><b>Index</b></td><td>Accélèrent les recherches fréquentes : missions par statut ou quartier, messages d'une conversation, messages non lus.</td></tr>
+    <tr><td><b>InnoDB</b></td><td>Le moteur MySQL qui gère les clés étrangères et les transactions.</td></tr>
+    <tr><td><b>utf8mb4</b></td><td>Tous les caractères : accents (é, à, ç), arabe, et même les émojis dans le chat.</td></tr>
+    <tr><td><code>DATETIME DEFAULT CURRENT_TIMESTAMP</code></td><td>La date de création est remplie automatiquement par la base.</td></tr>
+  </table>
+
+  <h2>Les transactions : tout ou rien</h2>
+  <p>Accepter un candidat demande <b>3 modifications</b>. Si une seule échouait, la base serait incohérente (par exemple une candidature acceptée mais une mission toujours ouverte). La transaction garantit que les 3 réussissent ensemble, sinon aucune n'est appliquée (<code>rollBack</code>).</p>
+<pre><span class="c">// candidatures.php — action « accepter » (simplifié)</span>
+$pdo->beginTransaction();
+<span class="c">-- 1. le candidat choisi</span>
+UPDATE Candidature SET statut = 'acceptee' WHERE id = ?;
+<span class="c">-- 2. les autres candidats</span>
+UPDATE Candidature SET statut = 'refusee' WHERE mission_id = ? AND statut = 'en_attente';
+<span class="c">-- 3. la mission</span>
+UPDATE Mission SET statut = 'acceptee', bricoleur_id = ? WHERE id = ?;
+$pdo->commit();   <span class="c">// en cas d'erreur : $pdo->rollBack();</span></pre>
+  <p>Même principe pour le <b>paiement</b> : insertion dans <code>Paiement</code> + mission passée à « terminée » dans une seule transaction.</p>
+
+  <h2>Les règles en double : base + API</h2>
+  <p>Les règles importantes sont vérifiées <b>deux fois</b> : par l'API (qui renvoie un message clair à l'utilisateur, ex. « Tu as déjà candidaté ») et par la base (dernier rempart si l'API avait un bug). Certaines règles ne peuvent être que dans l'API, par exemple « on ne peut pas se noter soi-même » ou « seul le client paie ».</p>
+</section>
+
+<!-- ===================== 5. OÙ ===================== -->
+<section class="chapitre">
+  <h1><span class="num">5</span>Où sont stockées nos données</h1>
+  <table>
+    <tr><th style="width:20%">Où</th><th style="width:34%">Quelles données</th><th>Pourquoi là</th></tr>
+    <tr><td><b>Base MySQL</b><br><span class="petit">serveur EPHEC, base <code>mobile12</code></span></td><td>Comptes, missions, photos (URL), candidatures, paiements, avis, messages, favoris, journal des bugs.</td><td>Tout ce qui doit être <b>partagé entre utilisateurs</b> et durer. Une seule source de vérité : le client et le bricoleur voient la même chose.</td></tr>
+    <tr><td><b>Dossier <code>api/uploads/</code></b><br><span class="petit">même serveur</span></td><td>Les fichiers images : <code>missions/</code>, <code>messages/</code>, <code>profils/</code> (JPEG réduits) et <code>identites/</code> (cartes d'identité, <b>dossier fermé au public</b> par un <code>.htaccess</code>).</td><td>Une base n'est pas faite pour stocker de gros fichiers ; on y garde seulement l'adresse (URL). Quota de l'hébergement : 50 Mo, d'où la réduction à 1200 px.</td></tr>
+    <tr><td><b><code>config.php</code></b><br><span class="petit">serveur uniquement</span></td><td>Mot de passe de la base, clé secrète des jetons, clé du rapport de bugs.</td><td>Les secrets ne quittent jamais le serveur : ni dans l'app, ni sur Git.</td></tr>
+    <tr><td><b>Coffre-fort du téléphone</b><br><span class="petit"><code>expo-secure-store</code></span></td><td>Le <b>jeton de connexion</b> et un résumé du profil.</td><td>Rester connecté après fermeture de l'app. Chiffré par le système (Keychain iPhone / Keystore Android). Effacé à la déconnexion. <b>Le mot de passe n'est jamais stocké.</b></td></tr>
+    <tr><td><b>Mémoire de l'app</b><br><span class="petit">pendant l'utilisation</span></td><td>Missions, candidatures, conversations affichées.</td><td>Copie temporaire rechargée depuis le serveur toutes les 10 s (chat : 5 s) ; disparaît à la fermeture.</td></tr>
+    <tr><td><b>Téléphone uniquement</b></td><td>La position GPS du moment, les photos avant leur envoi.</td><td>La position sert seulement à calculer les distances dans le téléphone ; elle n'est pas enregistrée en base. (La « zone » choisie dans le profil, elle, est enregistrée.)</td></tr>
+    <tr><td><b>Navigateur</b> (version web)</td><td>Le jeton, dans <code>localStorage</code>.</td><td>Le web n'a pas de coffre-fort ; version réservée aux tests du groupe.</td></tr>
+    <tr><td><b>Service push d'Expo</b><br><span class="petit">puis Apple / Google</span></td><td>Le texte de chaque notification, en transit.</td><td>Seul moyen de réveiller un téléphone dont l'app est fermée. On n'y met que de courts textes (titre de mission, montant).</td></tr>
+    <tr><td><b>Serveurs EAS (Expo)</b></td><td>La clé de signature Android, les compilations, les mises à jour.</td><td>Garder la clé en sécurité : sans elle, impossible de mettre l'app à jour sur le Play Store.</td></tr>
+    <tr><td><b>Git + GitHub</b></td><td>Le code de l'application.</td><td>Historique des versions, sauvegarde en ligne et partage du code entre les 5 membres. Aucun mot de passe ni clé dedans.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 6. TRAJET ===================== -->
+<section class="chapitre">
+  <h1><span class="num">6</span>Le trajet d'une donnée</h1>
+  <h2>6.1 Publier une mission avec une photo</h2>
+  <div class="flux">
+    <span class="etape o">1. Le client remplit le formulaire</span><span class="sep">→</span>
+    <span class="etape">2. Photo réduite à 1200 px dans le téléphone</span><span class="sep">→</span>
+    <span class="etape o">3. POST <code>missions.php</code> (JSON + jeton)</span><span class="sep">→</span>
+    <span class="etape">4. Le serveur vérifie le jeton et le rôle</span><span class="sep">→</span>
+    <span class="etape o">5. INSERT INTO Mission → renvoie l'id</span><span class="sep">→</span>
+    <span class="etape">6. Push « Nouvelle mission » aux bricoleurs</span><span class="sep">→</span>
+    <span class="etape o">7. POST <code>photos.php</code> → fichier dans uploads/ + INSERT Photo_Mission</span><span class="sep">→</span>
+    <span class="etape">8. Les bricoleurs la voient à leur prochaine synchro</span>
+  </div>
+  <h2>6.2 Se connecter</h2>
+  <div class="flux">
+    <span class="etape o">1. E-mail + mot de passe</span><span class="sep">→</span>
+    <span class="etape">2. POST <code>connexion.php</code> en HTTPS</span><span class="sep">→</span>
+    <span class="etape o">3. SELECT Utilisateur par e-mail + <code>password_verify</code></span><span class="sep">→</span>
+    <span class="etape">4. Création du jeton signé (30 jours)</span><span class="sep">→</span>
+    <span class="etape o">5. Jeton rangé dans le coffre-fort du téléphone</span><span class="sep">→</span>
+    <span class="etape">6. Jeton envoyé avec chaque requête suivante</span>
+  </div>
+  <h2>6.3 Candidater puis être accepté</h2>
+  <div class="flux">
+    <span class="etape o">1. Bricoleur : POST <code>candidatures.php</code> action « candidater »</span><span class="sep">→</span>
+    <span class="etape">2. INSERT Candidature (UNIQUE) + mission → en_candidature</span><span class="sep">→</span>
+    <span class="etape o">3. Push au client</span><span class="sep">→</span>
+    <span class="etape">4. Client : action « accepter » → transaction</span><span class="sep">→</span>
+    <span class="etape o">5. Push au bricoleur accepté et aux refusés</span><span class="sep">→</span>
+    <span class="etape">6. La synchro met à jour les deux téléphones</span>
+  </div>
+  <h2>6.4 Payer puis noter</h2>
+  <div class="flux">
+    <span class="etape o">1. Client : action « payer » (<code>suivi.php</code>)</span><span class="sep">→</span>
+    <span class="etape">2. Serveur : commission = prix × 15 %</span><span class="sep">→</span>
+    <span class="etape o">3. Transaction : INSERT Paiement + mission terminée</span><span class="sep">→</span>
+    <span class="etape">4. Action « avis » : INSERT Avis</span><span class="sep">→</span>
+    <span class="etape o">5. Le trigger recalcule la note moyenne</span>
+  </div>
+  <h2>6.5 Exemple de requête préparée</h2>
+<pre><span class="c">// L'e-mail tapé par l'utilisateur n'est JAMAIS collé dans le texte SQL :</span>
+$req = bdd()->prepare('SELECT * FROM Utilisateur WHERE email = ?');
+$req->execute([$email]);          <span class="c">// la valeur est envoyée à part → pas d'injection SQL possible</span>
+$utilisateur = $req->fetch();
+if (!$utilisateur || !password_verify($mot_de_passe, $utilisateur['mot_de_passe'])) {
+    erreur('E-mail ou mot de passe incorrect', 401);
+}</pre>
+</section>
+
+<!-- ===================== 7. SÉCURITÉ ===================== -->
+<section class="chapitre">
+  <h1><span class="num">7</span>Sécurité et protection des données</h1>
+  <table>
+    <tr><th style="width:28%">Risque</th><th>Notre protection</th></tr>
+    <tr><td>Vol de la base</td><td>Mots de passe hachés en <b>bcrypt</b> (irréversible). Base accessible uniquement depuis le serveur (pas d'accès extérieur).</td></tr>
+    <tr><td>Injection SQL</td><td>Uniquement des <b>requêtes préparées</b> PDO.</td></tr>
+    <tr><td>Usurpation d'identité</td><td><b>Jeton signé</b> HMAC-SHA256 avec une clé secrète, expiration 30 jours ; vérification de la signature à chaque requête.</td></tr>
+    <tr><td>Accès aux données des autres</td><td>L'API vérifie chaque fois que l'utilisateur a le droit : propriétaire de la mission, participant du chat, client pour payer…</td></tr>
+    <tr><td>Interception sur le réseau</td><td>Tous les échanges en <b>HTTPS</b>.</td></tr>
+    <tr><td>Données incohérentes</td><td>Contraintes de la base (UNIQUE, CHECK, clés étrangères) + transactions.</td></tr>
+    <tr><td>Domicile exposé</td><td>Adresse exacte jamais renvoyée par l'API ; seulement le quartier et une zone. Amélioration prévue : arrondir aussi les coordonnées GPS envoyées.</td></tr>
+    <tr><td>Fuite des secrets</td><td>Secrets seulement dans <code>config.php</code> sur le serveur ; rien dans l'app ni sur Git / GitHub.</td></tr>
+  </table>
+  <h2>Données personnelles (RGPD)</h2>
+  <ul>
+    <li><b>Minimisation</b> : on ne demande que ce qui sert (nom, e-mail, mot de passe ; téléphone facultatif ; zone pour les distances).</li>
+    <li><b>Consentement</b> : conditions générales acceptées à l'inscription, date enregistrée (<code>date_cgu</code>).</li>
+    <li><b>Droit à l'effacement</b> : grâce à <code>ON DELETE CASCADE</code>, supprimer un compte supprime ses données liées.</li>
+    <li><b>Permissions</b> du téléphone demandées au moment où elles servent (position, photos, caméra, notifications), avec un texte explicatif.</li>
+    <li><b>Pas de revente, pas de publicité</b>, données hébergées en Belgique (serveur de l'EPHEC).</li>
+  </ul>
+</section>
+
+<!-- ===================== 8. QUESTIONS ===================== -->
+<section class="chapitre">
+  <h1><span class="num">8</span>Questions probables à l'oral</h1>
+  <div class="question"><div class="q">Où sont stockées les données de l'application ?</div>Dans une base MySQL sur le serveur de l'EPHEC (base mobile12). Les photos sont des fichiers dans <code>api/uploads/</code> et la base garde leur URL. Le téléphone ne garde que le jeton de connexion, chiffré dans son coffre-fort.</div>
+  <div class="question"><div class="q">Comment avez-vous conçu la base ?</div>À partir du parcours : les noms sont devenus des entités, les verbes des relations. On a fait un modèle entité-relation, puis traduit en tables avec clés primaires et étrangères, ajouté les règles (UNIQUE, CHECK), et exécuté le script dans phpMyAdmin. Deux versions + petites évolutions.</div>
+  <div class="question"><div class="q">Pourquoi une table Candidature et pas une colonne dans Mission ?</div>Un bricoleur peut candidater à plusieurs missions et une mission recevoir plusieurs candidatures : c'est une relation plusieurs-à-plusieurs, qui demande une table de liaison. Elle a en plus ses propres informations (message, tarif, statut).</div>
+  <div class="question"><div class="q">Comment empêchez-vous de payer deux fois ?</div><code>Paiement.mission_id</code> est UNIQUE : la base refuse un 2e paiement. L'API attrape l'erreur et répond « Cette mission est déjà payée ».</div>
+  <div class="question"><div class="q">Comment la note moyenne est-elle calculée ?</div>Par un trigger MySQL qui s'exécute après chaque INSERT dans Avis et recalcule la moyenne de la personne notée.</div>
+  <div class="question"><div class="q">Pourquoi DECIMAL et pas FLOAT pour les prix ?</div>FLOAT fait des erreurs d'arrondi ; DECIMAL est exact au centime, indispensable pour l'argent et pour la règle CHECK montant_bricoleur = total − commission.</div>
+  <div class="question"><div class="q">Que se passe-t-il si un utilisateur supprime son compte ?</div>Ses missions, candidatures, messages et avis sont supprimés en cascade. Si c'était le bricoleur retenu d'une mission d'un autre client, la mission reste mais <code>bricoleur_id</code> devient vide (SET NULL).</div>
+  <div class="question"><div class="q">Pourquoi l'app n'accède-t-elle pas directement à la base ?</div>Il faudrait mettre le mot de passe de la base dans l'app, récupérable par n'importe qui. L'API vérifie l'identité et les droits ; et la base EPHEC n'accepte que les connexions locales.</div>
+  <div class="question"><div class="q">Les mots de passe sont-ils lisibles dans phpMyAdmin ?</div>Non, seulement leur hash bcrypt. D'ailleurs, taper un mot de passe en clair dans phpMyAdmin ne fonctionne pas : la connexion échoue car <code>password_verify</code> attend un hash.</div>
+</section>
+
+</body>
+</html>

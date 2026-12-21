@@ -1,0 +1,102 @@
+/* Feuille de style commune aux documents d'examen — design system Bricoloc */
+:root {
+  --terracotta: #E07A3E; --terracotta-pale: #FBEDE3; --terracotta-texte: #C25F22;
+  --ardoise: #2B3A42; --secondaire: #4e5e67; --discret: #8d99a1;
+  --fond: #F4F1EC; --bordure: #e7e1d8; --vert: #5B8C5A; --vert-pale: #E3EEE2; --rouge: #D9534F; --rouge-pale: #F8DEDD;
+}
+@page { size: A4; margin: 17mm 16mm 18mm 16mm;
+  @bottom-center { content: "Bricoloc — Groupe 12 — page " counter(page) " / " counter(pages);
+    font-family: Inter, sans-serif; font-size: 8pt; color: #8d99a1; } }
+@page couverture { margin: 0; @bottom-center { content: none; } }
+* { box-sizing: border-box; }
+body { font-family: Inter, sans-serif; font-size: 9.4pt; line-height: 1.5; color: var(--ardoise); margin: 0; }
+h1, h2, h3, h4 { font-family: Poppins, sans-serif; color: var(--ardoise); line-height: 1.25; }
+h1 { font-size: 18pt; margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 2px solid var(--terracotta); break-after: avoid; }
+h1 .num { color: var(--terracotta); margin-right: 2mm; }
+h2 { font-size: 12.5pt; margin: 6mm 0 2mm; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 2.5mm; }
+.chapitre { break-before: page; }
+code { font-family: "SF Mono", Menlo, monospace; font-size: 8.2pt; background: var(--fond); padding: 0.3mm 1.2mm; border-radius: 3px; }
+pre { font-family: "SF Mono", Menlo, monospace; font-size: 7.8pt; background: var(--ardoise); color: #F2EEE8; padding: 3mm 4mm; border-radius: 6px; white-space: pre-wrap; break-inside: avoid; margin: 2mm 0 4mm; line-height: 1.45; }
+pre .c { color: #F0A070; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.7pt; }
+th { background: var(--ardoise); color: #fff; text-align: left; font-weight: 600; padding: 1.6mm 2.2mm; }
+td { padding: 1.3mm 2.2mm; border-bottom: 1px solid var(--bordure); vertical-align: top; }
+tr { break-inside: avoid; }
+tr:nth-child(even) td { background: #faf8f5; }
+.encadre { background: var(--fond); border-left: 4px solid var(--terracotta); padding: 3mm 4mm; margin: 3mm 0 4mm; border-radius: 0 6px 6px 0; break-inside: avoid; }
+.encadre.vert { border-left-color: var(--vert); background: var(--vert-pale); }
+.encadre.rouge { border-left-color: var(--rouge); background: var(--rouge-pale); }
+.encadre > strong:first-child { display: block; margin-bottom: 1mm; font-family: Poppins; }
+.etiquette { display: inline-block; font-size: 7.6pt; font-weight: 600; padding: 0.4mm 1.8mm; border-radius: 3mm; background: var(--terracotta-pale); color: var(--terracotta-texte); white-space: nowrap; }
+.etiquette.vert { background: var(--vert-pale); color: #3f6b3e; }
+.etiquette.gris { background: #E4E1DC; color: var(--secondaire); }
+.etiquette.rouge { background: var(--rouge-pale); color: #B03A36; }
+ul, ol { margin: 0 0 3mm; padding-left: 5mm; } li { margin-bottom: 1mm; }
+.deux-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.petit { font-size: 8.3pt; color: var(--secondaire); }
+
+/* Couverture */
+.couverture { page: couverture; height: 297mm; display: flex; flex-direction: column; background: var(--fond); }
+.couverture .haut { flex: 1; padding: 34mm 22mm 0; }
+.couverture .marque { display: flex; align-items: center; gap: 5mm; }
+.couverture .marque svg { width: 24mm; height: 24mm; }
+.couverture .nom { font-family: Poppins; font-weight: 700; font-size: 36pt; letter-spacing: -0.5pt; }
+.couverture .slogan { font-size: 11pt; color: var(--secondaire); margin-top: 1mm; }
+.couverture .titre { margin-top: 26mm; font-family: Poppins; font-weight: 700; font-size: 25pt; line-height: 1.2; }
+.couverture .sous-titre { font-size: 11pt; color: var(--secondaire); margin-top: 3mm; max-width: 155mm; }
+.couverture .infos { margin-top: 14mm; display: grid; grid-template-columns: 34mm 1fr; gap: 2mm 4mm; font-size: 10pt; }
+.couverture .infos div:nth-child(odd) { color: var(--discret); }
+.couverture .bas { background: var(--ardoise); color: #fff; padding: 9mm 22mm; font-size: 9.5pt; }
+.couverture .bas strong { color: #F0A070; }
+
+/* Sommaire */
+.sommaire { list-style: none; padding: 0; margin: 4mm 0 0; }
+.sommaire li { display: flex; gap: 3mm; padding: 2.2mm 0; border-bottom: 1px dashed var(--bordure); font-size: 10.5pt; }
+.sommaire .n { color: var(--terracotta); font-weight: 700; width: 7mm; }
+.sommaire .desc { color: var(--discret); font-size: 8.6pt; margin-left: auto; text-align: right; }
+
+/* Schéma d'architecture */
+.archi { display: flex; align-items: stretch; margin: 3mm 0 5mm; break-inside: avoid; }
+.archi .bloc { flex: 1; border: 1.5px solid var(--ardoise); border-radius: 8px; padding: 3mm; background: #fff; }
+.archi .bloc.orange { border-color: var(--terracotta); background: var(--terracotta-pale); }
+.archi .bloc h4 { margin: 0 0 1.5mm; font-size: 9.5pt; }
+.archi .bloc p { font-size: 8pt; color: var(--secondaire); margin: 0; }
+.archi .fleche { width: 17mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 7.2pt; color: var(--secondaire); text-align: center; }
+.archi .fleche span { font-size: 15pt; color: var(--terracotta); line-height: 1; }
+
+/* Choix justifiés */
+.choix { border: 1px solid var(--bordure); border-radius: 8px; padding: 3mm 4mm; margin: 0 0 4mm; break-inside: avoid; background: #fff; }
+.choix h3 { margin: 0 0 1.5mm; display: flex; justify-content: space-between; gap: 3mm; }
+.choix h3 .etiquette { font-family: Inter; }
+.choix .ligne { display: grid; grid-template-columns: 26mm 1fr; gap: 2mm; margin-bottom: 1.2mm; }
+.choix .ligne b { color: var(--terracotta-texte); font-size: 8.4pt; }
+
+/* Questions d'oral */
+.question { border-left: 3px solid var(--ardoise); padding: 1.5mm 0 1.5mm 3.5mm; margin: 0 0 3mm; break-inside: avoid; }
+.question .q { font-weight: 700; font-family: Poppins; font-size: 9.4pt; margin-bottom: 0.8mm; }
+.question .q::before { content: "Q. "; color: var(--terracotta); }
+
+/* Flux étape par étape */
+.flux { display: flex; flex-wrap: wrap; gap: 1.5mm; align-items: center; margin: 2mm 0 4mm; break-inside: avoid; }
+.flux .etape { background: #fff; border: 1px solid var(--bordure); border-radius: 5px; padding: 1.4mm 2.4mm; font-size: 8.2pt; }
+.flux .etape.o { border-color: var(--terracotta); background: var(--terracotta-pale); }
+.flux .sep { color: var(--terracotta); font-weight: 700; }
+
+/* Chiffres clés */
+.chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 3mm 0 5mm; }
+.chiffres div { background: var(--fond); border-radius: 8px; padding: 3mm; text-align: center; }
+.chiffres b { display: block; font-family: Poppins; font-size: 17pt; color: var(--terracotta); line-height: 1.1; }
+.chiffres span { font-size: 7.8pt; color: var(--secondaire); }
+
+/* Schéma des tables */
+.mcd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin: 3mm 0 5mm; }
+.mcd .t { border: 1.5px solid var(--ardoise); border-radius: 7px; overflow: hidden; break-inside: avoid; background: #fff; }
+.mcd .t.o { border-color: var(--terracotta); }
+.mcd .t h4 { margin: 0; padding: 1.4mm 2.5mm; background: var(--ardoise); color: #fff; font-size: 9pt; }
+.mcd .t.o h4 { background: var(--terracotta); }
+.mcd .t ul { list-style: none; padding: 1.5mm 2.5mm; margin: 0; font-size: 7.6pt; font-family: "SF Mono", Menlo, monospace; }
+.mcd .t li { margin: 0 0 0.4mm; }
+.mcd .pk { color: var(--terracotta-texte); font-weight: 700; }
+.mcd .fk { color: #2F6690; }

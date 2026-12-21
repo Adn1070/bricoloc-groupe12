@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bricoloc — Document technique — Groupe 12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --terracotta: #E07A3E; --terracotta-pale: #FBEDE3; --terracotta-texte: #C25F22;
+    --ardoise: #2B3A42; --secondaire: #4e5e67; --discret: #8d99a1;
+    --fond: #F4F1EC; --bordure: #e7e1d8; --vert: #5B8C5A; --vert-pale: #E3EEE2; --rouge: #D9534F;
+  }
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm;
+    @bottom-center { content: "Bricoloc — Groupe 12 — Document technique — page " counter(page) " / " counter(pages);
+      font-family: Inter, sans-serif; font-size: 8pt; color: #8d99a1; } }
+  @page couverture { margin: 0; @bottom-center { content: none; } }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, sans-serif; font-size: 9.4pt; line-height: 1.5; color: var(--ardoise); margin: 0; }
+  h1, h2, h3 { font-family: Poppins, sans-serif; color: var(--ardoise); line-height: 1.25; }
+  h1 { font-size: 19pt; margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 2px solid var(--terracotta); break-after: avoid; }
+  h1 .num { color: var(--terracotta); margin-right: 2mm; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  .chapitre { break-before: page; }
+  code, .code { font-family: "SF Mono", Menlo, monospace; font-size: 8.4pt; background: var(--fond); padding: 0.3mm 1.2mm; border-radius: 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.8pt; break-inside: auto; }
+  th { background: var(--ardoise); color: #fff; text-align: left; font-weight: 600; padding: 1.8mm 2.2mm; }
+  td { padding: 1.3mm 2.2mm; border-bottom: 1px solid var(--bordure); vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #faf8f5; }
+  table.compact td { padding: 0.9mm 2mm; }
+  table.bloc { break-inside: avoid; }
+  .encadre { background: var(--fond); border-left: 4px solid var(--terracotta); padding: 3mm 4mm; margin: 3mm 0 4mm; border-radius: 0 6px 6px 0; break-inside: avoid; }
+  .encadre.vert { border-left-color: var(--vert); background: var(--vert-pale); }
+  .encadre strong:first-child { display: block; margin-bottom: 1mm; }
+  .etiquette { display: inline-block; font-size: 7.6pt; font-weight: 600; padding: 0.4mm 1.8mm; border-radius: 3mm; background: var(--terracotta-pale); color: var(--terracotta-texte); white-space: nowrap; }
+  .etiquette.vert { background: var(--vert-pale); color: #3f6b3e; }
+  .etiquette.gris { background: #E4E1DC; color: var(--secondaire); }
+  figure { margin: 3mm 0 5mm; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; border-radius: 6px; border: 1px solid var(--bordure); }
+  figcaption { font-size: 8.4pt; color: var(--discret); font-style: italic; margin-top: 1.5mm; }
+  ul { margin: 0 0 3mm; padding-left: 5mm; } li { margin-bottom: 1mm; }
+  .deux-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .petit { font-size: 8.4pt; color: var(--secondaire); }
+
+  /* Couverture */
+  .couverture { page: couverture; height: 297mm; display: flex; flex-direction: column; background: var(--fond); }
+  .couverture .haut { flex: 1; padding: 34mm 22mm 0; }
+  .couverture .marque { display: flex; align-items: center; gap: 5mm; }
+  .couverture .marque svg { width: 26mm; height: 26mm; }
+  .couverture .nom { font-family: Poppins; font-weight: 700; font-size: 40pt; letter-spacing: -0.5pt; }
+  .couverture .slogan { font-size: 12pt; color: var(--secondaire); margin-top: 1mm; }
+  .couverture .titre { margin-top: 24mm; font-family: Poppins; font-weight: 700; font-size: 24pt; line-height: 1.2; }
+  .couverture .sous-titre { font-size: 11pt; color: var(--secondaire); margin-top: 3mm; max-width: 150mm; }
+  .couverture .infos { margin-top: 14mm; display: grid; grid-template-columns: 36mm 1fr; gap: 2mm 4mm; font-size: 10pt; }
+  .couverture .infos div:nth-child(odd) { color: var(--discret); }
+  .couverture .bas { background: var(--ardoise); color: #fff; padding: 9mm 22mm; font-size: 9.5pt; }
+  .couverture .bas strong { color: #F0A070; }
+
+  /* Sommaire */
+  .sommaire { list-style: none; padding: 0; margin: 4mm 0 0; }
+  .sommaire li { display: flex; gap: 3mm; padding: 2.2mm 0; border-bottom: 1px dashed var(--bordure); font-size: 10.5pt; }
+  .sommaire .n { color: var(--terracotta); font-weight: 700; width: 7mm; }
+  .sommaire .desc { color: var(--discret); font-size: 8.6pt; margin-left: auto; text-align: right; }
+
+  /* Architecture */
+  .archi { display: flex; align-items: stretch; gap: 0; margin: 3mm 0 5mm; break-inside: avoid; }
+  .archi .bloc { flex: 1; border: 1.5px solid var(--ardoise); border-radius: 8px; padding: 3mm; background: #fff; }
+  .archi .bloc.orange { border-color: var(--terracotta); background: var(--terracotta-pale); }
+  .archi .bloc h4 { margin: 0 0 1.5mm; font-family: Poppins; font-size: 9.5pt; }
+  .archi .bloc p { font-size: 8pt; color: var(--secondaire); margin: 0; }
+  .archi .fleche { width: 18mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 7.4pt; color: var(--secondaire); text-align: center; }
+  .archi .fleche span { font-size: 15pt; color: var(--terracotta); line-height: 1; }
+
+  /* Captures */
+  .captures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 3mm 0 5mm; }
+  .captures figure { margin: 0; }
+  .captures img { border-radius: 10px; border: 1px solid var(--bordure); width: 100%; }
+  .captures figcaption { font-style: normal; color: var(--ardoise); font-size: 8pt; }
+  .captures figcaption b { color: var(--terracotta); }
+
+  /* Flux */
+  .flux { display: flex; flex-wrap: wrap; gap: 1.5mm; align-items: center; margin: 2mm 0 4mm; break-inside: avoid; }
+  .flux .etape { background: #fff; border: 1px solid var(--bordure); border-radius: 5px; padding: 1.4mm 2.4mm; font-size: 8.2pt; }
+  .flux .etape.api { border-color: var(--terracotta); background: var(--terracotta-pale); }
+  .flux .etape.sim { border-style: dashed; color: var(--secondaire); }
+  .flux .sep { color: var(--terracotta); font-weight: 700; }
+  .legende { font-size: 8pt; color: var(--secondaire); display: flex; gap: 5mm; margin-bottom: 3mm; }
+  .legende span::before { content: ""; display: inline-block; width: 3mm; height: 3mm; border-radius: 2px; margin-right: 1.5mm; vertical-align: -0.4mm; }
+  .legende .l-api::before { background: var(--terracotta-pale); border: 1px solid var(--terracotta); }
+  .legende .l-app::before { background: #fff; border: 1px solid var(--bordure); }
+  .legende .l-sim::before { background: #fff; border: 1px dashed var(--secondaire); }
+
+  /* Fiche store */
+  .store { display: grid; grid-template-columns: 30mm 1fr; gap: 5mm; align-items: start; margin-bottom: 4mm; }
+  .store img { width: 30mm; border-radius: 7mm; border: 1px solid var(--bordure); }
+  .compteur { font-size: 7.6pt; color: var(--discret); }
+</style>
+</head>
+<body>
+
+<!-- ===================== COUVERTURE ===================== -->
+<section class="couverture">
+  <div class="haut">
+    <div class="marque">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M2.5 11.5 12 3l9.5 8.5M5 9.5V21h14V9.5" stroke="#E07A3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(6.6 9.4) scale(0.45)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" stroke="#2B3A42" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </svg>
+      <div>
+        <div class="nom">Brico<span style="color:#E07A3E">Loc</span></div>
+        <div class="slogan">Des voisins pour tous vos petits travaux</div>
+      </div>
+    </div>
+    <div class="titre">Document technique<br>Livrable final</div>
+    <div class="sous-titre">Technologies, maquettes, base de données, workflow de l'application, préparation de la fiche store et comptes de test.</div>
+    <div class="infos">
+      <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC Louvain-la-Neuve</div>
+      <div>Application</div><div>Brico Loc · version 1.0.0 (Android, build 1) · <code>be.bricoloc.app</code></div>
+      <div>Fichier remis</div><div><code>Brico-Loc-v1.0.0.apk</code></div>
+      <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
+      <div>Année</div><div>2026-2027</div>
+    </div>
+  </div>
+  <div class="bas"><strong>En une phrase :</strong> Bricoloc met en relation des habitants de Bruxelles qui ont un petit travail à faire (monter un meuble, fixer une étagère…) avec des bricoleurs du quartier, qui candidatent ; la plateforme prend une commission fixe de 15 %.</div>
+</section>
+
+<!-- ===================== SOMMAIRE ===================== -->
+<section>
+  <h1>Sommaire</h1>
+  <ul class="sommaire">
+    <li><span class="n">1</span>Présentation de l'application<span class="desc">concept, rôles, état de la V1</span></li>
+    <li><span class="n">2</span>Librairies et technologies utilisées<span class="desc">stack, bibliothèques, architecture, API</span></li>
+    <li><span class="n">3</span>Maquettes de l'application<span class="desc">design system, wireframes, mockups</span></li>
+    <li><span class="n">4</span>Schéma de la base de données<span class="desc">10 tables, relations, contraintes</span></li>
+    <li><span class="n">5</span>Workflow de l'application<span class="desc">flux utilisateur, captures, fonctions natives</span></li>
+    <li><span class="n">6</span>Préparation de la publication sur les stores<span class="desc">fiche, mots-clés, âge, données collectées</span></li>
+    <li><span class="n">7</span>Comptes de test<span class="desc">identifiants et scénario de test</span></li>
+    <li><span class="n">8</span>Installation de l'APK et limites connues<span class="desc">ce qui fonctionne, ce qui reste</span></li>
+  </ul>
+
+  </section>
+<section class="chapitre">
+  <h1><span class="num">1</span>Présentation de l'application</h1>
+  <p><strong>Bricoloc</strong> est une place de marché de petits travaux entre voisins, pensée pour Bruxelles (Ixelles, Schaerbeek, Saint-Gilles…). Un <strong>client</strong> publie une mission : titre, description, jusqu'à 3 photos, prix proposé, adresse choisie sur une carte, durée estimée et matériel. Les <strong>bricoleurs</strong> du quartier voient la mission et <strong>candidatent</strong> avec un message, une date et une heure de disponibilité précises et, s'ils le souhaitent, leur tarif. Le client choisit un candidat ; les autres sont automatiquement refusés. Ils s'organisent ensuite par le chat (ou WhatsApp), suivent la mission par étapes, le client paie après réalisation et chacun laisse un avis de 1 à 5 étoiles.</p>
+  <table>
+    <tr><th style="width:28%">Élément</th><th>Choix</th></tr>
+    <tr><td>Rôles</td><td><b>Client</b> (publie), <b>Bricoleur</b> (candidate) ou <b>Les deux</b> (bascule de mode depuis le profil).</td></tr>
+    <tr><td>Modèle économique</td><td>Commission fixe de <b>15 %</b>, affichée avant le paiement. Exemple : mission à 50,00 € → 7,50 € pour la plateforme, 42,50 € pour le bricoleur.</td></tr>
+    <tr><td>Statuts d'une mission</td><td><span class="etiquette gris">Publiée</span> <span class="etiquette">En candidature</span> <span class="etiquette" style="background:#DCE9F5;color:#2F6690">Acceptée</span> <span class="etiquette" style="background:#2B3A42;color:#fff">En cours</span> <span class="etiquette" style="background:#5B8C5A;color:#fff">Terminée</span> <span class="etiquette" style="background:#F8DEDD;color:#B03A36">Annulée / Refusée</span></td></tr>
+    <tr><td>Plateformes</td><td>Une seule base de code pour Android et iPhone. <b>Livré : APK Android</b> signé. iPhone : testé avec Expo Go et sur le simulateur iOS d'Xcode (la distribution demande un compte Apple Developer payant).</td></tr>
+  </table>
+  <div class="encadre vert"><strong>État de la V1 livrée</strong>Le parcours principal est <b>entièrement relié à la base de données en ligne</b> : inscription, connexion, publication avec photos, liste des missions, candidature avec date précise, acceptation ou refus par le client, notifications. Les étapes suivantes (rendez-vous, paiement, avis, chat) sont présentes dans l'application et fonctionnent en démonstration, mais ne sont pas encore enregistrées sur le serveur (voir partie 8).</div>
+</section>
+
+<!-- ===================== 2. TECHNOLOGIES ===================== -->
+<section class="chapitre">
+  <h1><span class="num">2</span>Librairies et technologies utilisées</h1>
+  <h2>2.1 Architecture générale</h2>
+  <div class="archi">
+    <div class="bloc orange"><h4>Application mobile</h4><p>React Native + Expo SDK 58, JavaScript. APK Android, iPhone via Expo Go / Xcode.</p></div>
+    <div class="fleche"><span>⇄</span>HTTPS<br>JSON + jeton</div>
+    <div class="bloc"><h4>API PHP</h4><p>mobile12.mob23.ephec.be/api — 10 fichiers PHP, PDO, requêtes préparées.</p></div>
+    <div class="fleche"><span>⇄</span>PDO<br>localhost</div>
+    <div class="bloc"><h4>Base MySQL</h4><p>MariaDB 10.5 « mobile12 », 10 tables, gérée avec phpMyAdmin.</p></div>
+  </div>
+  <p>L'application <b>ne se connecte jamais directement à la base</b> : toutes les lectures et écritures passent par l'API, qui vérifie l'identité de l'utilisateur et ses droits avant chaque action. Pour les notifications push, l'API envoie le message au service gratuit d'Expo, qui le transmet à Apple ou Google, puis au téléphone.</p>
+
+  <h2>2.2 Outils de développement</h2>
+  <table>
+    <tr><th style="width:24%">Outil</th><th style="width:20%">Version</th><th>Rôle dans le projet</th></tr>
+    <tr><td>Node.js / npm</td><td>24 / 11</td><td>Exécute les outils Expo et installe les bibliothèques.</td></tr>
+    <tr><td>Expo SDK</td><td>58 (React Native 0.88.1, React 19.3)</td><td>Cadre de travail au-dessus de React Native : modules natifs prêts à l'emploi, serveur de développement.</td></tr>
+    <tr><td>Expo Go</td><td>SDK 58</td><td>Test en direct sur téléphone pendant le développement (QR code, rechargement immédiat).</td></tr>
+    <tr><td>EAS Build</td><td>eas-cli 16+</td><td>Compilation de l'APK Android dans le cloud d'Expo et gestion de la clé de signature.</td></tr>
+    <tr><td>Xcode</td><td>27.2</td><td>Compilation iPhone locale et simulateur iOS (captures de ce document).</td></tr>
+    <tr><td>WebStorm</td><td>JetBrains</td><td>Éditeur de code, terminaux (Expo dans un onglet, commandes dans l'autre).</td></tr>
+    <tr><td>Git</td><td>dépôt local</td><td>Historique des versions : un commit par étape qui fonctionne.</td></tr>
+    <tr><td>FileZilla / phpMyAdmin</td><td>—</td><td>Envoi de l'API par FTP sur l'hébergement EPHEC ; création et suivi de la base.</td></tr>
+    <tr><td>Claude Code</td><td>assistant IA</td><td>Aide à la génération et au débogage du code, avec la méthode Reproduire → Comprendre → Valider.</td></tr>
+  </table>
+
+  <h2>2.3 Bibliothèques de l'application</h2>
+  <table>
+    <tr><th style="width:27%">Bibliothèque</th><th style="width:14%">Domaine</th><th>Utilisation dans Bricoloc</th></tr>
+    <tr><td><code>react-native</code> 0.88</td><td>Interface</td><td>Composants de base (listes, champs, boutons) rendus en composants natifs iOS et Android.</td></tr>
+    <tr><td><code>expo-router</code></td><td>Navigation</td><td>Point d'entrée (connexion, accueil). La navigation interne est une pile d'écrans maison (<code>main-app.js</code>) qui garde la barre du bas et l'état au même endroit.</td></tr>
+    <tr><td><code>expo-image-picker</code></td><td>Natif</td><td>Appareil photo et galerie : 3 photos par mission, photo de profil, photos dans le chat.</td></tr>
+    <tr><td><code>expo-image-manipulator</code></td><td>Natif</td><td>Réduit chaque photo à 1200 px avant l'envoi (~200 Ko au lieu de 3–5 Mo) : envoi rapide en 4G/5G.</td></tr>
+    <tr><td><code>expo-location</code></td><td>Natif</td><td>Position GPS à l'ouverture de l'accueil pour calculer la distance des missions (formule de Haversine).</td></tr>
+    <tr><td><code>react-native-maps</code></td><td>Natif</td><td>Carte pour choisir l'adresse ; zone approximative sur le détail pour protéger l'adresse exacte.</td></tr>
+    <tr><td><code>expo-notifications</code></td><td>Natif</td><td>Notifications locales et <b>push</b> (nouvelle candidature, candidature acceptée ou refusée…).</td></tr>
+    <tr><td><code>expo-haptics</code></td><td>Natif</td><td>Vibrations : succès (publier, candidater, accepter), sélection (filtres, calendrier), alerte.</td></tr>
+    <tr><td><code>expo-secure-store</code></td><td>Sécurité</td><td>Garde le jeton de connexion dans le coffre-fort chiffré du téléphone (Keychain / Keystore).</td></tr>
+    <tr><td><code>expo-device</code>, <code>expo-constants</code></td><td>Système</td><td>Infos appareil pour le journal des bugs ; identifiant du projet pour les push.</td></tr>
+    <tr><td><code>expo-clipboard</code></td><td>Natif</td><td>Copie d'informations dans le presse-papiers.</td></tr>
+    <tr><td><code>expo-font</code> + Poppins / Inter</td><td>Design</td><td>Typographie du design system (titres Poppins, textes Inter).</td></tr>
+    <tr><td><code>react-native-svg</code>, <code>@expo/vector-icons</code></td><td>Design</td><td>Logo vectoriel (maison + clé), icônes au trait Feather.</td></tr>
+    <tr><td><code>react-native-reanimated</code>, <code>gesture-handler</code>, <code>safe-area-context</code></td><td>Interface</td><td>Animations, gestes et respect des zones de l'écran (encoche, barre d'accueil).</td></tr>
+  </table>
+
+  <h2>2.4 L'API PHP</h2>
+  <p>Chaque fichier répond toujours en JSON (<code>{"ok": true, …}</code> ou <code>{"ok": false, "erreur": "…"}</code>) avec le bon code HTTP.</p>
+  <table>
+    <tr><th style="width:22%">Fichier</th><th>Rôle</th></tr>
+    <tr><td><code>inscription.php</code></td><td>Création de compte : mot de passe ≥ 8 caractères, e-mail unique, mot de passe <b>haché en bcrypt</b> (<code>password_hash</code>).</td></tr>
+    <tr><td><code>connexion.php</code></td><td>Vérifie le mot de passe (<code>password_verify</code>) et renvoie un <b>jeton signé</b> valable 30 jours. Message neutre en cas d'échec.</td></tr>
+    <tr><td><code>missions.php</code></td><td>Liste des missions ouvertes (avec photos et nombre de candidatures), détail, publication (clients uniquement).</td></tr>
+    <tr><td><code>photos.php</code></td><td>Reçoit une photo, vérifie le propriétaire et le format (JPG/PNG), 3 maximum, la réduit et l'enregistre.</td></tr>
+    <tr><td><code>candidatures.php</code></td><td>Candidater, accepter (transaction : la candidature est acceptée, les autres refusées, la mission passe « Acceptée »), refuser, synchroniser.</td></tr>
+    <tr><td><code>push.php</code></td><td>Enregistre l'« adresse » push du téléphone ; l'envoi se fait depuis <code>commun.php</code> via le service Expo.</td></tr>
+    <tr><td><code>journal.php</code> / <code>rapport.php</code></td><td>Journal des bugs : l'application envoie chaque erreur ; une page protégée affiche le rapport des dernières 24 h.</td></tr>
+    <tr><td><code>commun.php</code> / <code>config.php</code></td><td>Fonctions partagées (connexion PDO, jetons, réponses) ; <code>config.php</code> contient les accès et n'est jamais publié.</td></tr>
+  </table>
+
+  <h2>2.5 Choix de sécurité</h2>
+  <ul>
+    <li><b>Mots de passe</b> jamais stockés en clair : hachage bcrypt côté serveur, jamais renvoyés à l'application.</li>
+    <li><b>Jeton de connexion</b> signé (HMAC-SHA256 : identifiant + date d'expiration + signature) : impossible à modifier sans la clé secrète du serveur.</li>
+    <li><b>Droits vérifiés côté serveur</b> à chaque action : seul le propriétaire d'une mission peut y ajouter des photos ou accepter un candidat ; on ne peut pas candidater à sa propre mission.</li>
+    <li><b>Requêtes préparées</b> PDO partout : protection contre les injections SQL.</li>
+    <li><b>Adresse exacte</b> jamais renvoyée dans le détail public : seulement le quartier et une zone approximative.</li>
+    <li><b>Secrets</b> (accès à la base, clé de signature) uniquement dans <code>config.php</code> sur le serveur, ni dans l'application, ni dans Git.</li>
+  </ul>
+</section>
+
+<!-- ===================== 3. MAQUETTES ===================== -->
+<section class="chapitre">
+  <h1><span class="num">3</span>Maquettes de l'application</h1>
+  <p>Les maquettes ont été réalisées en séance 1 puis complétées. Elles définissent le design system appliqué à tous les écrans : <b>terracotta <code>#E07A3E</code></b> pour les actions, <b>ardoise <code>#2B3A42</code></b> pour les textes, fond crème <code>#F4F1EC</code>, vert <code>#5B8C5A</code> pour les succès et rouge <code>#D9534F</code> pour les alertes ; polices <b>Poppins</b> (titres) et <b>Inter</b> (textes). Un <b>mode nuit</b> (fond <code>#12181C</code>, cartes <code>#1C262C</code>) s'active depuis le profil.</p>
+  <figure><img src="images/design-system.png" style="max-height:150mm"><figcaption>Figure 1 — Mockup : logo, palette, typographie, composants et aperçu de l'application</figcaption></figure>
+</section>
+<section class="chapitre">
+  <h2 style="margin-top:0">3.2 Wireframes du parcours bricoleur</h2>
+  <figure><img src="images/wireframes.png"><figcaption>Figure 2 — Wireframes des 12 écrans du parcours bricoleur (connexion → avis du client)</figcaption></figure>
+  <h2>3.3 De la maquette à l'application</h2>
+  <table>
+    <tr><th style="width:30%">Écart avec les wireframes</th><th>Pourquoi</th></tr>
+    <tr><td>Disponibilité : un <b>calendrier</b> (jour + heure) au lieu de 3 tuiles « Aujourd'hui / Demain / Cette semaine »</td><td>Le client sait exactement quand le bricoleur peut venir ; moins d'allers-retours dans le chat.</td></tr>
+    <tr><td>Badge « Publiée » en gris au lieu de « Ouverte » en vert</td><td>Le vert est réservé aux statuts positifs (terminée, paiement reçu) : cohérence du design system.</td></tr>
+    <tr><td>Publication par un <b>bouton flottant « + »</b></td><td>Action principale du client toujours accessible depuis l'accueil, sans onglet dédié.</td></tr>
+    <tr><td>Icône d'application dessinée à partir du logo de l'app</td><td>Même maison terracotta et même clé ardoise que dans l'application, sur fond crème.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 4. BASE DE DONNÉES ===================== -->
+<section class="chapitre">
+  <h1><span class="num">4</span>Schéma de la base de données</h1>
+  <p>Base MySQL (MariaDB) <code>mobile12</code> sur l'hébergement de l'école : <b>10 tables</b>, toutes en InnoDB (clés étrangères) et en <code>utf8mb4</code> (accents et émojis).</p>
+  <figure>
+  <svg viewBox="0 0 760 470" width="100%" font-family="Inter, sans-serif" font-size="9.5">
+    <defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#E07A3E"/></marker></defs>
+    <!-- Relations -->
+    <g stroke="#E07A3E" stroke-width="1.4" fill="none">
+      <path d="M190 120 H285" marker-end="url(#p)"/>
+      <path d="M190 150 C240 150 240 215 285 215" marker-end="url(#p)"/>
+      <path d="M455 95 H560" marker-end="url(#p)"/>
+      <path d="M455 150 C510 150 510 245 560 245" marker-end="url(#p)"/>
+      <path d="M100 205 V300 C100 330 120 340 150 340 H285" marker-end="url(#p)"/>
+      <path d="M370 260 V300" marker-end="url(#p)"/>
+      <path d="M455 200 C520 200 520 380 560 380" marker-end="url(#p)"/>
+      <path d="M100 205 V400 H285" marker-end="url(#p)"/>
+      <path d="M60 205 V430 H130" marker-end="url(#p)"/>
+    </g>
+    <!-- Tables -->
+    <g>
+      <rect x="10" y="40" width="180" height="165" rx="7" fill="#fff" stroke="#2B3A42" stroke-width="1.5"/><rect x="10" y="40" width="180" height="22" rx="7" fill="#2B3A42"/><text x="20" y="55" fill="#fff" font-weight="700">Utilisateur</text>
+      <text x="20" y="78">🔑 id</text><text x="20" y="92">nom, email (unique)</text><text x="20" y="106">mot_de_passe (bcrypt)</text><text x="20" y="120">role : client | bricoleur | les_deux</text><text x="20" y="134">quartier, latitude, longitude</text><text x="20" y="148">note_moyenne (trigger)</text><text x="20" y="162">push_token, photo_profil</text><text x="20" y="176">telephone, date_creation</text>
+      <rect x="285" y="40" width="170" height="220" rx="7" fill="#fff" stroke="#2B3A42" stroke-width="1.5"/><rect x="285" y="40" width="170" height="22" rx="7" fill="#E07A3E"/><text x="295" y="55" fill="#fff" font-weight="700">Mission</text>
+      <text x="295" y="78">🔑 id</text><text x="295" y="92">→ client_id (Utilisateur)</text><text x="295" y="106">→ bricoleur_id (accepté)</text><text x="295" y="120">titre, description</text><text x="295" y="134">prix_propose</text><text x="295" y="148">duree_estimee, materiel</text><text x="295" y="162">quartier, adresse (privée)</text><text x="295" y="176">latitude, longitude</text><text x="295" y="190">statut (7 valeurs)</text><text x="295" y="204">date_rendez_vous</text><text x="295" y="218">date_creation</text>
+      <rect x="560" y="40" width="190" height="80" rx="7" fill="#fff" stroke="#2B3A42" stroke-width="1.5"/><rect x="560" y="40" width="190" height="22" rx="7" fill="#2B3A42"/><text x="570" y="55" fill="#fff" font-weight="700">Photo_Mission</text>
+      <text x="570" y="78">→ mission_id</text><text x="570" y="92">url (photo sur le serveur)</text><text x="570" y="106">ordre (1 à 3)</text>
+      <rect x="560" y="160" width="190" height="150" rx="7" fill="#fff" stroke="#E07A3E" stroke-width="1.8"/><rect x="560" y="160" width="190" height="22" rx="7" fill="#E07A3E"/><text x="570" y="175" fill="#fff" font-weight="700">Candidature</text>
+      <text x="570" y="198">→ mission_id, → bricoleur_id</text><text x="570" y="212">message (≤ 500)</text><text x="570" y="226">disponibilite (enum)</text><text x="570" y="240" font-weight="700" fill="#C25F22">date_disponible ✦ nouveau</text><text x="570" y="254">tarif_propose</text><text x="570" y="268">statut : en_attente | acceptee | refusee</text><text x="570" y="282">unique (mission, bricoleur)</text>
+      <rect x="285" y="300" width="170" height="70" rx="7" fill="#fff" stroke="#2B3A42" stroke-width="1.5"/><rect x="285" y="300" width="170" height="22" rx="7" fill="#2B3A42"/><text x="295" y="315" fill="#fff" font-weight="700">Paiement</text>
+      <text x="295" y="338">→ mission_id (unique)</text><text x="295" y="352">total, commission 15 %, net</text>
+      <rect x="560" y="340" width="190" height="70" rx="7" fill="#fff" stroke="#2B3A42" stroke-width="1.5"/><rect x="560" y="340" width="190" height="22" rx="7" fill="#2B3A42"/><text x="570" y="355" fill="#fff" font-weight="700">Avis</text>
+      <text x="570" y="378">→ mission, → auteur, → destinataire</text><text x="570" y="392">note (1 à 5), commentaire</text>
+      <rect x="285" y="385" width="170" height="70" rx="7" fill="#fff" stroke="#2B3A42" stroke-width="1.5"/><rect x="285" y="385" width="170" height="22" rx="7" fill="#2B3A42"/><text x="295" y="400" fill="#fff" font-weight="700">Message · Favori</text>
+      <text x="295" y="423">chat (texte, image, système)</text><text x="295" y="437">missions mises en favori</text>
+      <rect x="130" y="405" width="140" height="58" rx="7" fill="#fff" stroke="#2B3A42" stroke-width="1.5"/><rect x="130" y="405" width="140" height="22" rx="7" fill="#2B3A42"/><text x="140" y="420" fill="#fff" font-weight="700">Notification</text>
+      <text x="140" y="443">→ utilisateur_id, lu</text>
+      <rect x="10" y="240" width="160" height="120" rx="7" fill="#FBEDE3" stroke="#E07A3E" stroke-width="1.5" stroke-dasharray="4 3"/><text x="20" y="257" font-weight="700" fill="#C25F22">Journal_Erreur ✦ nouveau</text>
+      <text x="20" y="276">niveau : erreur | plantage | api</text><text x="20" y="290">message, details</text><text x="20" y="304">ecran, plateforme</text><text x="20" y="318">version_app</text><text x="20" y="332">→ utilisateur_id</text><text x="20" y="346">date_creation</text>
+    </g>
+  </svg>
+  <figcaption>Figure 3 — Schéma relationnel (→ = clé étrangère ; ✦ = ajouté en séance 3)</figcaption>
+  </figure>
+  <h2>4.2 Règles garanties par la base</h2>
+  <table>
+    <tr><th style="width:32%">Règle</th><th>Comment</th></tr>
+    <tr><td>Un bricoleur ne candidate qu'une fois par mission</td><td>Contrainte <code>UNIQUE (mission_id, bricoleur_id)</code> ; l'API répond « Tu as déjà candidaté » (code 409).</td></tr>
+    <tr><td>Un seul paiement par mission, montants cohérents</td><td><code>UNIQUE (mission_id)</code> et <code>CHECK montant_bricoleur = total − commission</code>, commission de 15 %.</td></tr>
+    <tr><td>Un seul avis par personne et par mission</td><td><code>UNIQUE (mission_id, auteur_id)</code>, note entre 1 et 5 (<code>CHECK</code>).</td></tr>
+    <tr><td>Note moyenne toujours à jour</td><td>Trigger <code>trg_avis_note_moyenne</code> recalculé à chaque nouvel avis.</td></tr>
+    <tr><td>Acceptation d'un candidat cohérente</td><td>Transaction : candidature acceptée + autres refusées + mission « acceptée » avec son bricoleur, tout ou rien.</td></tr>
+    <tr><td>Suppression d'un compte</td><td>Clés étrangères <code>ON DELETE CASCADE</code> (missions, candidatures) ou <code>SET NULL</code> (journal des bugs).</td></tr>
+  </table>
+  <p class="petit">Évolutions depuis la 2e soumission : table <code>Journal_Erreur</code> (suivi des bugs rencontrés sur les téléphones) et colonne <code>Candidature.date_disponible</code> (date et heure précises choisies dans le calendrier).</p>
+</section>
+
+<!-- ===================== 5. WORKFLOW ===================== -->
+<section class="chapitre">
+  <h1><span class="num">5</span>Workflow de l'application</h1>
+  <h2>5.1 Flux utilisateur</h2>
+  <div class="legende"><span class="l-api">enregistré sur le serveur</span><span class="l-app">dans l'application</span><span class="l-sim">démonstration (pas encore sur le serveur)</span></div>
+  <h3>Côté client</h3>
+  <div class="flux">
+    <span class="etape api">Inscription / connexion</span><span class="sep">→</span><span class="etape app">Accueil</span><span class="sep">→</span><span class="etape api">Publier (photos, carte, prix)</span><span class="sep">→</span><span class="etape api">Notification : nouvelle candidature</span><span class="sep">→</span><span class="etape api">Accepter / refuser</span><span class="sep">→</span><span class="etape sim">Chat · rendez-vous</span><span class="sep">→</span><span class="etape sim">Suivi</span><span class="sep">→</span><span class="etape sim">Paiement (15 %)</span><span class="sep">→</span><span class="etape sim">Avis</span>
+  </div>
+  <h3>Côté bricoleur</h3>
+  <div class="flux">
+    <span class="etape api">Inscription / connexion</span><span class="sep">→</span><span class="etape api">Missions autour de moi (distance, filtres)</span><span class="sep">→</span><span class="etape app">Détail</span><span class="sep">→</span><span class="etape api">Candidater (message, calendrier, tarif)</span><span class="sep">→</span><span class="etape api">Notification : acceptée / refusée</span><span class="sep">→</span><span class="etape sim">Chat</span><span class="sep">→</span><span class="etape sim">Fin du travail</span><span class="sep">→</span><span class="etape sim">Paiement reçu</span><span class="sep">→</span><span class="etape sim">Avis</span>
+  </div>
+  <h2>5.2 Captures de l'application finale</h2>
+  <p>Captures réalisées sur la version compilée de l'application (simulateur iPhone, iOS 27), connectée à la base de données en ligne.</p>
+  <div class="captures">
+    <figure><img src="images/01-connexion.png"><figcaption><b>1.</b> Connexion et choix du rôle</figcaption></figure>
+    <figure><img src="images/02-accueil.png"><figcaption><b>2.</b> Accueil : missions de la base, filtres, bouton « + »</figcaption></figure>
+    <figure><img src="images/05-publier.png"><figcaption><b>3.</b> Publier une mission (photos, prix, carte)</figcaption></figure>
+    <figure><img src="images/03-detail.png"><figcaption><b>4.</b> Détail d'une mission (bricoleur), zone approximative</figcaption></figure>
+    <figure><img src="images/04-candidature.png"><figcaption><b>5.</b> Candidature : calendrier jour + heure</figcaption></figure>
+    <figure><img src="images/06-candidatures.png"><figcaption><b>6.</b> Candidatures reçues : accepter ou refuser</figcaption></figure>
+    <figure><img src="images/07-mes-missions.png"><figcaption><b>7.</b> Mes missions : statut et nombre de candidatures</figcaption></figure>
+    <figure><img src="images/08-profil.png"><figcaption><b>8.</b> Profil : note, statistiques, mode client / bricoleur</figcaption></figure>
+  </div>
+  <p class="petit">Les écrans 6 et 7 montrent une mission de démonstration intégrée à l'application ; les écrans 2 à 5 affichent des missions réellement enregistrées dans la base.</p>
+</section>
+
+<section class="chapitre">
+  <h2 style="margin-top:0">5.3 Fonctions natives et comportements</h2>
+  <p>Chaque fonction native est déclenchée à un moment utile du parcours. Le tableau décrit aussi ce qui se passe <b>si l'utilisateur refuse une autorisation</b> ou si le réseau tombe.</p>
+  <table>
+    <tr><th style="width:15%">Fonction</th><th style="width:38%">Quand ?</th><th>Si refus ou problème</th></tr>
+    <tr><td>Appareil photo / galerie</td><td>Publier une mission (3 photos), photo de profil, chat. Choix entre « Prendre une photo » et « Galerie ».</td><td>Alerte « Permission refusée — l'accès à la caméra est nécessaire » ; la galerie reste utilisable et les photos sont facultatives : la mission peut être publiée sans photo.</td></tr>
+    <tr><td>Localisation</td><td>À l'ouverture de l'accueil, pour afficher la distance de chaque mission et le filtre « &lt; 5 km ».</td><td>Les distances sont calculées depuis la zone du profil ; un lien « Active la localisation… » ouvre les Réglages de l'application. À la publication : « Choisis plutôt le lieu sur la carte ».</td></tr>
+    <tr><td>Carte</td><td>Choix de l'adresse de la mission en déplaçant un repère ; zone approximative sur le détail.</td><td>Le quartier reste obligatoire ; l'adresse exacte n'est jamais montrée aux autres.</td></tr>
+    <tr><td>Vibration</td><td>Succès : publier, candidater, accepter, payer. Sélection : filtres, jours et heures du calendrier. Légère : refuser une candidature.</td><td>Aucune permission ; si le téléphone est en mode silencieux sans vibration, rien ne se passe.</td></tr>
+    <tr><td>Notifications</td><td>Nouvelle candidature (client), candidature acceptée ou refusée (bricoleur). Toucher la notification ouvre la bonne mission.</td><td>Sans autorisation, l'information reste visible dans « Mes missions » (badge de statut).</td></tr>
+    <tr><td>Coffre-fort (Secure Store)</td><td>À la connexion : le jeton est rangé de façon chiffrée ; on reste connecté après avoir fermé l'app.</td><td>Déconnexion : jeton effacé du téléphone et adresse push retirée du serveur.</td></tr>
+    <tr><td>Réseau</td><td>Toutes les données passent par l'API ; rechargement en tirant la liste vers le bas, et toutes les 10 s.</td><td>Message clair (« Impossible de joindre le serveur… ») ; les missions déjà affichées restent ; une photo est réessayée une fois.</td></tr>
+  </table>
+  <h2>5.4 Suivi des bugs</h2>
+  <p>Chaque plantage d'écran affiche « Oups, un problème est survenu » avec un bouton <b>Réessayer</b> au lieu d'une page blanche. Les erreurs (plantage, erreur de code, serveur injoignable, photo refusée…) sont envoyées automatiquement dans la table <code>Journal_Erreur</code> avec l'écran, le téléphone, la version et l'utilisateur. Une page de rapport protégée regroupe les bugs des dernières 24 h. C'est grâce à ce suivi et à la méthode <b>Reproduire → Comprendre → Valider</b> que le bug d'envoi des photos (incompatibilité du SDK 58) a été trouvé et corrigé.</p>
+</section>
+
+<!-- ===================== 6. STORE ===================== -->
+<section class="chapitre">
+  <h1><span class="num">6</span>Préparation de la publication sur les stores</h1>
+  <div class="store">
+    <img src="images/icone-store.png">
+    <table style="margin:0">
+      <tr><th style="width:32%">Champ</th><th>Valeur proposée</th></tr>
+      <tr><td>Titre de l'application</td><td><b>Brico Loc</b> <span class="compteur">(9 / 30 car.)</span></td></tr>
+      <tr><td>Sous-titre (App Store)</td><td>Petits travaux entre voisins <span class="compteur">(28 / 30 car.)</span></td></tr>
+      <tr><td>Identifiant</td><td><code>be.bricoloc.app</code> · version 1.0.0 (build 1)</td></tr>
+      <tr><td>Catégorie</td><td>Maison et décoration (Google Play) · Style de vie (App Store)</td></tr>
+      <tr><td>Logo / icône</td><td>Maison terracotta et clé ardoise sur fond crème, 512 × 512 px (Play) et 1024 × 1024 px (App Store)</td></tr>
+      <tr><td>Prix</td><td>Gratuit ; commission de 15 % prélevée sur les missions payées</td></tr>
+    </table>
+  </div>
+  <h3>Description courte (Google Play, 80 caractères max.)</h3>
+  <div class="encadre">Un meuble à monter ? Trouvez un bricoleur de votre quartier en quelques minutes. <span class="compteur">(79 car.)</span></div>
+  <h3>Description longue</h3>
+  <div class="encadre" style="border-left-color:#2B3A42">
+    <p><b>Brico Loc met en relation les habitants de Bruxelles qui ont un petit travail à faire avec des bricoleurs de leur quartier.</b></p>
+    <p>Une étagère à fixer, une armoire IKEA à monter, un robinet qui fuit ? Publiez votre mission en une minute : une description, jusqu'à 3 photos, le prix que vous proposez et l'adresse sur la carte. Les bricoleurs autour de vous sont prévenus et vous envoient leur candidature avec un message, leur disponibilité précise et, s'ils le souhaitent, leur tarif.</p>
+    <p>Comparez les profils et les avis, acceptez le bricoleur qui vous convient et organisez-vous par le chat ou WhatsApp. Suivez l'avancement de la mission étape par étape, payez une fois le travail terminé et laissez un avis.</p>
+    <p><b>Vous êtes bricoleur ?</b> Trouvez des missions près de chez vous, triées par distance et par prix, et gagnez un complément de revenu en aidant vos voisins.</p>
+    <p>• Missions géolocalisées (Ixelles, Schaerbeek, Saint-Gilles…) · Notifications à chaque nouvelle candidature · Calendrier de disponibilité · Mode nuit · Commission transparente de 15 %, affichée avant le paiement. Votre adresse exacte n'est jamais montrée publiquement.</p>
+  </div>
+  <h3>Mots-clés (App Store, 100 caractères max.)</h3>
+  <div class="encadre">bricolage,bricoleur,petits travaux,montage meuble,voisin,Bruxelles,réparation,service,jobs,maison <span class="compteur">(98 car.)</span></div>
+  <h3>Classification par âge</h3>
+  <table class="bloc">
+    <tr><th style="width:32%">Store</th><th>Classification et justification</th></tr>
+    <tr><td>Google Play (IARC)</td><td><b>PEGI 3 / Tout public</b>, avec la mention « Les utilisateurs interagissent » (chat entre utilisateurs). Aucun contenu violent, sexuel ni jeu d'argent.</td></tr>
+    <tr><td>App Store</td><td><b>12+</b> conseillé : messages échangés entre utilisateurs non modérés en temps réel. Les comptes sont réservés aux adultes dans les conditions d'utilisation (contrats de service et paiements).</td></tr>
+  </table>
+</section>
+<section>
+  <h2>6.2 Données collectées (déclaration « Sécurité des données » / « Confidentialité »)</h2>
+  <table class="compact">
+    <tr><th style="width:20%">Donnée</th><th style="width:34%">Pourquoi</th><th style="width:16%">Obligatoire ?</th><th>Partage</th></tr>
+    <tr><td>Nom, e-mail</td><td>Créer et identifier le compte, afficher le nom sur les missions</td><td>Oui</td><td>Nom visible des autres utilisateurs ; e-mail jamais affiché</td></tr>
+    <tr><td>Mot de passe</td><td>Connexion</td><td>Oui</td><td>Aucun (haché en bcrypt, illisible même pour nous)</td></tr>
+    <tr><td>Téléphone</td><td>Contact WhatsApp avec le bricoleur accepté</td><td>Non</td><td>Seulement avec la personne de la mission acceptée</td></tr>
+    <tr><td>Position approximative et précise</td><td>Distance des missions, choix de l'adresse</td><td>Non (le quartier suffit)</td><td>Adresse exacte jamais publique ; seule une zone est montrée</td></tr>
+    <tr><td>Photos</td><td>Illustrer une mission, photo de profil, chat</td><td>Non</td><td>Visibles des utilisateurs de l'application</td></tr>
+    <tr><td>Messages, candidatures, avis</td><td>Fonctionnement du service</td><td>Oui pour utiliser le service</td><td>Avec les personnes concernées par la mission</td></tr>
+    <tr><td>Identifiant de notification</td><td>Envoyer les notifications push</td><td>Non</td><td>Service Expo → Apple / Google, uniquement pour l'envoi</td></tr>
+    <tr><td>Rapports de plantage</td><td>Corriger les bugs (écran, modèle de téléphone, version)</td><td>Automatique</td><td>Aucun : stockés sur notre serveur</td></tr>
+  </table>
+  <p>Toutes les données transitent en <b>HTTPS</b>. Aucune publicité, aucun suivi publicitaire, aucune revente de données. L'utilisateur peut demander la suppression de son compte et de toutes ses données (droit à l'effacement, RGPD).</p>
+  <h3>Autorisations demandées par l'application</h3>
+  <table>
+    <tr><th style="width:24%">Autorisation</th><th>Texte affiché à l'utilisateur</th></tr>
+    <tr><td>Localisation</td><td>« Brico Loc utilise ta position pour afficher les missions près de chez toi. »</td></tr>
+    <tr><td>Appareil photo</td><td>« Brico Loc utilise l'appareil photo pour ta photo de profil et pour en envoyer dans le chat. »</td></tr>
+    <tr><td>Photos</td><td>« Brico Loc accède à tes photos pour ta photo de profil et pour en envoyer dans le chat. »</td></tr>
+    <tr><td>Notifications</td><td>Demandée à l'ouverture de l'application, pour les candidatures et les réponses.</td></tr>
+  </table>
+  <p class="petit">Microphone : volontairement <b>non demandé</b> (retiré de la configuration), car l'application n'enregistre pas de son.</p>
+  <h3>Éléments encore nécessaires pour une soumission réelle</h3>
+  <ul>
+    <li>Page web publique de <b>politique de confidentialité</b> (reprenant le tableau ci-dessus) et adresse e-mail de support.</li>
+    <li>4 à 5 <b>captures d'écran</b> au format du store (celles de la partie 5.2 peuvent servir de base).</li>
+    <li>Compte <b>Google Play Console</b> (25 $ une fois) et <b>Apple Developer</b> (99 €/an) ; build <code>production</code> (format AAB) déjà configuré dans <code>eas.json</code>.</li>
+    <li>Compte de test fourni aux équipes de validation des stores (voir partie 7).</li>
+  </ul>
+</section>
+
+<!-- ===================== 7. COMPTES DE TEST ===================== -->
+<section class="chapitre">
+  <h1><span class="num">7</span>Comptes de test</h1>
+  <p>L'application n'a pas d'espace administrateur : ses deux « côtés » sont le <b>client</b> et le <b>bricoleur</b>. Les comptes ci-dessous existent dans la base en ligne et permettent de tester les deux côtés, y compris l'un face à l'autre sur deux téléphones.</p>
+  <table>
+    <tr><th style="width:15%">Rôle</th><th style="width:30%">E-mail</th><th style="width:16%">Mot de passe</th><th>Accès et ce qu'on peut tester</th></tr>
+    <tr><td><b>Client</b></td><td><code>adnane1070@gmail.com</code></td><td><code>123456789</code></td><td>Publier une mission (photos, carte, prix), recevoir les candidatures, accepter ou refuser un bricoleur, suivre et payer la mission, laisser un avis. Bouton « + » visible.</td></tr>
+    <tr><td><b>Bricoleur</b></td><td><code>jaber1070@gmail.com</code></td><td><code>123456789</code></td><td>Voir les missions autour de soi, filtrer, candidater avec le calendrier, être notifié de l'acceptation, voir « Mes candidatures » et « Mes services ».</td></tr>
+    <tr><td><b>Les deux</b></td><td><code>julie.dubois@test.be</code></td><td><code>Bricoloc2026!</code></td><td>Tout ce qui précède : basculer entre le mode client et le mode bricoleur depuis Profil → Mon rôle.</td></tr>
+    <tr><td>Bricoleurs supplémentaires</td><td><code>yassine.elamrani@test.be</code><br><code>thomas.dupont@test.be</code></td><td><code>Bricoloc2026!</code></td><td>Envoyer plusieurs candidatures sur une même mission pour tester le refus automatique des autres candidats lors d'une acceptation.</td></tr>
+  </table>
+  <p>Il est aussi possible de <b>créer son propre compte</b> depuis l'écran d'accueil (« Créer un compte »), en choisissant son rôle.</p>
+  <h2>7.2 Scénario de test conseillé (10 minutes, deux téléphones ou deux sessions)</h2>
+  <table class="compact">
+    <tr><th style="width:6%">#</th><th style="width:22%">Compte</th><th>Action → résultat attendu</th></tr>
+    <tr><td>1</td><td>Client</td><td>Se connecter → « Bonjour {prénom} ! », liste des missions de la base.</td></tr>
+    <tr><td>2</td><td>Client</td><td>« + » → publier une mission avec une photo et une adresse sur la carte → écran « Mission publiée », vibration.</td></tr>
+    <tr><td>3</td><td>Bricoleur</td><td>Tirer la liste vers le bas → la mission apparaît avec sa photo et sa distance.</td></tr>
+    <tr><td>4</td><td>Bricoleur</td><td>Ouvrir la mission → « Candidater » → message, jour et heure dans le calendrier → « Candidature envoyée ».</td></tr>
+    <tr><td>5</td><td>Client</td><td>Notification « Nouvelle candidature » (≤ 10 s) → la candidature affiche « Disponible … à …h ».</td></tr>
+    <tr><td>6</td><td>Client</td><td>« Accepter » → confirmation → la mission passe « Acceptée ».</td></tr>
+    <tr><td>7</td><td>Bricoleur</td><td>Notification « Le client a accepté votre candidature » → « Mes candidatures » affiche « Acceptée ».</td></tr>
+    <tr><td>8</td><td>—</td><td>(Robustesse) Refuser l'accès à l'appareil photo ou passer en mode avion → message clair, l'application ne plante pas.</td></tr>
+  </table>
+  <p class="petit">Après le test, la mission et la candidature sont visibles dans phpMyAdmin (tables <code>Mission</code>, <code>Photo_Mission</code> et <code>Candidature</code>) : preuve que les données sont bien enregistrées puis rechargées.</p>
+</section>
+
+<!-- ===================== 8. INSTALLATION & LIMITES ===================== -->
+<section class="chapitre">
+  <h1><span class="num">8</span>Installation de l'APK et limites connues</h1>
+  <h2>8.1 Installer l'application sur Android</h2>
+  <ol>
+    <li>Copier <code>Brico-Loc-v1.0.0.apk</code> sur le téléphone (câble, e-mail, Drive…) et l'ouvrir.</li>
+    <li>Autoriser « Installer des applications inconnues » pour l'application qui ouvre le fichier (Fichiers, Chrome…).</li>
+    <li>Appuyer sur <b>Installer</b> : l'icône Brico Loc apparaît ; aucune autre application n'est nécessaire.</li>
+  </ol>
+  <p>L'APK est <b>signé</b> avec la clé du projet (générée et conservée par EAS Build). Il fonctionne seul : il contient tout le code de l'application et se connecte à l'API en ligne.</p>
+  <h2>8.2 Limites connues de la version 1.0.0</h2>
+  <table>
+    <tr><th style="width:30%">Limite</th><th>Explication et suite prévue</th></tr>
+    <tr><td>Rendez-vous, paiement, avis et chat</td><td>Écrans complets et fonctionnels en démonstration, mais enregistrés seulement dans le téléphone. Prochaine étape : les relier à l'API (tables <code>Paiement</code>, <code>Avis</code>, <code>Message</code> déjà prêtes), avec Stripe en mode test pour le paiement.</td></tr>
+    <tr><td>Carte sur Android</td><td>Google Maps demande une clé d'API Google Cloud dans la configuration ; sans elle, le fond de carte peut rester gris (le choix du quartier reste possible).</td></tr>
+    <tr><td>Notifications push sur Android</td><td>Nécessitent de relier un projet Firebase au build. Sur Android comme sur iPhone, les notifications fonctionnent quand l'application est ouverte ou revient à l'écran. L'envoi push depuis le serveur est programmé (iPhone) et reste à valider application fermée.</td></tr>
+    <tr><td>Changement d'e-mail / mot de passe</td><td>Écran « Mon compte » présent mais pas encore relié à l'API.</td></tr>
+    <tr><td>iPhone</td><td>Testé avec Expo Go sur iPhone et sur le simulateur iOS d'Xcode ; une distribution (TestFlight, App Store) demande un compte Apple Developer payant.</td></tr>
+  </table>
+  <div class="encadre"><strong>Ce qui a été validé sur téléphone réel</strong>Inscription et connexion (session conservée après fermeture), publication avec photos visible depuis un autre compte, candidature avec date précise, acceptation et refus enregistrés en base, notifications de nouvelle candidature, persistance des données après rechargement, messages d'erreur en cas de problème réseau.</div>
+</section>
+
+</body>
+</html>

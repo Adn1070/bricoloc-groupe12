@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bricoloc — Préparation de la présentation orale — Groupe 12</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  @page { @bottom-center { content: "Bricoloc — Groupe 12 — Préparation de l'oral — page " counter(page) " / " counter(pages); } }
+  .replique { border-left: 3px solid var(--terracotta); background: #fff; padding: 2mm 0 2mm 4mm; margin: 0 0 3mm; break-inside: avoid; }
+  .replique .qui { font-family: Poppins; font-weight: 700; font-size: 9pt; color: var(--terracotta-texte); margin-bottom: 0.8mm; }
+  .replique .qui span { color: var(--discret); font-family: Inter; font-weight: 500; margin-left: 2mm; }
+  .replique p { font-size: 10pt; line-height: 1.55; margin: 0 0 1.5mm; }
+  .geste { font-size: 8.4pt; color: var(--secondaire); font-style: italic; }
+  .coche { list-style: none; padding-left: 0; }
+  .coche li { padding-left: 6mm; position: relative; }
+  .coche li::before { content: "☐"; position: absolute; left: 0; color: var(--terracotta); }
+</style>
+</head>
+<body>
+
+<!-- ===================== COUVERTURE ===================== -->
+<section class="couverture">
+  <div class="haut">
+    <div class="marque">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M2.5 11.5 12 3l9.5 8.5M5 9.5V21h14V9.5" stroke="#E07A3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(6.6 9.4) scale(0.45)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" stroke="#2B3A42" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </svg>
+      <div>
+        <div class="nom">Brico<span style="color:#E07A3E">Loc</span></div>
+        <div class="slogan">Des voisins pour tous vos petits travaux</div>
+      </div>
+    </div>
+    <div class="titre">Préparation de<br>la présentation orale</div>
+    <div class="sous-titre">Le script minuté des 5 minutes (concept, démonstration, IA, difficultés, bilan), la préparation de la démo, et les réponses aux questions du jury. Document de travail interne au groupe.</div>
+    <div class="infos">
+      <div>Format</div><div>5 min de présentation + 5 min de questions</div>
+      <div>Support</div><div><code>Bricoloc_Examen_4_Presentation_Diapos_Groupe12.pdf</code> (8 diapos)</div>
+      <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
+      <div>Mis à jour le</div><div>16 décembre 2026</div>
+    </div>
+  </div>
+  <div class="bas"><strong>Le message du prof :</strong> utiliser l'IA pour créer une application est une chose ; être capable de comprendre, d'expliquer et de défendre ses choix en est une autre. Tout ce document sert à montrer la deuxième partie.</div>
+</section>
+
+<!-- ===================== SOMMAIRE ===================== -->
+<section>
+  <h1>Sommaire</h1>
+  <ul class="sommaire">
+    <li><span class="n">1</span>Le plan des 5 minutes<span class="desc">qui parle, quand, sur quelle diapo</span></li>
+    <li><span class="n">2</span>Le script mot à mot<span class="desc">à lire, puis à dire avec ses mots</span></li>
+    <li><span class="n">3</span>Préparer la démonstration<span class="desc">liste de contrôle, scénario, plan B</span></li>
+    <li><span class="n">4</span>L'IA dans notre projet<span class="desc">outils, méthode, ce qu'elle a bien et mal fait</span></li>
+    <li><span class="n">5</span>Les 5 minutes de questions<span class="desc">questions probables et réponses</span></li>
+    <li><span class="n">6</span>Les répétitions<span class="desc">comment s'entraîner</span></li>
+  </ul>
+  <div class="encadre"><strong>Les 5 points imposés par le prof, et où ils sont</strong>
+    <table style="margin:1mm 0 0">
+      <tr><th style="width:28%">Point demandé</th><th style="width:16%">Diapo</th><th style="width:16%">Durée</th><th>Ce qu'on doit montrer</th></tr>
+      <tr><td>Le concept</td><td>1 – 2</td><td>0:40</td><td>Quelle app, pour qui, quel besoin</td></tr>
+      <tr><td>La démonstration</td><td>3 – 4 + téléphones</td><td>2:00</td><td>Le parcours principal en vrai</td></tr>
+      <tr><td>L'IA</td><td>5</td><td>1:00</td><td>Outils + <b>comment</b> on a interagi</td></tr>
+      <tr><td>Les difficultés</td><td>6</td><td>0:45</td><td>Problèmes réels + comment résolus</td></tr>
+      <tr><td>Le bilan</td><td>7 – 8</td><td>0:35</td><td>Satisfaction, recul, améliorations</td></tr>
+    </table></div>
+</section>
+
+<!-- ===================== 1. PLAN ===================== -->
+<section class="chapitre">
+  <h1><span class="num">1</span>Le plan des 5 minutes</h1>
+  <p>Proposition de répartition selon les rôles de chacun (à adapter par le groupe). Chaque personne parle sur le sujet qu'elle connaît le mieux : c'est ce qui rend les réponses crédibles.</p>
+  <table>
+    <tr><th style="width:13%">Temps</th><th style="width:22%">Qui</th><th style="width:20%">Partie</th><th>Idée principale à faire passer</th></tr>
+    <tr><td>0:00 – 0:40</td><td>Coumba<br><span class="petit">frontend &amp; coordination</span></td><td>Concept</td><td>Un besoin concret à Bruxelles ; un client publie, des voisins candidatent ; 15 % de commission.</td></tr>
+    <tr><td>0:40 – 2:40</td><td>Adnane (téléphone client)<br>Soukaina (téléphone bricoleur)</td><td>Démonstration</td><td>Ça marche vraiment, sur deux téléphones, avec de vraies données en ligne.</td></tr>
+    <tr><td>2:40 – 3:40</td><td>Soufiane<br><span class="petit">API &amp; intégrations</span></td><td>IA</td><td>L'IA a écrit beaucoup de code, mais c'est nous qui avons dirigé, testé et décidé.</td></tr>
+    <tr><td>3:40 – 4:25</td><td>Soukaina<br><span class="petit">tests &amp; debug</span></td><td>Difficultés</td><td>Les vrais problèmes rencontrés et notre méthode pour les résoudre.</td></tr>
+    <tr><td>4:25 – 5:00</td><td>Ayman<br><span class="petit">UI/UX &amp; design</span></td><td>Bilan</td><td>Satisfaits, lucides sur les limites, idées claires pour la suite.</td></tr>
+  </table>
+  <div class="encadre"><strong>Règles pour tenir les 5 minutes</strong>
+    <ul style="margin:0">
+      <li>Environ <b>130 mots par minute</b> : le script fait ~640 mots, soit à peine moins de 5 minutes. Ne rien ajouter le jour J.</li>
+      <li>La démo est la partie la plus risquée : elle a <b>2 minutes</b>, pas une seconde de plus. Si une étape bloque, on passe à la suivante en le disant (« on l'a montré en répétition, je passe »).</li>
+      <li>Une personne (celle qui ne parle pas) tient le <b>chronomètre</b> et fait un petit signe à 4:30.</li>
+      <li>Les passages de parole se font par le nom : « Soufiane va vous expliquer comment on a travaillé avec l'IA. »</li>
+    </ul></div>
+</section>
+
+<!-- ===================== 2. SCRIPT ===================== -->
+<section class="chapitre">
+  <h1><span class="num">2</span>Le script mot à mot</h1>
+  <p class="petit">À apprendre « dans l'idée », pas par cœur : un texte récité s'entend. Les passages en <i>italique</i> sont des gestes.</p>
+
+  <h2>Concept — 0:00 à 0:40 · diapos 1 et 2</h2>
+  <div class="replique"><div class="qui">Coumba<span>diapo 1 → 2</span></div>
+    <p>Bonjour, nous sommes le groupe 12 et voici <b>Bricoloc</b>.</p>
+    <p>Une armoire à monter, une étagère à fixer : c'est trop petit pour un artisan, qui coûte cher, et trop compliqué à faire seul. Pourtant, dans chaque quartier, des voisins bricolent bien et aimeraient gagner un peu d'argent.</p>
+    <p>Bricoloc les met en relation. Le client publie une mission avec des photos et un prix. Les bricoleurs du quartier candidatent. Le client choisit, paie après le travail, et chacun laisse un avis. L'app est pensée pour Bruxelles, avec une commission fixe de 15 %. Adnane et Soukaina vont vous la montrer.</p></div>
+
+  <h2>Démonstration — 0:40 à 2:40 · diapos 3 et 4 puis téléphones</h2>
+  <div class="replique"><div class="qui">Adnane<span>téléphone client, partagé à l'écran</span></div>
+    <p>Je suis connecté en client. <i>(Appuyer sur « + ».)</i> Je publie une mission : un titre, une photo prise avec l'appareil photo, un prix, et je place l'adresse sur la carte. Les bricoleurs ne verront que le quartier, jamais mon adresse exacte. <i>(Publier : vibration de succès.)</i></p></div>
+  <div class="replique"><div class="qui">Soukaina<span>téléphone bricoleur</span></div>
+    <p>De mon côté, je suis bricoleuse. Je viens de recevoir une notification : nouvelle mission. Je la vois avec sa distance, calculée avec le GPS du téléphone. <i>(Ouvrir.)</i> Je candidate : un message, un jour et une heure dans le calendrier, et j'envoie.</p></div>
+  <div class="replique"><div class="qui">Adnane</div>
+    <p>Et moi, je suis prévenu tout de suite. Je vois son profil, sa note, son créneau, et j'<b>accepte</b>. À ce moment, le serveur fait trois choses d'un coup : il accepte sa candidature, refuse les autres et passe la mission en « acceptée ». Ensuite : chat, rendez-vous, et paiement après le travail, avec la commission calculée par le serveur.</p>
+    <p><i>(Diapo 4.)</i> Tout ce que vous venez de voir est enregistré dans une vraie base de données MySQL en ligne, via notre API en PHP. Avant de publier ou de candidater, chaque utilisateur doit aussi avoir fait vérifier sa carte d'identité, parce qu'on fait entrer quelqu'un chez soi. L'app est compilée en APK Android et tourne aussi sur iPhone. Soufiane va vous expliquer comment on l'a construite avec l'IA.</p></div>
+
+  <h2>Intelligence artificielle — 2:40 à 3:40 · diapo 5</h2>
+  <div class="replique"><div class="qui">Soufiane<span>diapo 5</span></div>
+    <p>On a surtout utilisé <b>Claude Code</b>, directement dans notre éditeur WebStorm : il lit le projet, écrit et modifie le code, lance les commandes et compile. On a aussi utilisé <b>Claude</b> pour le modèle de données, le design et nos documents.</p>
+    <p>Ce qui a fait la différence, c'est notre façon de travailler avec lui. D'abord, un fichier <b>CLAUDE.md</b> qui contient tout le contexte du projet : nos couleurs, nos règles, nos choix. L'IA le relit à chaque séance, donc elle ne repart jamais de zéro. Ensuite, on avançait par <b>petites étapes</b> : une demande précise, un test sur un vrai téléphone, puis une sauvegarde avec Git, partagée sur <b>GitHub</b> pour que chacun ait accès au code. Et on lui demandait d'<b>expliquer</b> chaque choix.</p>
+    <p>L'IA s'est aussi trompée : par exemple, une de ses modifications a rendu notre version web complètement blanche. C'est le test qui tranche, pas l'IA. Soukaina va vous parler de ces problèmes.</p></div>
+
+  <h2>Difficultés — 3:40 à 4:25 · diapo 6</h2>
+  <div class="replique"><div class="qui">Soukaina<span>diapo 6</span></div>
+    <p>Pour chaque bug, on suit trois étapes : <b>reproduire</b>, <b>comprendre</b> avec le message d'erreur exact, puis <b>valider</b> en retestant tout le parcours.</p>
+    <p>Exemple : du jour au lendemain, l'envoi des photos échouait avec « erreur réseau ». On a reproduit le bug sur iPhone, on a donné le message exact à l'IA, et on a compris que la nouvelle version d'Expo refusait notre façon d'envoyer les fichiers. On a changé de méthode et réduit les photos à 1200 pixels. On a aussi eu le serveur de l'école qui effaçait notre jeton de connexion, et un ordinateur cassé en plein projet : tout a été récupéré grâce à Git.</p></div>
+
+  <h2>Bilan — 4:25 à 5:00 · diapos 7 et 8</h2>
+  <div class="replique"><div class="qui">Ayman<span>diapo 7 → 8</span></div>
+    <p>Nous sommes satisfaits : le parcours complet fonctionne avec de vraies données, sur Android et iPhone, en gardant notre design du début. On a appris à comprendre une application de bout en bout, et que l'IA va vite mais qu'il faut savoir la diriger.</p>
+    <p>Pour aller plus loin : un vrai paiement avec Stripe, une vérification d'identité automatique avec itsme, et la publication sur les stores. Merci, on répond volontiers à vos questions.</p></div>
+</section>
+
+<!-- ===================== 3. DÉMO ===================== -->
+<section class="chapitre">
+  <h1><span class="num">3</span>Préparer la démonstration</h1>
+  <h2>3.1 La veille</h2>
+  <ul class="coche">
+    <li>Deux téléphones <b>chargés à 100 %</b>, avec l'app à jour (iPhone : mise à jour EAS faite et app lancée 2 fois ; Android : APK installé).</li>
+    <li>Compte <b>client</b> et compte <b>bricoleur</b> connectés, <b>carte d'identité déjà vérifiée</b> sur les deux (sinon l'app bloque la publication et la candidature en pleine démo).</li>
+    <li><b>Notifications autorisées</b> sur les deux téléphones et activées dans le profil de l'app.</li>
+    <li>Une photo jolie et nette prête dans la galerie (au cas où l'appareil photo est lent).</li>
+    <li>Une mission « de secours » déjà publiée avec une candidature en attente, pour pouvoir montrer l'acceptation même si une étape bloque.</li>
+    <li>Vider les missions de test inutiles (titres « Test », « 122345 »…) pour que l'accueil soit propre.</li>
+    <li>Une <b>vidéo de secours</b> (1 min 30) du parcours complet, enregistrée à l'écran, sur l'ordinateur de présentation.</li>
+    <li>Le site <b>bricoloc.expo.app</b> ouvert dans un onglet (autre plan de secours).</li>
+  </ul>
+  <h2>3.2 Juste avant de passer</h2>
+  <ul class="coche">
+    <li>Mode <b>Ne pas déranger désactivé</b> (sinon les notifications ne s'affichent pas), mais son coupé.</li>
+    <li>Luminosité au maximum, rotation bloquée, autres applis fermées.</li>
+    <li>Connexion internet testée (4G ou partage de connexion plutôt que le Wi-Fi de l'école).</li>
+    <li>Écran du téléphone client partagé au projecteur (câble ou recopie d'écran) — tester l'affichage avant.</li>
+    <li>Les deux applis ouvertes sur le bon écran : client sur l'accueil, bricoleur sur « Trouver ».</li>
+  </ul>
+  <h2>3.3 Ce qu'il ne faut PAS montrer</h2>
+  <table>
+    <tr><th style="width:34%">À éviter</th><th>Pourquoi</th></tr>
+    <tr><td>« Mot de passe oublié »</td><td>Le serveur de l'école envoie l'e-mail, mais Gmail le bloque : il n'arrivera pas. On peut en parler, pas le montrer.</td></tr>
+    <tr><td>Une inscription en direct</td><td>Trop long (formulaire + carte d'identité) pour 2 minutes.</td></tr>
+    <tr><td>Le paiement présenté comme réel</td><td>Il est enregistré en base mais sans vraie transaction : le dire honnêtement si on le montre.</td></tr>
+    <tr><td>Attendre une synchro</td><td>Si une notification tarde, tirer l'écran vers le bas pour actualiser au lieu d'attendre.</td></tr>
+  </table>
+  <h2>3.4 Plan B</h2>
+  <div class="encadre rouge"><strong>Si ça ne marche pas pendant la démo</strong>Rester calme et le dire simplement : « Le réseau de la salle ne suit pas, je vous montre la vidéo enregistrée ce matin. » Un jury apprécie plus un groupe qui gère un incident qu'un groupe qui panique. Ne jamais essayer de déboguer devant le jury.</div>
+</section>
+
+<!-- ===================== 4. IA ===================== -->
+<section class="chapitre">
+  <h1><span class="num">4</span>L'IA dans notre projet</h1>
+  <p>C'est le point sur lequel le prof insiste le plus. Il faut pouvoir en parler <b>concrètement</b>, avec des exemples réels.</p>
+  <h2>4.1 Les outils</h2>
+  <table>
+    <tr><th style="width:24%">Outil</th><th>Pour quoi faire</th></tr>
+    <tr><td><b>Claude Code</b><br><span class="petit">dans WebStorm, puis l'app Claude</span></td><td>Agent qui lit tout le projet, écrit et modifie les fichiers, lance les commandes (installer un paquet, compiler, Git), cherche la cause des erreurs.</td></tr>
+    <tr><td><b>Claude</b> (claude.ai)<br><span class="petit">projet « Cours BAC3 »</span></td><td>Réflexion en amont : modèle de données, plan UI/UX, structure de l'API, documents. Les supports du cours y sont rangés comme référence.</td></tr>
+    <tr><td><b>Git + GitHub</b></td><td>Pas de l'IA, mais indispensable avec elle : chaque étape validée est sauvegardée (commit) et partagée sur GitHub. Chaque membre récupère le code à jour, et si l'IA casse quelque chose, on revient à la version précédente.</td></tr>
+    <tr><td><b>CLAUDE.md</b></td><td>Pas un outil mais notre « mode d'emploi » pour l'IA : qui on est (débutants), le design system, l'architecture, les pièges connus, l'historique. Relu automatiquement à chaque session.</td></tr>
+  </table>
+  <p class="petit">⚠ À vérifier par le groupe : si quelqu'un a utilisé un autre outil (ChatGPT, Figma, un générateur d'images pour les visuels…), l'ajouter ici et dans la diapo 5. Mieux vaut tout dire.</p>
+
+  <h2>4.2 Comment on a interagi avec l'IA</h2>
+  <ol>
+    <li><b>Donner le contexte</b> : le CLAUDE.md, et dans chaque demande l'écran concerné et le résultat attendu.</li>
+    <li><b>Une demande précise à la fois</b> : « relie l'écran candidature à l'API » plutôt que « finis l'app ».</li>
+    <li><b>Exiger des explications</b> en français simple et des commentaires dans le code, pour pouvoir le justifier.</li>
+    <li><b>Tester soi-même</b> sur un vrai téléphone après chaque étape, puis faire un commit Git.</li>
+    <li><b>Pour un bug</b> : lui donner les 3 éléments de la méthode du cours (reproduire : écran et actions ; comprendre : message exact ; valider : ce qu'on va retester).</li>
+    <li><b>Garder les décisions</b> : concept, commission, design, règles de sécurité, priorités. L'IA propose, le groupe choisit.</li>
+  </ol>
+
+  <h2>4.3 Ce que l'IA a bien fait</h2>
+  <ul>
+    <li>Aller très vite sur le code répétitif (26 écrans, 16 fichiers d'API) en restant dans notre design system.</li>
+    <li>Trouver la cause de bugs à partir du message exact (envoi de photos, en-tête Authorization supprimé).</li>
+    <li>Nous guider dans des outils nouveaux pour nous : EAS Build, Xcode, signature, notifications push.</li>
+  </ul>
+  <h2>4.4 Où l'IA s'est trompée (exemples réels)</h2>
+  <table>
+    <tr><th style="width:38%">Erreur</th><th>Comment on s'en est rendu compte / ce qu'on a appris</th></tr>
+    <tr><td>Un fichier de page web (<code>+html.js</code>) qui a rendu la version web <b>toute blanche</b>.</td><td>Test sur le site → page vide → fichier retiré et noté dans CLAUDE.md pour ne plus le refaire.</td></tr>
+    <tr><td>Les mises à jour à distance iPhone ne fonctionnaient pas : une étape (<code>pod install</code>) avait été oubliée.</td><td>On a vu que l'iPhone ne recevait rien → cause trouvée → réinstallation. Leçon : un « c'est fait » de l'IA se vérifie.</td></tr>
+    <tr><td>L'IA connaît parfois une ancienne version d'Expo.</td><td>Règle ajoutée (AGENTS.md) : toujours vérifier la documentation de la version qu'on utilise (SDK 58).</td></tr>
+    <tr><td>Des affirmations à revérifier dans nos documents (bibliothèque installée mais jamais utilisée).</td><td>On relit et on vérifie dans le vrai code avant de présenter.</td></tr>
+  </table>
+
+  <h2>4.5 Ce qui vient de nous</h2>
+  <p>L'idée et le concept, le choix de Bruxelles et de la commission de 15 %, le dossier UI/UX et le design system, le modèle de données (versions 1 et 2), les tests sur nos téléphones et les retours du groupe, la configuration du serveur (FTP, phpMyAdmin), les comptes (Expo, Apple), et toutes les décisions de priorité.</p>
+</section>
+
+<!-- ===================== 5. QUESTIONS ===================== -->
+<section class="chapitre">
+  <h1><span class="num">5</span>Les 5 minutes de questions</h1>
+  <p>Le prof veut vérifier qu'on <b>comprend</b> ce qu'on a créé. Réponses courtes (20 à 30 secondes), et c'est la personne du rôle concerné qui répond.</p>
+
+  <h2>Sur l'IA et le vibe coding</h2>
+  <div class="question"><div class="q">Quelle part du code a été écrite par l'IA ?</div>Être honnête : la grande majorité des lignes a été écrite par Claude Code. Mais chaque fonctionnalité a été demandée, testée et validée par nous, et on sait expliquer comment elle marche. Le concept, le design et le modèle de données viennent du groupe.</div>
+  <div class="question"><div class="q">Si l'IA disparaissait demain, pourriez-vous maintenir l'app ?</div>Pour des modifications simples, oui : le code est commenté en français, organisé (un fichier par écran, tous les appels serveur dans <code>services/api.js</code>), et on connaît l'architecture. Pour une grosse fonctionnalité, on serait beaucoup plus lents.</div>
+  <div class="question"><div class="q">Comment savez-vous que le code de l'IA est correct et sûr ?</div>Par les tests sur vrais téléphones après chaque étape, le journal des bugs, et des règles de sécurité qu'on a imposées : mots de passe hachés, requêtes préparées, droits vérifiés par le serveur, secrets jamais dans l'app.</div>
+  <div class="question"><div class="q">Qu'est-ce que vous referiez autrement ?</div>Écrire le CLAUDE.md dès le premier jour (on l'a fait à la séance 3), tester plus tôt sur Android, et prévoir un service d'e-mail dès le départ.</div>
+  <div class="question"><div class="q">Comment avez-vous travaillé à 5 sur le même code ?</div>Le code est sur un dépôt GitHub partagé : chacun récupère la dernière version, la teste sur son téléphone, et chaque étape validée est enregistrée par un commit avec un message clair. On voit l'historique de qui a changé quoi, et on peut revenir en arrière.</div>
+  <div class="question"><div class="q">Quelles sont les limites du vibe coding selon vous ?</div>On peut obtenir une app qui « a l'air de marcher » sans la comprendre. L'IA peut se tromper avec assurance et ne connaît pas toujours la dernière version des outils. Sans tests et sans relecture, on accumule des bugs invisibles.</div>
+
+  <h2>Sur l'app (« montrez-nous que vous comprenez »)</h2>
+  <div class="question"><div class="q">Que se passe-t-il quand j'appuie sur « Publier » ?</div>L'app vérifie les champs, réduit la photo, envoie les données en HTTPS à <code>missions.php</code> avec le jeton. Le serveur vérifie qui je suis, enregistre la mission dans la table Mission, prévient les bricoleurs par push, puis reçoit la photo (<code>photos.php</code>) qu'il range dans un dossier et dont il garde l'adresse dans Photo_Mission.</div>
+  <div class="question"><div class="q">Comment l'app sait-elle qui est connecté ?</div>À la connexion, le serveur vérifie le mot de passe (haché en base) et renvoie un jeton signé, valable 30 jours, rangé dans le coffre-fort chiffré du téléphone et envoyé à chaque requête.</div>
+  <div class="question"><div class="q">Pourquoi React Native ?</div>Un seul code pour Android et iPhone, en JavaScript proche de ce qu'on connaissait, avec Expo qui fournit les fonctions natives et la compilation dans le cloud. Une PWA n'aurait pas été une vraie app de store.</div>
+  <div class="question"><div class="q">À quoi servent les vibrations ?</div>À confirmer une action sans regarder l'écran. 5 types avec un sens fixe : sélection, appui, succès, avertissement, erreur.</div>
+  <div class="question"><div class="q">Et si deux clients acceptent en même temps / si on accepte deux bricoleurs ?</div>L'acceptation est une transaction : les 3 changements se font ensemble ou pas du tout ; une mission déjà acceptée renvoie une erreur.</div>
+  <div class="question"><div class="q">Pourquoi demander la carte d'identité ?</div>On fait entrer un inconnu chez soi : il faut savoir qui il est. Elle n'est exigée que pour agir (publier, candidater, écrire), pas pour regarder. Limite honnête : la carte n'est pas encore lue automatiquement ; prévu avec itsme ou un service spécialisé.</div>
+  <div class="question"><div class="q">Le paiement est-il réel ?</div>Non : il est enregistré en base avec la commission calculée par le serveur, mais sans banque. Stripe en mode test est la prochaine étape.</div>
+  <div class="question"><div class="q">Pourquoi pas sur l'App Store / le Play Store ?</div>L'APK est signé et prêt ; l'app-bundle pour le Play Store est configuré. L'App Store demande un compte Apple Developer à 99 €/an ; on a compilé sur iPhone avec un compte gratuit (7 jours, 3 appareils).</div>
+  <div class="question"><div class="q">Où sont stockées les données ?</div>Dans une base MySQL sur le serveur de l'EPHEC ; les photos dans un dossier du serveur ; sur le téléphone, seulement le jeton de connexion, chiffré.</div>
+
+  <h2>Fichiers à savoir ouvrir si on nous demande de montrer du code</h2>
+  <table>
+    <tr><th style="width:38%">Fichier</th><th>Ce qu'on y montre</th></tr>
+    <tr><td><code>src/services/api.js</code></td><td>La fonction <code>appelApi()</code> : tous les appels au serveur passent par là.</td></tr>
+    <tr><td><code>bricoloc-api/candidatures.php</code></td><td>L'action « accepter » et sa transaction.</td></tr>
+    <tr><td><code>bricoloc-api/commun.php</code></td><td><code>creer_jeton()</code> / <code>verifier_jeton()</code>.</td></tr>
+    <tr><td><code>src/theme.js</code></td><td>Le design system : couleurs jour / nuit, polices.</td></tr>
+    <tr><td><code>CLAUDE.md</code></td><td>Comment on a donné le contexte à l'IA.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 6. RÉPÉTITIONS ===================== -->
+<section class="chapitre">
+  <h1><span class="num">6</span>Les répétitions</h1>
+  <ol>
+    <li><b>Répétition 1 — à la table</b> : chacun lit sa partie à voix haute avec un chronomètre. Couper ce qui dépasse.</li>
+    <li><b>Répétition 2 — avec les téléphones</b> : la démo complète, deux fois de suite. Noter chaque blocage et le régler (compte, réseau, notification).</li>
+    <li><b>Répétition 3 — en conditions réelles</b> : diapos projetées, téléphone partagé à l'écran, chrono. Viser <b>4 min 45</b> pour garder une marge.</li>
+    <li><b>Questions croisées</b> : chaque membre pose 3 questions du chapitre 5 à un autre, au hasard. Tout le monde doit pouvoir répondre aux questions de base (concept, React Native, où sont les données, rôle de l'IA).</li>
+    <li><b>Le matin même</b> : enregistrer la vidéo de secours et vérifier la liste du chapitre 3.</li>
+  </ol>
+  <div class="encadre vert"><strong>Le ton à garder</strong>Fiers de ce qui marche, honnêtes sur ce qui ne marche pas encore. Dire « on ne l'a pas encore fait, voici comment on le ferait » vaut mieux qu'inventer. C'est exactement la « prise de recul » que le prof demande.</div>
+</section>
+
+</body>
+</html>

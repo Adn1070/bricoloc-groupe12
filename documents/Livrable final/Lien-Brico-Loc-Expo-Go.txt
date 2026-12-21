@@ -1,0 +1,1 @@
+exp://u.expo.dev/48ef104f-58d9-4850-a278-f181aa641d0e?channel-name=expo-go&runtime-version=exposdk:58.0.0

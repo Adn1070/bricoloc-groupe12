@@ -251,7 +251,7 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 26. **Paiement réservé, note du client, textes légaux** (22/12) :
     - **Paiement réservé (séquestre)** : rendez-vous fixé → le client **réserve** (`suivi.php` action `reserver`, `Paiement.statut_paiement = 'reserve'`) → le bricoleur ne peut démarrer que si c'est réservé → fin du travail → le client **confirme** (action `liberer`, statut `paye`). Sans réponse, versement automatique **3 jours** après `Mission.date_fin_travail` (`liberer_paiements_echus()` dans `commun.php`, vérifié à chaque synchro ; pas de tâche planifiée sur l'hébergement). Le client peut annuler avant le début (action `annuler`, statut `rembourse`). `payer` reste pour les missions commencées avant. Toujours **simulé** (l'app l'affiche ; Stripe prévu). Pas de procédure de litige (amélioration à citer à l'oral).
     - App : `paiement.js` a 3 modes (reserver / liberer / payer), `paiementReserve()` dans `data/missions.js`, `JOURS_LIBERATION` dans `data/config.js` (même valeur que dans `commun.php`).
-    - SQL : `paiement_reserve.sql`, à exécuter **avant** d'envoyer les PHP.
+    - SQL : `paiement_reserve.sql` (exécuté le 22/12), 4 fichiers PHP envoyés et site publié le 22/12. iPhone et APK pas encore mis à jour.
     - **Note du client** visible par le bricoleur sur l'accueil et le détail (`components/note-client.js`, champs `client_note` / `client_nb_avis`).
     - **Textes légaux** : `data/documents-legaux.js` (conditions, confidentialité, mentions), affichés par `components/conditions.js`. Accès : case de l'inscription, bas de l'écran de connexion, Profil → Informations légales.
     - Tester le PHP sans PHP sur le Mac : `@php-wasm/cli` + `mysql-memory-server` (npm, dans un dossier temporaire).

@@ -1,0 +1,99 @@
+import { COMMISSION, JOURS_LIBERATION } from './config';
+
+// Textes légaux de l'app, affichés par components/conditions.js.
+// Si un texte change : changer aussi sa version.
+const POURCENT = Math.round(COMMISSION * 100);
+
+export const DOCUMENTS = {
+    // --- Conditions générales d'utilisation ---
+    cgu: {
+        titre: 'Conditions générales',
+        version: '1.1 — décembre 2026',
+        sections: [
+            {
+                titre: '1. Le service',
+                texte: "Brico Loc met en relation des clients qui ont un petit travail à faire et des bricoleurs de leur quartier, à Bruxelles. Brico Loc n'est pas l'employeur des bricoleurs : chaque mission est un accord entre le client et le bricoleur.",
+            },
+            {
+                titre: '2. Ton compte',
+                texte: "Tu dois avoir au moins 16 ans et donner des informations exactes. Ton mot de passe est personnel, ne le partage pas. Pour publier, candidater ou écrire dans le chat, tu dois envoyer une photo de ta carte d'identité.",
+            },
+            {
+                titre: '3. Prix et commission',
+                texte: `Le client propose un prix ; le bricoleur peut proposer le sien en candidatant. Quand le client accepte une candidature, le tarif proposé devient le prix de la mission. Brico Loc garde une commission fixe de ${POURCENT} % ; le bricoleur reçoit les ${100 - POURCENT} % restants. Les montants sont affichés avant de réserver.`,
+            },
+            {
+                titre: '4. Paiement réservé',
+                texte: `Une fois le rendez-vous fixé, le client réserve le paiement : l'argent est bloqué, pas encore versé, et le bricoleur peut commencer. Quand le travail est fini, le client le vérifie et confirme : le bricoleur est alors payé. Sans réponse du client, le paiement est versé automatiquement ${JOURS_LIBERATION} jours après la fin du travail.\n\nDans cette version, le paiement est simulé : il est enregistré, mais aucun argent réel n'est débité (Stripe prévu).`,
+            },
+            {
+                titre: '5. Annulation',
+                texte: "Le client peut annuler tant que le travail n'a pas commencé. Si le paiement était réservé, il lui est rendu en entier. Une fois le travail commencé, la mission ne peut plus être annulée dans l'app.",
+            },
+            {
+                titre: '6. En cas de désaccord',
+                texte: "Parlez-en d'abord dans le chat : les messages gardent une trace de votre accord. L'app ne propose pas encore de procédure de litige ; elle est prévue dans une prochaine version.",
+            },
+            {
+                titre: '7. Bon comportement',
+                texte: 'Sois respectueux dans le chat et dans les avis. Les avis doivent être honnêtes et porter sur une mission réellement faite. Les contenus insultants, frauduleux ou illégaux peuvent entraîner la suppression du compte.',
+            },
+        ],
+    },
+
+    // --- Politique de confidentialité (RGPD) ---
+    confidentialite: {
+        titre: 'Confidentialité',
+        version: '1.1 — décembre 2026',
+        sections: [
+            {
+                titre: '1. Ce que nous enregistrons',
+                texte: "• Ton compte : nom, e-mail, rôle, quartier, photo de profil et téléphone (facultatif)\n• Ton mot de passe, sous forme illisible (haché) : personne ne peut le lire, même l'équipe\n• Les photos de ta carte d'identité\n• Ta zone et la position des missions que tu publies\n• Tes missions, candidatures, messages, paiements et avis\n• Les erreurs de l'app (écran, type d'appareil) et l'identifiant de ton téléphone pour les notifications",
+            },
+            {
+                titre: '2. À quoi ça sert',
+                texte: "Uniquement à faire fonctionner l'app : te connecter, afficher les missions proches, organiser le travail, t'envoyer des notifications et corriger les bugs. Tes données ne sont jamais vendues et il n'y a pas de publicité.",
+            },
+            {
+                titre: '3. Ce que les autres voient',
+                texte: "Tout le monde voit ton nom, ta photo, ton quartier, ta note et tes avis. La position d'une mission est arrondie à environ 500 m. Ton numéro et la position exacte ne sont partagés qu'entre le client et le bricoleur accepté.",
+            },
+            {
+                titre: "4. Ta carte d'identité",
+                texte: "Elle sert à renforcer la confiance entre voisins. Les photos sont rangées dans un dossier fermé au public. Seule l'équipe Brico Loc peut les voir, pour les contrôler ; elles ne sont jamais montrées aux autres utilisateurs.",
+            },
+            {
+                titre: '5. Où sont tes données',
+                texte: "Elles sont hébergées sur le serveur de l'EPHEC, en Belgique. Les notifications passent par les services d'Expo, d'Apple et de Google.",
+            },
+            {
+                titre: '6. Tes droits (RGPD)',
+                texte: "Tu peux voir et modifier tes informations dans ton profil. Tu peux aussi demander à l'équipe Brico Loc une copie de tes données ou la suppression de ton compte. Tu peux couper les notifications et la localisation à tout moment. En cas de problème, tu peux contacter l'Autorité de protection des données (autoriteprotectiondonnees.be).",
+            },
+        ],
+    },
+
+    // --- Mentions légales ---
+    mentions: {
+        titre: 'Mentions légales',
+        version: '1.0 — décembre 2026',
+        sections: [
+            {
+                titre: 'Éditeur',
+                texte: "Brico Loc est un projet étudiant réalisé par le groupe 12 du cours Mobile Technology de l'EPHEC, à Bruxelles. Ce n'est pas une société commerciale.",
+            },
+            {
+                titre: 'Hébergement',
+                texte: "Données et serveur : EPHEC, Belgique.\nVersion web de l'app : Expo (EAS Hosting).",
+            },
+            {
+                titre: 'Cartes',
+                texte: "Sur le web, les cartes viennent d'OpenStreetMap, © les contributeurs d'OpenStreetMap.",
+            },
+            {
+                titre: 'Responsabilité',
+                texte: "Le service est fourni tel quel, dans le cadre d'un cours, sans garantie de disponibilité.",
+            },
+        ],
+    },
+};

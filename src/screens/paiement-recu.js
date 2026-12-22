@@ -41,7 +41,7 @@ export default function PaiementRecuScreen({ missionId, nav }) {
         <EcranResultat
             visuel={<CercleSucces />}
             titre="Paiement reçu !"
-            texte="Le client a validé la mission. Le montant va être transféré sur ton compte."
+            texte="La mission est terminée et le paiement réservé t'a été versé (paiement simulé pour l'instant)."
             contenu={recap}
         >
             <Bouton titre="Voir le détail" onPress={() => nav.ouvrir('mission-terminee', { missionId })} />

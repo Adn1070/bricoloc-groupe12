@@ -23,6 +23,7 @@ import { useMissions } from '../missions';
 import Badge from '../components/badge';
 import PanneauBas from '../components/panneau-bas';
 import Coeur from '../components/coeur';
+import NoteClient from '../components/note-client';
 import Avatar from '../components/avatar';
 import PastilleMode from '../components/pastille-mode';
 import { BLANC, FONTS, JOUR, STATUTS_COULEURS, TYPO, useTheme } from '../theme';
@@ -397,6 +398,9 @@ export default function HomeScreen({ missions = [], onSelectMission, onOuvrirPro
                                 {item.distanceKm !== null && ` · ${formaterDistance(item.distanceKm)}`}
                             </Text>
                         </View>
+
+                        {/* Note du client (pas pour mes propres missions) */}
+                        {item.auteurId !== 'moi' && <NoteClient client={item.client} />}
 
                         {/* Prix + badge (candidatures, sinon statut) */}
                         <View style={styles.basRow}>

@@ -10,7 +10,7 @@ import PastilleMode from '../components/pastille-mode';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
-import { ecranDeMission } from '../data/missions';
+import { ecranDeMission, paiementReserve } from '../data/missions';
 
 // Les 3 étapes expliquées au client
 const ETAPES = [
@@ -43,7 +43,8 @@ export default function AccueilClient({ nav, onPublier, onOuvrirProfil }) {
         const nb = m.candidatures.filter((c) => c.statut === 'en_attente').length;
         if (m.etape === 'publiee') return nb > 0 ? `${nb} candidature${nb > 1 ? 's' : ''} à consulter` : 'En attente de candidatures';
         if (m.etape === 'acceptee') return `Fixe le rendez-vous avec ${m.bricoleurAccepte?.nom ?? 'le bricoleur'}`;
-        if (m.etape === 'attente_paiement') return 'Travail terminé : à valider et payer';
+        if (m.etape === 'rdv_fixe' && !paiementReserve(m)) return 'Paiement à réserver';
+        if (m.etape === 'attente_paiement') return 'Travail terminé : à vérifier et confirmer';
         return m.rendezVous ?? `Avec ${m.bricoleurAccepte?.nom ?? 'le bricoleur'}`;
     };
 

@@ -248,6 +248,16 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - Chat relié à sa mission par l'id (et plus par le titre). Textes harmonisés en « tu ». Règles du mot de passe identiques partout (8 caractères).
     - Supprimé : restes du modèle Expo (`app/explore.tsx` = page `/explore` sur le site, fichiers `.ts/.tsx` jamais utilisés), code mort `aLAcceptation`. Lint : 0 erreur.
 
+26. **Paiement réservé, note du client, textes légaux** (22/12) :
+    - **Paiement réservé (séquestre)** : rendez-vous fixé → le client **réserve** (`suivi.php` action `reserver`, `Paiement.statut_paiement = 'reserve'`) → le bricoleur ne peut démarrer que si c'est réservé → fin du travail → le client **confirme** (action `liberer`, statut `paye`). Sans réponse, versement automatique **3 jours** après `Mission.date_fin_travail` (`liberer_paiements_echus()` dans `commun.php`, vérifié à chaque synchro ; pas de tâche planifiée sur l'hébergement). Le client peut annuler avant le début (action `annuler`, statut `rembourse`). `payer` reste pour les missions commencées avant. Toujours **simulé** (l'app l'affiche ; Stripe prévu). Pas de procédure de litige (amélioration à citer à l'oral).
+    - App : `paiement.js` a 3 modes (reserver / liberer / payer), `paiementReserve()` dans `data/missions.js`, `JOURS_LIBERATION` dans `data/config.js` (même valeur que dans `commun.php`).
+    - SQL : `paiement_reserve.sql`, à exécuter **avant** d'envoyer les PHP.
+    - **Note du client** visible par le bricoleur sur l'accueil et le détail (`components/note-client.js`, champs `client_note` / `client_nb_avis`).
+    - **Textes légaux** : `data/documents-legaux.js` (conditions, confidentialité, mentions), affichés par `components/conditions.js`. Accès : case de l'inscription, bas de l'écran de connexion, Profil → Informations légales.
+    - Tester le PHP sans PHP sur le Mac : `@php-wasm/cli` + `mysql-memory-server` (npm, dans un dossier temporaire).
+    - ⚠️ iCloud retire des fichiers de `node_modules` dans `Documents` : lancer Expo depuis `~/Developer/bricoloc-ios` (`npx expo start --go`) après rsync de `src/`.
+27. **GitHub** (21/12) : dépôt privé `Adn1070/bricoloc-groupe12` (app + `serveur-api/` = copie de `../bricoloc-api` sans config.php + `documents/`). Recopier l'API dans `serveur-api/` à chaque changement.
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs

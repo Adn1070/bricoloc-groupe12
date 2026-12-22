@@ -1,9 +1,10 @@
 import Bouton from '../components/bouton';
 import EcranResultat, { CercleSucces } from '../components/ecran-resultat';
+import { JOURS_LIBERATION } from '../data/config';
 import { useMissions } from '../missions';
 
-// Le bricoleur a signalé la fin du travail : on attend la validation du client.
-// (Le client valide et paie ensuite depuis son téléphone ; le bricoleur est prévenu par notification)
+// Le bricoleur a signalé la fin du travail : on attend la confirmation du client,
+// qui libère le paiement réservé (sinon il est versé automatiquement après 3 jours).
 export default function MissionRealiseeScreen({ missionId, nav }) {
     const { trouverMission } = useMissions();
     const mission = trouverMission(missionId);
@@ -12,7 +13,7 @@ export default function MissionRealiseeScreen({ missionId, nav }) {
         <EcranResultat
             visuel={<CercleSucces />}
             titre="Mission réalisée !"
-            texte="Le client doit maintenant confirmer la fin de la mission pour procéder au paiement."
+            texte={`Le client doit maintenant confirmer le travail pour libérer ton paiement. Sans réponse, il est versé automatiquement après ${JOURS_LIBERATION} jours.`}
         >
             <Bouton titre="Voir les détails" variante="secondaire" onPress={() => nav.ouvrir('suivi', { missionId }, { remplacer: true })} />
             <Bouton

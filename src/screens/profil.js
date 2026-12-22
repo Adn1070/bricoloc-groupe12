@@ -59,8 +59,13 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
     const avis = avisRecus(missions);
 
     const [onglet, setOnglet] = useState('infos');
-    // Fenêtre des conditions générales
-    const [voirCgu, setVoirCgu] = useState(false);
+    // Fenêtre des textes légaux : lequel, et ouverte ou non
+    const [documentLegal, setDocumentLegal] = useState('cgu');
+    const [voirDocument, setVoirDocument] = useState(false);
+    const ouvrirDocument = (type) => {
+        setDocumentLegal(type);
+        setVoirDocument(true);
+    };
     const [filtre, setFiltre] = useState('tous');
     // Panneaux ouverts
     const [panneauPhoto, setPanneauPhoto] = useState(false);
@@ -217,8 +222,8 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
                     label: "Carte d'identité",
                     valeur: { verifiee: 'Vérifiée', refusee: 'Refusée', aucune: 'À faire' }[utilisateur.identite],
                     onPress: () => nav.ouvrir('carte-identite'),
+                    derniere: true,
                 })}
-                {ligne({ icone: 'file-text', label: 'Conditions générales', onPress: () => setVoirCgu(true), derniere: true })}
             </View>
 
             {/* Paramètres */}
@@ -257,9 +262,17 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
                 })}
             </View>
 
+            {/* Informations légales : à retrouver à tout moment */}
+            <Text style={styles.sectionTitre}>Informations légales</Text>
+            <View style={styles.carte}>
+                {ligne({ icone: 'file-text', label: 'Conditions générales', onPress: () => ouvrirDocument('cgu') })}
+                {ligne({ icone: 'shield', label: 'Confidentialité et données', onPress: () => ouvrirDocument('confidentialite') })}
+                {ligne({ icone: 'info', label: 'Mentions légales', onPress: () => ouvrirDocument('mentions'), derniere: true })}
+            </View>
+
             {/* Déconnexion : bouton secondaire du design system */}
             <Bouton titre="Se déconnecter" icone="log-out" variante="secondaire" onPress={deconnecter} style={styles.deconnexion} />
-            <FenetreConditions visible={voirCgu} onClose={() => setVoirCgu(false)} />
+            <FenetreConditions type={documentLegal} visible={voirDocument} onClose={() => setVoirDocument(false)} />
         </View>
     );
 

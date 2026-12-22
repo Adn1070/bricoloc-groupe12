@@ -20,6 +20,7 @@ import Badge from '../components/badge';
 import Bouton from '../components/bouton';
 import Coeur from '../components/coeur';
 import Introuvable from '../components/introuvable';
+import NoteClient from '../components/note-client';
 import { ARDOISE, BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
@@ -190,6 +191,8 @@ function DetailBricoleur({ mission, nav }) {
                                     Client · {mission.quartier}
                                     {mission.client?.idServeur ? ' · Voir le profil' : ''}
                                 </Text>
+                                {/* Note du client : utile avant de candidater */}
+                                <NoteClient client={mission.client} />
                             </View>
                         </TouchableOpacity>
                         <TouchableOpacity
@@ -219,7 +222,9 @@ function DetailBricoleur({ mission, nav }) {
                         ) : (
                             <Badge statut={maCandidature.statut} />
                         )}
-                        {suisAccepte ? (
+                        {mission.etape === 'annulee' ? (
+                            <Text style={styles.annulee}>Mission annulée par le client</Text>
+                        ) : suisAccepte ? (
                             <Bouton
                                 titre="Suivre la mission"
                                 compact
@@ -341,5 +346,6 @@ const creerStyles = (colors) =>
         paddingTop: 12,
     },
     barreLigne: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    annulee: { ...TYPO.texte, flex: 1, color: colors.texteSecondaire },
     aide: { ...TYPO.petit, color: colors.texteDiscret, textAlign: 'center', marginTop: 8 },
 });

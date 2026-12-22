@@ -48,6 +48,8 @@ if ($methode === 'GET') {
                    ROUND(m.latitude * 200) / 200 AS latitude, ROUND(m.longitude * 200) / 200 AS longitude,
                    m.statut, m.date_creation,
                    m.client_id, u.nom AS client_nom,
+                   u.note_moyenne AS client_note,
+                   (SELECT COUNT(*) FROM Avis a WHERE a.destinataire_id = u.id) AS client_nb_avis,
                    (SELECT url FROM Photo_Mission p WHERE p.mission_id = m.id ORDER BY ordre LIMIT 1) AS photo,
                    (SELECT GROUP_CONCAT(url ORDER BY ordre SEPARATOR \'|\') FROM Photo_Mission p2 WHERE p2.mission_id = m.id) AS photos,
                    (SELECT COUNT(*) FROM Candidature c WHERE c.mission_id = m.id) AS nb_candidatures

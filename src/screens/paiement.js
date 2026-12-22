@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bouton from '../components/bouton';
 import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
-import { COMMISSION } from '../data/config';
+import { COMMISSION, JOURS_LIBERATION } from '../data/config';
+import { paiementReserve } from '../data/missions';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { calculerMontants, formaterPrix } from '../utils/prix';
@@ -19,19 +20,49 @@ const MOYENS = [
     { key: 'apple_pay', label: 'Apple Pay', icone: 'apple', famille: 'fontawesome' },
 ];
 
-// Paiement sécurisé de la mission par le client
+// Textes de l'écran selon le moment :
+// reserver = avant le travail (argent bloqué), liberer = après (argent versé),
+// payer = ancienne mission commencée sans réservation
+const TEXTES = {
+    reserver: {
+        titre: 'Réserver le paiement',
+        bouton: 'Réserver le paiement',
+        total: 'Montant réservé',
+        info: "L'argent est bloqué, pas encore versé. Le bricoleur sait qu'il sera payé et peut commencer. Tu confirmeras une fois le travail terminé.",
+    },
+    liberer: {
+        titre: 'Confirmer la mission',
+        bouton: 'Confirmer et libérer le paiement',
+        total: 'Montant déjà réservé',
+        info: `Vérifie le travail, puis confirme : l'argent sera versé au bricoleur. Sans réponse de ta part, il est versé automatiquement ${JOURS_LIBERATION} jours après la fin du travail.`,
+    },
+    payer: {
+        titre: 'Paiement',
+        bouton: 'Valider et payer',
+        total: 'Total à payer',
+        info: "Le travail est terminé : vérifie-le, puis paie le bricoleur.",
+    },
+};
+
+// Paiement de la mission par le client, en deux temps : réserver, puis libérer
 export default function PaiementScreen({ missionId, nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { trouverMission, enregistrerPaiement } = useMissions();
+    const { trouverMission, reserverPaiement, libererPaiement } = useMissions();
     const [moyen, setMoyen] = useState('carte');
     const [enCours, setEnCours] = useState(false);
     const mission = trouverMission(missionId);
     if (!mission) return <Introuvable onBack={nav.retour} />;
 
-    // Montants calculés avec la commission de la plateforme
-    const { prix, commission, net } = calculerMontants(mission.prix);
+    const reserve = paiementReserve(mission);
+    const mode = mission.etape === 'attente_paiement' ? (reserve ? 'liberer' : 'payer') : 'reserver';
+    const textes = TEXTES[mode];
+    // Rien à faire ici : déjà réservé et travail pas fini, ou mission terminée / annulée
+    const inactif = mode === 'reserver' && (mission.etape !== 'rdv_fixe' || reserve);
+
+    // Montants enregistrés à la réservation, sinon calculés avec la commission de la plateforme
+    const { prix, commission, net } = mission.paiement ?? calculerMontants(mission.prix);
 
     // Choix du moyen de paiement
     const choisirMoyen = (cle) => {
@@ -39,15 +70,15 @@ export default function PaiementScreen({ missionId, nav }) {
         setMoyen(cle);
     };
 
-    // Paiement enregistré sur le serveur (suivi.php) : il calcule la commission de 15 % et termine la mission.
+    // Enregistré sur le serveur (suivi.php), qui calcule la commission de 15 %.
     // Pas de vraie transaction bancaire pour l'instant (Stripe en mode test prévu).
     const payer = async () => {
         setEnCours(true);
-        const ok = await enregistrerPaiement(mission.id, moyen);
+        const ok = await (mode === 'reserver' ? reserverPaiement : libererPaiement)(mission.id, moyen);
         setEnCours(false);
         if (!ok) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        nav.ouvrir('mission-terminee', { missionId }, { remplacer: true });
+        nav.ouvrir(mode === 'reserver' ? 'suivi' : 'mission-terminee', { missionId }, { remplacer: true });
     };
 
     // Une ligne du récapitulatif
@@ -66,9 +97,15 @@ export default function PaiementScreen({ missionId, nav }) {
             contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32 }}
             showsVerticalScrollIndicator={false}
         >
-            <EnTete titre="Paiement sécurisé" onBack={nav.retour} />
+            <EnTete titre={textes.titre} onBack={nav.retour} />
 
             <MiniCarteMission mission={mission} ligne={`Avec ${mission.bricoleurAccepte?.nom ?? 'le bricoleur'}`} />
+
+            {/* Ce qui va se passer avec l'argent */}
+            <View style={styles.info}>
+                <Feather name="info" size={16} color={JOUR.terracotta} />
+                <Text style={styles.infoTexte}>{textes.info}</Text>
+            </View>
 
             {/* Récapitulatif des montants */}
             <Text style={styles.sectionTitre}>Récapitulatif</Text>
@@ -77,38 +114,49 @@ export default function PaiementScreen({ missionId, nav }) {
                 {ligne(`Commission plateforme (${Math.round(COMMISSION * 100)} %)`, commission, { negatif: true })}
                 {ligne('Montant net pour le bricoleur', net)}
                 <View style={styles.separateur} />
-                {ligne('Total à payer', prix, { total: true })}
+                {ligne(textes.total, prix, { total: true })}
             </View>
 
-            {/* Choix du moyen de paiement (bouton radio) */}
-            <Text style={styles.sectionTitre}>Moyen de paiement</Text>
-            <View style={styles.carte}>
-                {MOYENS.map((m, index) => {
-                    const actif = moyen === m.key;
-                    const Icone = m.famille === 'feather' ? Feather : FontAwesome;
-                    return (
-                        <TouchableOpacity
-                            key={m.key}
-                            style={[styles.moyen, index > 0 && styles.moyenBordure]}
-                            onPress={() => choisirMoyen(m.key)}
-                            activeOpacity={0.85}
-                        >
-                            <Icone name={m.icone} size={20} color={colors.texte} />
-                            <Text style={styles.moyenTexte}>{m.label}</Text>
-                            <View style={[styles.radio, actif && styles.radioActif]}>
-                                {actif && <View style={styles.radioPoint} />}
-                            </View>
-                        </TouchableOpacity>
-                    );
-                })}
-            </View>
+            {/* Choix du moyen de paiement (bouton radio), déjà fait si l'argent est réservé */}
+            {mode !== 'liberer' && (
+                <>
+                    <Text style={styles.sectionTitre}>Moyen de paiement</Text>
+                    <View style={styles.carte}>
+                        {MOYENS.map((m, index) => {
+                            const actif = moyen === m.key;
+                            const Icone = m.famille === 'feather' ? Feather : FontAwesome;
+                            return (
+                                <TouchableOpacity
+                                    key={m.key}
+                                    style={[styles.moyen, index > 0 && styles.moyenBordure]}
+                                    onPress={() => choisirMoyen(m.key)}
+                                    activeOpacity={0.85}
+                                >
+                                    <Icone name={m.icone} size={20} color={colors.texte} />
+                                    <Text style={styles.moyenTexte}>{m.label}</Text>
+                                    <View style={[styles.radio, actif && styles.radioActif]}>
+                                        {actif && <View style={styles.radioPoint} />}
+                                    </View>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+                </>
+            )}
 
-            <Bouton titre="Payer maintenant" icone="lock" onPress={payer} chargement={enCours} style={styles.bouton} />
+            <Bouton
+                titre={textes.bouton}
+                icone={mode === 'reserver' ? 'lock' : 'check-circle'}
+                onPress={payer}
+                chargement={enCours}
+                desactive={inactif}
+                style={styles.bouton}
+            />
 
-            {/* Mention de sécurité */}
+            {/* Honnêteté : pas encore de vraie transaction bancaire */}
             <View style={styles.securite}>
                 <Feather name="shield" size={14} color={colors.texteDiscret} />
-                <Text style={styles.securiteTexte}>Paiement sécurisé par Stripe</Text>
+                <Text style={styles.securiteTexte}>{"Paiement simulé : aucun argent réel n'est débité (Stripe prévu)"}</Text>
             </View>
         </ScrollView>
     );
@@ -131,6 +179,16 @@ const creerStyles = (colors) =>
     ligneMontant: { ...TYPO.texte, color: colors.texte },
     total: { fontFamily: FONTS.bold, fontSize: 16, color: colors.texte },
     separateur: { height: 1, backgroundColor: colors.bordure, marginVertical: 4 },
+    // Encadré d'explication
+    info: {
+        flexDirection: 'row',
+        gap: 10,
+        marginTop: 16,
+        padding: 12,
+        borderRadius: 12,
+        backgroundColor: colors.terracottaPale,
+    },
+    infoTexte: { ...TYPO.texte, flex: 1, lineHeight: 20, color: colors.texte },
     // Moyens de paiement
     moyen: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
     moyenBordure: { borderTopWidth: 1, borderTopColor: colors.bordure },

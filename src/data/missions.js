@@ -44,11 +44,17 @@ export function ecranDeMission(mission, modeBricoleur) {
     return mission.etape === 'attente_paiement' ? 'paiement' : 'suivi';
 }
 
+// L'argent du client est-il bloqué en attendant la fin du travail ?
+export function paiementReserve(mission) {
+    return mission.paiement?.statut === 'reserve';
+}
+
 // Complète une mission avec tous les champs du modèle et recalcule son statut
 // auteurId, client { id, nom }, photos, duree ('< 1h' | 'Environ 2h' | 'Demi-journée'),
 // materiel ('fourni' | 'a_apporter'), datePublication, candidatures, bricoleurAccepte,
 // etape ('publiee' | 'acceptee' | 'rdv_fixe' | 'en_cours' | 'attente_paiement' | 'terminee' | 'annulee'),
-// rendezVous, paiement { prix, commission, net, moyen, date },
+// rendezVous, dateFinTravail,
+// paiement { prix, commission, net, moyen, statut: 'reserve' | 'paye' | 'rembourse', date },
 // avisClient (avis laissé par le client), avisBricoleur (avis laissé par le bricoleur)
 export function completerMission(mission) {
     const complete = {

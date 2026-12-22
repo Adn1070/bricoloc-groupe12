@@ -263,3 +263,54 @@ function exiger_identite($id) {
         erreur("Vérifie d'abord ton identité : Profil → Mon compte → Carte d'identité.", 403);
     }
 }
+
+// =============================================================
+// Paiement réservé (voir suivi.php)
+// =============================================================
+
+// Jours laissés au client pour confirmer le travail ; ensuite le paiement part tout seul
+const JOURS_LIBERATION = 3;
+
+// Prévient le bricoleur que son paiement est versé
+function prevenir_paiement($mission_id) {
+    $req = bdd()->prepare(
+        'SELECT m.titre, m.bricoleur_id, p.montant_bricoleur
+         FROM Mission m JOIN Paiement p ON p.mission_id = m.id WHERE m.id = ?'
+    );
+    $req->execute([$mission_id]);
+    $m = $req->fetch();
+    if (!$m) return;
+    envoyer_push(
+        (int)$m['bricoleur_id'],
+        'Paiement reçu',
+        number_format((float)$m['montant_bricoleur'], 2, ',', ' ') . ' € pour « ' . $m['titre'] . ' »',
+        ['cle' => 'suivi-' . $mission_id . '-paye', 'ecran' => 'paiement-recu', 'missionIdServeur' => (int)$mission_id]
+    );
+}
+
+// Verse l'argent réservé et termine la mission, en une seule requête (les deux changent ensemble).
+// Renvoie false si c'était déjà fait : impossible de payer deux fois.
+function liberer_paiement($mission_id) {
+    $req = bdd()->prepare(
+        "UPDATE Paiement p JOIN Mission m ON m.id = p.mission_id
+         SET p.statut_paiement = 'paye', p.date_paiement = NOW(), m.statut = 'terminee'
+         WHERE m.id = ? AND m.statut = 'realisee' AND p.statut_paiement = 'reserve'"
+    );
+    $req->execute([$mission_id]);
+    if ($req->rowCount() === 0) return false;
+    prevenir_paiement($mission_id);
+    return true;
+}
+
+// Mes missions dont le client n'a pas confirmé à temps : le paiement est libéré.
+// (L'hébergement n'a pas de tâche planifiée : on vérifie à chaque synchro de l'app.)
+function liberer_paiements_echus($utilisateur_id) {
+    $req = bdd()->prepare(
+        "SELECT m.id FROM Mission m JOIN Paiement p ON p.mission_id = m.id
+         WHERE m.statut = 'realisee' AND p.statut_paiement = 'reserve'
+           AND m.date_fin_travail < NOW() - INTERVAL " . JOURS_LIBERATION . " DAY
+           AND (m.client_id = ? OR m.bricoleur_id = ?)"
+    );
+    $req->execute([$utilisateur_id, $utilisateur_id]);
+    foreach ($req->fetchAll(PDO::FETCH_COLUMN) as $id) liberer_paiement((int)$id);
+}

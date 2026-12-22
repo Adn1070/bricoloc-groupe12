@@ -92,7 +92,12 @@ export default function LoginScreen() {
   const [erreurs, setErreurs] = useState({});
   // Conditions générales : case cochée et fenêtre de lecture
   const [cgu, setCgu] = useState(false);
-  const [voirCgu, setVoirCgu] = useState(false);
+  const [voirDocument, setVoirDocument] = useState(false);
+  const [documentLegal, setDocumentLegal] = useState('cgu');
+  const ouvrirDocument = (type) => {
+    setDocumentLegal(type);
+    setVoirDocument(true);
+  };
 
   // Écran « mot de passe oublié » ouvert
   const [oubli, setOubli] = useState(false);
@@ -426,22 +431,19 @@ export default function LoginScreen() {
                   </TouchableOpacity>
                   <Text style={styles.cguTexte}>
                     {"J'accepte les "}
-                    <Text style={styles.cguLien} onPress={() => setVoirCgu(true)}>
-                      conditions générales et la politique de confidentialité
+                    <Text style={styles.cguLien} onPress={() => ouvrirDocument('cgu')}>
+                      conditions générales
+                    </Text>
+                    {" et j'ai lu la "}
+                    <Text style={styles.cguLien} onPress={() => ouvrirDocument('confidentialite')}>
+                      politique de confidentialité
                     </Text>
                   </Text>
                 </View>
                 {erreurs.cgu && <Text style={styles.erreur}>{erreurs.cgu}</Text>}
               </View>
           )}
-          <FenetreConditions
-              visible={voirCgu}
-              onClose={() => setVoirCgu(false)}
-              onAccepter={() => {
-                setCgu(true);
-                setVoirCgu(false);
-              }}
-          />
+          <FenetreConditions type={documentLegal} visible={voirDocument} onClose={() => setVoirDocument(false)} />
 
           {/* Erreur renvoyée par le serveur */}
           {erreurServeur && (
@@ -475,6 +477,19 @@ export default function LoginScreen() {
             {SERVICES.map((s) => (
                 <TouchableOpacity key={s.key} style={styles.service} onPress={connexionExterne} activeOpacity={0.85}>
                   <FontAwesome name={s.key} size={22} color={s.couleur ?? colors.texte} />
+                </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Textes légaux : lisibles même sans compte */}
+          <View style={styles.legal}>
+            {[
+              ['cgu', 'Conditions'],
+              ['confidentialite', 'Confidentialité'],
+              ['mentions', 'Mentions légales'],
+            ].map(([type, label]) => (
+                <TouchableOpacity key={type} onPress={() => ouvrirDocument(type)} hitSlop={8}>
+                  <Text style={styles.legalTexte}>{label}</Text>
                 </TouchableOpacity>
             ))}
           </View>
@@ -536,6 +551,9 @@ const creerStyles = (colors) =>
   caseCguCochee: { backgroundColor: JOUR.terracotta, borderColor: JOUR.terracotta },
   cguTexte: { ...TYPO.petit, flex: 1, color: colors.texteSecondaire },
   cguLien: { fontFamily: FONTS.semi, color: JOUR.terracotta, textDecorationLine: 'underline' },
+  // Liens légaux en bas de l'écran
+  legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16, marginTop: 32 },
+  legalTexte: { ...TYPO.petit, color: colors.texteDiscret, textDecorationLine: 'underline' },
   // Bandeau d'erreur du serveur
   erreurServeur: {
     flexDirection: 'row',

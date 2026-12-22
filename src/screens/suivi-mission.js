@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { Alert, View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,27 +9,32 @@ import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
+import { JOURS_LIBERATION } from '../data/config';
+import { paiementReserve } from '../data/missions';
+import { formaterDispo } from '../utils/dates';
 import Introuvable from '../components/introuvable';
 
-// Les 5 étapes de la frise, dans l'ordre
+// Les 6 étapes de la frise, dans l'ordre
 const ETAPES = [
     { key: 'acceptee', label: 'Bricoleur accepté' },
     { key: 'rdv_fixe', label: 'Rendez-vous fixé' },
+    { key: 'paiement_reserve', label: 'Paiement réservé' },
     { key: 'en_cours', label: 'Mission en cours' },
-    { key: 'attente_paiement', label: 'En attente de paiement' },
+    { key: 'attente_paiement', label: 'Travail terminé, à confirmer' },
     { key: 'terminee', label: 'Mission terminée' },
 ];
 
-// Libellés adaptés côté bricoleur (le client, lui, doit payer)
-const LIBELLES_BRICOLEUR = { attente_paiement: 'En attente de validation' };
+// Libellés adaptés côté bricoleur (le client, lui, doit confirmer)
+const LIBELLES_BRICOLEUR = { attente_paiement: 'En attente de confirmation' };
 
 // Titre de l'écran selon l'étape
 const TITRES = {
     acceptee: 'Mission acceptée',
     rdv_fixe: 'Rendez-vous fixé',
     en_cours: 'Mission en cours',
-    attente_paiement: 'En attente de paiement',
+    attente_paiement: 'Travail à confirmer',
     terminee: 'Mission terminée',
+    annulee: 'Mission annulée',
 };
 
 // Suivi d'une mission acceptée, côté client ou côté bricoleur
@@ -37,7 +42,7 @@ export default function SuiviMissionScreen({ missionId, nav }) {
     const { colors } = useTheme();
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
-    const { trouverMission, fixerRendezVous, commencerMission, signalerFinTravail } = useMissions();
+    const { trouverMission, fixerRendezVous, commencerMission, signalerFinTravail, annulerMission } = useMissions();
     const mission = trouverMission(missionId);
     // Rendez-vous proposé au client : par défaut, la disponibilité donnée par le bricoleur accepté
     const dispoBricoleur = mission?.candidatures.find((c) => c.statut === 'acceptee')?.dateDisponible ?? null;
@@ -57,8 +62,14 @@ export default function SuiviMissionScreen({ missionId, nav }) {
     // Libellé d'une étape (adapté côté bricoleur)
     const libelle = (cle, defaut) => (modeBricoleur && LIBELLES_BRICOLEUR[cle]) || defaut;
 
+    // Argent du client bloqué : le travail peut commencer
+    const reserve = paiementReserve(mission);
     // Position de la mission dans la frise (terminée = tout est fait)
-    const indexActuel = ETAPES.findIndex((e) => e.key === mission.etape);
+    const etapeFrise = mission.etape === 'rdv_fixe' && reserve ? 'paiement_reserve' : mission.etape;
+    // (mission commencée avant l'ajout de la réservation : pas d'étape « Paiement réservé »)
+    const sansReservation = !mission.paiement && ['en_cours', 'attente_paiement'].includes(mission.etape);
+    const etapes = sansReservation ? ETAPES.filter((e) => e.key !== 'paiement_reserve') : ETAPES;
+    const indexActuel = etapes.findIndex((e) => e.key === etapeFrise);
     const etatEtape = (index) => {
         if (index <= indexActuel) return 'faite';
         if (index === indexActuel + 1) return 'actuelle';
@@ -80,19 +91,31 @@ export default function SuiviMissionScreen({ missionId, nav }) {
     };
     const choixRdvVisible = (modeClient || modeBricoleur) && (mission.etape === 'acceptee' || (mission.etape === 'rdv_fixe' && changerRdv));
 
+    // Date à laquelle le paiement réservé part tout seul si le client ne répond pas
+    const dateLiberation = mission.dateFinTravail
+        ? new Date(new Date(mission.dateFinTravail).getTime() + JOURS_LIBERATION * 86400000)
+        : null;
+    const liberation = dateLiberation ? ` Sans réponse, le paiement sera versé automatiquement ${formaterDispo(dateLiberation)}.` : '';
+
     // Ce qu'il reste à faire, expliqué à chacun (pour savoir comment avancer)
     const AIDE = {
         client: {
             acceptee: `Mets-toi d'accord avec ${autrePersonne ?? 'le bricoleur'} dans le chat, puis fixe le rendez-vous ci-dessous.`,
-            rdv_fixe: 'Le jour du rendez-vous, le bricoleur démarrera la mission depuis son app.',
-            en_cours: "Le bricoleur travaille. Quand il aura fini, il le signalera et tu pourras valider et payer.",
-            attente_paiement: 'Le travail est terminé : vérifie-le, puis valide et paie.',
+            rdv_fixe: reserve
+                ? 'Ton paiement est réservé. Le jour du rendez-vous, le bricoleur démarrera la mission depuis son app.'
+                : "Réserve le paiement : l'argent est bloqué, puis versé seulement quand tu confirmes le travail. Sans ça, le bricoleur ne peut pas commencer.",
+            en_cours: "Le bricoleur travaille. Quand il aura fini, il le signalera et tu pourras vérifier et confirmer.",
+            attente_paiement: reserve
+                ? `Vérifie le travail, puis confirme pour payer le bricoleur.${liberation}`
+                : 'Le travail est terminé : vérifie-le, puis valide et paie.',
         },
         bricoleur: {
             acceptee: `Mets-toi d'accord avec ${autrePersonne ?? 'le client'} dans le chat, puis l'un de vous deux fixe le rendez-vous.`,
-            rdv_fixe: 'Le jour du rendez-vous, sur place, appuie sur « Démarrer la mission ».',
+            rdv_fixe: reserve
+                ? 'Le paiement est réservé, tu es sûr d’être payé. Le jour du rendez-vous, sur place, appuie sur « Démarrer la mission ».'
+                : 'En attente du client : il doit réserver le paiement avant que tu puisses commencer.',
             en_cours: 'Quand le travail est fini, appuie sur « Signaler la fin du travail ».',
-            attente_paiement: 'Le client doit maintenant valider et payer. Tu seras prévenu du paiement.',
+            attente_paiement: `Le client doit maintenant confirmer le travail. Tu seras prévenu du paiement.${reserve ? liberation : ''}`,
         },
     };
     const aide = (modeClient ? AIDE.client : modeBricoleur ? AIDE.bricoleur : {})[mission.etape];
@@ -100,6 +123,18 @@ export default function SuiviMissionScreen({ missionId, nav }) {
     const demarrer = () => agir(() => commencerMission(mission.id));
     const signalerFin = async () => {
         if (await agir(() => signalerFinTravail(mission.id))) nav.ouvrir('mission-realisee', { missionId: mission.id });
+    };
+
+    // Client : annule avant le début du travail (l'argent réservé lui est rendu)
+    const annuler = () => {
+        Alert.alert(
+            'Annuler cette mission ?',
+            `${autrePersonne ?? 'Le bricoleur'} sera prévenu${reserve ? " et l'argent réservé te sera rendu" : ''}. C'est définitif.`,
+            [
+                { text: 'Non', style: 'cancel' },
+                { text: 'Oui, annuler', style: 'destructive', onPress: () => agir(() => annulerMission(mission.id)) },
+            ]
+        );
     };
 
     return (
@@ -122,11 +157,19 @@ export default function SuiviMissionScreen({ missionId, nav }) {
             {/* Rappel de la mission et de l'autre personne */}
             <MiniCarteMission mission={mission} ligne={autrePersonne ? `Avec ${autrePersonne}` : null} />
 
-            {/* Frise verticale des 5 étapes */}
-            <View style={styles.frise}>
-                {ETAPES.map((etape, index) => {
+            {/* Mission annulée : ce qu'est devenu l'argent */}
+            {mission.etape === 'annulee' && (
+                <Text style={styles.annulee}>
+                    {modeClient ? 'Tu as annulé cette mission.' : 'Le client a annulé cette mission.'}
+                    {modeClient && mission.paiement?.statut === 'rembourse' ? " L'argent réservé t'a été rendu." : ''}
+                </Text>
+            )}
+
+            {/* Frise verticale des étapes */}
+            {mission.etape !== 'annulee' && <View style={styles.frise}>
+                {etapes.map((etape, index) => {
                     const etat = etatEtape(index);
-                    const derniere = index === ETAPES.length - 1;
+                    const derniere = index === etapes.length - 1;
                     return (
                         <View key={etape.key} style={styles.etapeLigne}>
                             <View style={styles.colonne}>
@@ -155,7 +198,7 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                         </View>
                     );
                 })}
-            </View>
+            </View>}
 
             {/* Prochaine étape expliquée */}
             {aide && (
@@ -184,14 +227,17 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                     <Bouton titre="Changer le rendez-vous" variante="secondaire" icone="calendar" compact onPress={() => setChangerRdv(true)} />
                 )}
                 {/* Actions du client */}
+                {modeClient && mission.etape === 'rdv_fixe' && !reserve && (
+                    <Bouton titre="Réserver le paiement" icone="lock" onPress={() => nav.ouvrir('paiement', { missionId })} />
+                )}
                 {modeClient && mission.etape === 'attente_paiement' && (
-                    <Bouton titre="Valider et payer" onPress={() => nav.ouvrir('paiement', { missionId })} />
+                    <Bouton titre={reserve ? 'Confirmer le travail' : 'Valider et payer'} icone="check-circle" onPress={() => nav.ouvrir('paiement', { missionId })} />
                 )}
                 {modeClient && mission.etape === 'terminee' && !mission.avisClient && (
                     <Bouton titre="Noter le bricoleur" icone="star" onPress={() => nav.ouvrir('evaluation', { missionId })} />
                 )}
                 {/* Actions du bricoleur */}
-                {modeBricoleur && mission.etape === 'rdv_fixe' && (
+                {modeBricoleur && mission.etape === 'rdv_fixe' && reserve && (
                     <Bouton titre="Démarrer la mission" icone="play" onPress={demarrer} chargement={envoi} />
                 )}
                 {modeBricoleur && mission.etape === 'en_cours' && (
@@ -226,6 +272,9 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                     />
                 )}
                 <Bouton titre="Voir les détails" variante="secondaire" onPress={() => nav.ouvrir('detail', { missionId })} />
+                {modeClient && ['acceptee', 'rdv_fixe'].includes(mission.etape) && (
+                    <Bouton titre="Annuler la mission" variante="secondaire" icone="x-circle" onPress={annuler} />
+                )}
             </View>
         </ScrollView>
     );
@@ -246,6 +295,7 @@ const creerStyles = (colors) =>
     titre: { ...TYPO.h1, color: colors.texte, marginTop: 16, textAlign: 'center' },
     rdv: { ...TYPO.texte, color: colors.texteSecondaire, marginTop: 4, textAlign: 'center' },
     consigne: { ...TYPO.texte, color: colors.texteSecondaire, textAlign: 'center', marginBottom: 4 },
+    annulee: { ...TYPO.texte, color: colors.texteSecondaire, textAlign: 'center', marginTop: 20 },
     // Frise : un rond par étape, relié au suivant par un trait
     frise: { marginTop: 24, paddingLeft: 4 },
     etapeLigne: { flexDirection: 'row', gap: 12 },

@@ -15,11 +15,11 @@ export function avisRecus(missions) {
     return avis.sort((a, b) => new Date(b.date) - new Date(a.date));
 }
 
-// Paiements reçus comme bricoleur : missions payées
+// Paiements reçus comme bricoleur : argent vraiment versé (pas seulement réservé)
 export function paiementsRecus(missions) {
     const paiements = [];
     missions.forEach((m) => {
-        if (m.bricoleurAccepte?.id === 'moi' && m.paiement) {
+        if (m.bricoleurAccepte?.id === 'moi' && m.paiement?.statut === 'paye') {
             paiements.push({ id: m.id, titre: m.titre, date: m.paiement.date, net: m.paiement.net });
         }
     });

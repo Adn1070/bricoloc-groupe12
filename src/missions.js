@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { completerMission } from './data/missions';
+import { completerMission, paiementReserve } from './data/missions';
 import { envoyerNotification } from './utils/notifications';
 import { formaterDispo, versDateSql } from './utils/dates';
 import { useUtilisateur } from './utilisateur';
@@ -286,13 +286,15 @@ export function MissionsProvider({ children }) {
     const trouverCandidature = (missionId, candidatureId) =>
         missionsRef.current.find((m) => m.id === missionId)?.candidatures.find((c) => c.id === candidatureId);
 
-    // Le client annule sa mission (encore ouverte) : enregistré sur le serveur, puis liste rechargée.
+    // Le client annule sa mission, tant que le travail n'a pas commencé.
+    // Bricoleur déjà accepté : c'est suivi.php qui annule et qui rend l'argent réservé.
     // Renvoie true si c'est fait.
     const annulerMission = async (missionId) => {
         const mission = missionsRef.current.find((m) => m.id === missionId);
         if (!mission?.idServeur || !jeton) return false;
         try {
-            await annulerMissionApi(mission.idServeur, jeton);
+            if (mission.etape === 'publiee') await annulerMissionApi(mission.idServeur, jeton);
+            else await suiviApi('annuler', mission.idServeur, {}, jeton);
             modifier(missionId, () => ({ etape: 'annulee' }));
             rechargerMissions(true);
             return true;
@@ -367,18 +369,38 @@ export function MissionsProvider({ children }) {
     // Bricoleur : commence la mission
     const commencerMission = (missionId) => actionSuivi(missionId, 'commencer', {}, { etape: 'en_cours' });
 
-    // Bricoleur : signale la fin du travail (le client doit ensuite payer)
+    // Bricoleur : signale la fin du travail (le client doit ensuite confirmer)
     const signalerFinTravail = (missionId) =>
         actionSuivi(missionId, 'terminer', {}, { etape: 'attente_paiement' });
 
-    // Client : paiement (montants et commission de 15 % calculés par le serveur)
-    const enregistrerPaiement = async (missionId, moyen) => {
-        const reponse = await actionSuivi(missionId, 'payer', { moyen });
+    // Paiement renvoyé par le serveur (montants et commission de 15 % calculés par lui)
+    const versPaiement = ({ total, commission, net }, moyen, statut) => ({
+        prix: total,
+        commission,
+        net,
+        moyen,
+        statut,
+        date: new Date().toISOString(),
+    });
+
+    // Client, avant le travail : l'argent est bloqué, le bricoleur peut commencer
+    const reserverPaiement = async (missionId, moyen) => {
+        const reponse = await actionSuivi(missionId, 'reserver', { moyen });
         if (!reponse) return false;
-        const { total, commission, net } = reponse.paiement;
-        modifier(missionId, () => ({
+        modifier(missionId, () => ({ paiement: versPaiement(reponse.paiement, moyen, 'reserve') }));
+        return true;
+    };
+
+    // Client, après le travail : il confirme et l'argent réservé est versé au bricoleur.
+    // (Mission commencée avant l'ajout de la réservation : paiement direct.)
+    const libererPaiement = async (missionId, moyen) => {
+        const mission = missionsRef.current.find((m) => m.id === missionId);
+        const reserve = mission && paiementReserve(mission);
+        const reponse = await actionSuivi(missionId, reserve ? 'liberer' : 'payer', reserve ? {} : { moyen });
+        if (!reponse) return false;
+        modifier(missionId, (m) => ({
             etape: 'terminee',
-            paiement: { prix: total, commission, net, moyen, date: new Date().toISOString() },
+            paiement: versPaiement(reponse.paiement, m.paiement?.moyen ?? moyen, 'paye'),
         }));
         return true;
     };
@@ -447,7 +469,8 @@ export function MissionsProvider({ children }) {
         refuserCandidature,
         fixerRendezVous,
         commencerMission,
-        enregistrerPaiement,
+        reserverPaiement,
+        libererPaiement,
         laisserAvis,
         candidater,
         signalerFinTravail,

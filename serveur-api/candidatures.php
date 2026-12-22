@@ -31,7 +31,9 @@ const CHAMPS_MISSION = 'm.id, m.titre, m.description, m.prix_propose, m.duree_es
     u.nom AS client_nom, b.nom AS bricoleur_nom, u.telephone AS client_telephone, b.telephone AS bricoleur_telephone,
     (SELECT GROUP_CONCAT(url ORDER BY ordre SEPARATOR \'|\') FROM Photo_Mission p WHERE p.mission_id = m.id) AS photos,
     (SELECT COUNT(*) FROM Candidature c2 WHERE c2.mission_id = m.id) AS nb_candidatures,
-    m.date_rendez_vous,
+    m.date_rendez_vous, m.date_fin_travail,
+    u.note_moyenne AS client_note, (SELECT COUNT(*) FROM Avis ac WHERE ac.destinataire_id = u.id) AS client_nb_avis,
+    pa.statut_paiement AS paiement_statut,
     pa.montant_total AS paiement_total, pa.commission AS paiement_commission,
     pa.montant_bricoleur AS paiement_net, pa.moyen_paiement AS paiement_moyen, pa.date_paiement,
     av_c.note AS avis_client_note, av_c.commentaire AS avis_client_commentaire, av_c.date_creation AS avis_client_date,
@@ -189,6 +191,9 @@ if ($action === 'refuser') {
 
 // ---------- Synchronisation (mes missions + mes candidatures) ----------
 if ($action === 'synchro') {
+    // Paiements réservés que le client n'a pas confirmés après 3 jours : versés au bricoleur
+    liberer_paiements_echus($moi);
+
     // 1. Les missions que j'ai publiées, quel que soit leur statut
     $req = bdd()->prepare(
         'SELECT ' . CHAMPS_MISSION . ' FROM Mission m ' . JOINTURES_MISSION . '

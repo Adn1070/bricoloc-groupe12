@@ -146,14 +146,25 @@ export function versMissionApp(m, monIdServeur) {
         materiel: m.materiel || 'fourni',
         auteurId: clientId,
         // Téléphone : donné par le serveur seulement entre le client et le bricoleur accepté
-        client: { id: clientId, idServeur: Number(m.client_id), nom: m.client_nom, telephone: m.client_telephone || null },
+        client: {
+            id: clientId,
+            idServeur: Number(m.client_id),
+            nom: m.client_nom,
+            telephone: m.client_telephone || null,
+            // Note donnée par les bricoleurs (null = pas encore d'avis)
+            note: m.client_note != null ? Number(m.client_note) : null,
+            nbAvis: m.client_nb_avis != null ? Number(m.client_nb_avis) : null,
+        },
         photos,
         photo,
         // Acceptée + rendez-vous enregistré = étape « rendez-vous fixé »
         etape: m.statut === 'acceptee' && m.date_rendez_vous ? 'rdv_fixe' : ETAPES[m.statut] || 'publiee',
         dateRendezVous: depuisDateSql(m.date_rendez_vous),
         rendezVous: m.date_rendez_vous ? `Rendez-vous ${formaterDispo(depuisDateSql(m.date_rendez_vous))}` : null,
+        // Fin du travail signalée par le bricoleur (paiement libéré 3 jours après sans réponse du client)
+        dateFinTravail: depuisDateSql(m.date_fin_travail),
         // Paiement enregistré en base (montants calculés par le serveur)
+        // statut : 'reserve' (argent bloqué), 'paye' (versé au bricoleur) ou 'rembourse' (mission annulée)
         paiement:
             m.paiement_total != null
                 ? {
@@ -161,6 +172,7 @@ export function versMissionApp(m, monIdServeur) {
                       commission: Number(m.paiement_commission),
                       net: Number(m.paiement_net),
                       moyen: m.paiement_moyen,
+                      statut: m.paiement_statut || 'paye',
                       date: (m.date_paiement || '').replace(' ', 'T'),
                   }
                 : null,

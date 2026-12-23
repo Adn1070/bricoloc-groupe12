@@ -159,7 +159,7 @@
   <div class="archi">
     <div class="bloc orange"><h4>Application mobile</h4><p>React Native + Expo SDK 58, JavaScript. Android (APK), iPhone, web.</p></div>
     <div class="fleche"><span>⇄</span>HTTPS<br>JSON + jeton</div>
-    <div class="bloc"><h4>API PHP</h4><p>mobile12.mob23.ephec.be/api — 16 fichiers PHP, PDO, requêtes préparées.</p></div>
+    <div class="bloc"><h4>API PHP</h4><p>mobile12.mob23.ephec.be/api — 18 fichiers PHP, PDO, requêtes préparées.</p></div>
     <div class="fleche"><span>⇄</span>PDO<br>localhost</div>
     <div class="bloc"><h4>Base MySQL</h4><p>Base « mobile12 » (MariaDB) sur l'hébergement EPHEC, gérée avec phpMyAdmin.</p></div>
   </div>
@@ -179,7 +179,7 @@
     <tr><th style="width:28%">Dossier / fichier</th><th>Rôle</th></tr>
     <tr><td><code>app/</code></td><td>Point d'entrée : polices, thème, connexion / inscription, accueil bricoleur.</td></tr>
     <tr><td><code>components/main-app.js</code></td><td>Navigation : onglet actif + pile d'écrans (ouvrir / retour), synchro du chat.</td></tr>
-    <tr><td><code>screens/</code></td><td>Les 27 écrans (publier, détail, candidature, suivi, paiement, chat, profil…).</td></tr>
+    <tr><td><code>screens/</code></td><td>Les 28 écrans (publier, détail, candidature, suivi, paiement, chat, profil…).</td></tr>
     <tr><td><code>components/</code></td><td>Briques réutilisables : bouton, badge, barre du bas, calendrier, carte, avatar, logo…</td></tr>
     <tr><td><code>services/api.js</code></td><td><b>Tous les appels au serveur</b> au même endroit.</td></tr>
     <tr><td><code>services/session.js</code></td><td>Jeton de connexion dans le coffre-fort chiffré du téléphone.</td></tr>
@@ -199,6 +199,8 @@
     <tr><td><code>candidatures.php</code></td><td>Candidater, accepter, refuser, synchroniser « mes missions » et « mes candidatures ».</td></tr>
     <tr><td><code>suivi.php</code></td><td>Rendez-vous, réserver le paiement, annuler, commencer, terminer, confirmer (commission 15 %), laisser un avis.</td></tr>
     <tr><td><code>messages.php</code></td><td>Chat : synchro, envoyer un texte ou une photo, marquer comme lu.</td></tr>
+    <tr><td><code>litige.php</code></td><td>Signaler un problème avec une photo (client), donner sa version (bricoleur). L'argent reste bloqué.</td></tr>
+    <tr><td><code>litiges_equipe.php</code></td><td>Page où l'équipe lit les deux versions et le chat, puis décide : payer ou rembourser (protégée par une clé).</td></tr>
     <tr><td><code>identites.php</code></td><td>Page de contrôle des cartes d'identité par l'équipe (protégée par une clé).</td></tr>
     <tr><td><code>mot_de_passe_oublie.php</code></td><td>Envoyer un code par e-mail, le vérifier, changer le mot de passe.</td></tr>
     <tr><td><code>profil.php</code>, <code>utilisateurs.php</code></td><td>Modifier zone, rôle, photo, e-mail, mot de passe ; profil public, favoris.</td></tr>
@@ -309,14 +311,14 @@
     <li><b>iPhone</b> : compte Apple gratuit → app valable 7 jours, pas de notifications push ; App Store = compte payant.</li>
     <li><b>Carte Android</b> compilée : demande une clé Google Maps.</li>
     <li><b>Synchronisation</b> par interrogation régulière (toutes les 10 s, chat toutes les 5 s) et non en temps réel (WebSocket) : suffisant pour la V1, plus simple à héberger.</li>
-    <li><b>Litiges</b> : pas encore de procédure si le client et le bricoleur ne sont pas d'accord sur le travail (prévu : un bouton « Signaler un problème » qui bloque le versement).</li>
+    <li><b>Litiges</b> : la décision est prise à la main par l'équipe, et c'est tout ou rien (payer ou rembourser, pas de partage du montant).</li>
     <li><b>E-mails du mot de passe oublié</b> : le serveur de l'école les envoie mais Gmail les bloque (il faudrait un service d'envoi comme Brevo ou Mailjet).</li>
     <li><b>Vérification d'identité</b> automatique dès réception des 2 faces : la carte n'est pas encore lue par une machine (prévu : itsme ou un service KYC) ; l'équipe peut refuser ensuite.</li>
     <li>Tables <code>Notification</code> (historique) et <code>Favori</code> (missions) prévues dans le schéma mais pas encore utilisées par l'API.</li>
   </ul>
   <h2>Suite prévue</h2>
   <ol>
-    <li>Stripe en mode test, puis lecture automatique de la carte d'identité et procédure de litige.</li>
+    <li>Stripe en mode test, puis lecture automatique de la carte d'identité.</li>
     <li>Publication Play Store (app-bundle déjà configuré) puis App Store.</li>
     <li>Historique des notifications et missions favorites (tables déjà prêtes).</li>
     <li>Nettoyage du serveur avant la remise : supprimer <code>tester.html</code> et les fichiers de test.</li>

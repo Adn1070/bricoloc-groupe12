@@ -113,7 +113,7 @@
       1) <b>PHP et SQL sont nos compétences de cours</b> : on comprend et on peut justifier chaque ligne.<br>
       2) <b>L'hébergement de l'EPHEC fournit PHP + MySQL</b> gratuitement ; Node.js n'y tourne pas.<br>
       3) Le cours évalue « l'intégration BDD &amp; API » : une API qu'on a écrite nous-mêmes le montre mieux qu'un service clé en main.<br>
-      4) Sans framework : pas de magie cachée, une petite API de 16 fichiers reste lisible.</span></div>
+      4) Sans framework : pas de magie cachée, une petite API de 18 fichiers reste lisible.</span></div>
     <div class="ligne"><b>Apport</b><span>On maîtrise toutes les règles (qui peut accepter, qui peut payer, calcul de la commission) côté serveur.</span></div>
     <div class="ligne"><b>Limite</b><span>Pas de temps réel intégré comme Firebase → synchronisation régulière (voir plus bas).</span></div>
   </div>
@@ -216,13 +216,14 @@
     <tr><th style="width:24%">Choix</th><th>Pourquoi</th></tr>
     <tr><td><b>Terracotta <code>#E07A3E</code> + ardoise <code>#2B3A42</code></b></td><td>Couleurs chaudes et « matière » (brique, bois, ardoise) : évoquent la maison et l'artisanat, inspirent confiance, se distinguent des apps bleues génériques. Fond crème <code>#F4F1EC</code> plus doux que le blanc pur.</td></tr>
     <tr><td><b>Poppins + Inter</b></td><td>Poppins (titres) : ronde et amicale. Inter (textes) : conçue pour les écrans, très lisible en petite taille.</td></tr>
-    <tr><td><b>Design system centralisé</b> (<code>theme.js</code>)</td><td>Toutes les couleurs et tailles au même endroit : cohérence entre les 27 écrans et le mode nuit se fait en un seul fichier.</td></tr>
+    <tr><td><b>Design system centralisé</b> (<code>theme.js</code>)</td><td>Toutes les couleurs et tailles au même endroit : cohérence entre les 28 écrans et le mode nuit se fait en un seul fichier.</td></tr>
     <tr><td><b>Mode nuit</b></td><td>Confort le soir, économie de batterie sur écrans OLED. Activé depuis le profil uniquement, pour que l'utilisateur garde le contrôle.</td></tr>
     <tr><td><b>Couleur par statut</b></td><td>Gris (publiée) → orange (candidatures) → bleu (acceptée / en cours) → vert (terminée) / rouge (annulée) : on comprend l'état d'une mission d'un coup d'œil, sans lire.</td></tr>
     <tr><td><b>Bouton flottant « + »</b></td><td>Publier est l'action principale du client : elle doit être accessible depuis partout, au pouce.</td></tr>
     <tr><td><b>Modes client et bricoleur distincts</b></td><td>Barres du bas différentes (client : Accueil / Mes missions / « + » ; bricoleur : Trouver / Mes travaux) et pastille de mode : chacun ne voit que ce qui le concerne. Un compte « les deux » bascule depuis le profil ou choisit à la connexion.</td></tr>
     <tr><td><b>Commission fixe de 15 %</b></td><td>Simple à expliquer, affichée avant de confirmer (transparence) ; dans la moyenne des plateformes de services, assez basse pour que le bricoleur garde 85 %.</td></tr>
     <tr><td><b>Paiement réservé</b> (séquestre)</td><td>Payer avant est risqué pour le client, payer après est risqué pour le bricoleur. L'argent est donc bloqué avant le travail et versé après la confirmation. Le bricoleur ne peut pas démarrer sans réservation ; le client peut annuler avant le début ; sans réponse, le versement part seul après <b>3 jours</b>, pour que le bricoleur ne reste pas bloqué.</td></tr>
+    <tr><td><b>Signaler un problème</b> (litige)</td><td>Sans ça, un client mécontent aurait été débité d'office après 3 jours. Le signalement bloque l'argent, le bricoleur donne sa version, puis l'équipe tranche. Une personne décide, pas l'app : il faut lire les explications, la photo et le chat.</td></tr>
     <tr><td><b>Note du client visible</b></td><td>Le bricoleur se déplace chez un inconnu : il doit pouvoir savoir si le client est sérieux avant de candidater.</td></tr>
     <tr><td><b>Calendrier précis</b> (jour + heure)</td><td>« Cette semaine » était trop vague pour organiser un rendez-vous ; le bricoleur propose un vrai créneau (8 h – 20 h, 60 jours max).</td></tr>
     <tr><td><b>Chat avant l'acceptation</b></td><td>Le bricoleur peut poser une question (« le matériel est fourni ? ») avant de candidater : moins de mauvaises surprises.</td></tr>

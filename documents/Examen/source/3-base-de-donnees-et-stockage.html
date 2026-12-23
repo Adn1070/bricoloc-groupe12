@@ -26,7 +26,7 @@
     <div class="sous-titre">Comment nous avons conçu et créé la base, pourquoi elle est construite ainsi, à quoi sert chaque table et chaque règle, et où chaque donnée est stockée : serveur, téléphone ou service externe.</div>
     <div class="infos">
       <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC</div>
-      <div>Base</div><div>MySQL / MariaDB « mobile12 » · hébergement EPHEC · 11 tables</div>
+      <div>Base</div><div>MySQL / MariaDB « mobile12 » · hébergement EPHEC · 12 tables</div>
       <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
       <div>Mis à jour le</div><div>23 décembre 2026</div>
     </div>
@@ -39,7 +39,7 @@
   <h1>Sommaire</h1>
   <ul class="sommaire">
     <li><span class="n">1</span>Comment nous avons créé la base<span class="desc">démarche, versions, outils</span></li>
-    <li><span class="n">2</span>Le schéma : les 11 tables<span class="desc">vue d'ensemble et relations</span></li>
+    <li><span class="n">2</span>Le schéma : les 12 tables<span class="desc">vue d'ensemble et relations</span></li>
     <li><span class="n">3</span>Chaque table en détail<span class="desc">rôle, colonnes, règles</span></li>
     <li><span class="n">4</span>Pourquoi la base est construite comme ça<span class="desc">types, contraintes, clés, trigger, index</span></li>
     <li><span class="n">5</span>Où sont stockées nos données<span class="desc">serveur, téléphone, services externes</span></li>
@@ -52,7 +52,7 @@
     <div class="fleche"><span>⇄</span>HTTPS<br>JSON + jeton</div>
     <div class="bloc"><h4>API PHP</h4><p>Vérifie l'identité et les droits, applique les règles, range les photos.</p></div>
     <div class="fleche"><span>⇄</span>PDO<br>localhost</div>
-    <div class="bloc"><h4>Base MySQL</h4><p>11 tables : toutes les données partagées entre utilisateurs.</p></div>
+    <div class="bloc"><h4>Base MySQL</h4><p>12 tables : toutes les données partagées entre utilisateurs.</p></div>
   </div>
 </section>
 
@@ -78,6 +78,7 @@
     <tr><td>6 décembre</td><td>+ <code>Favori_Bricoleur</code> (bricoleurs favoris) ; + <code>Utilisateur.date_cgu</code> (acceptation des conditions générales).</td></tr>
     <tr><td>10 et 14 décembre</td><td>+ colonnes d'identité (<code>identite.sql</code>) et du mot de passe oublié (<code>mot_de_passe_oublie.sql</code>) dans <code>Utilisateur</code>.</td></tr>
     <tr><td>22 décembre</td><td><b>Paiement réservé</b> (<code>paiement_reserve.sql</code>) : statuts <code>reserve</code> et <code>rembourse</code>, <code>Paiement.date_reservation</code>, <code>Mission.date_fin_travail</code>.</td></tr>
+    <tr><td>23 décembre</td><td>+ <code>Litige</code> et statut de paiement <code>litige</code> (<code>litige.sql</code>) : l'argent reste bloqué.</td></tr>
   </table>
   <p class="petit">Fichiers : <code>Base de données/Bricoloc_Schema_SQL_Groupe12_2.sql</code> (schéma v2 + données de test), <code>bricoloc-api/favoris_cgu.sql</code>, <code>bricoloc-api/vider_donnees.sql</code> (vide toutes les données avec <code>DELETE</code> et non <code>TRUNCATE</code>, pour ne jamais réutiliser un ancien numéro d'id).</p>
 
@@ -85,7 +86,7 @@
   <table>
     <tr><th style="width:24%">Outil</th><th>Usage</th></tr>
     <tr><td>MySQL / MariaDB</td><td>Le système de gestion de base de données fourni par l'hébergement EPHEC.</td></tr>
-    <tr><td>phpMyAdmin</td><td>Interface web pour exécuter les scripts SQL, voir et vérifier les tables (https://lpow.ephec.be/phpMyAdmin/).</td></tr>
+    <tr><td>phpMyAdmin</td><td>Interface web pour exécuter les scripts SQL, voir et vérifier les tables.</td></tr>
     <tr><td>PDO (PHP)</td><td>La façon dont l'API se connecte à la base, avec des requêtes préparées.</td></tr>
     <tr><td>FileZilla (FTP)</td><td>Envoyer les fichiers de l'API sur le serveur, dans <code>/api</code>.</td></tr>
   </table>
@@ -93,7 +94,7 @@
 
 <!-- ===================== 2. SCHÉMA ===================== -->
 <section class="chapitre">
-  <h1><span class="num">2</span>Le schéma : les 11 tables</h1>
+  <h1><span class="num">2</span>Le schéma : les 12 tables</h1>
   <p class="petit"><span style="color:#C25F22;font-weight:700">PK</span> = clé primaire (identifiant unique de la ligne) · <span style="color:#2F6690">FK</span> = clé étrangère (lien vers une autre table). Encadré orange = tables du parcours principal.</p>
   <div class="mcd">
     <div class="t o"><h4>Utilisateur</h4><ul>
@@ -106,6 +107,8 @@
       <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li>url</li><li>ordre (1 à 3)</li><li>UNIQUE (mission, ordre)</li></ul></div>
     <div class="t o"><h4>Paiement</h4><ul>
       <li class="pk">id PK</li><li class="fk">mission_id FK UNIQUE</li><li>montant_total, taux_commission</li><li>commission, montant_bricoleur</li><li>moyen_paiement ENUM</li><li>stripe_payment_id</li><li>statut_paiement ENUM</li><li>date_reservation, date_paiement</li></ul></div>
+    <div class="t o"><h4>Litige</h4><ul>
+      <li class="pk">id PK</li><li class="fk">mission_id FK UNIQUE</li><li>motif ENUM, description</li><li>photo_url</li><li>reponse (du bricoleur)</li><li>statut ENUM (ouvert / paye / rembourse)</li><li>note_decision, 3 dates</li></ul></div>
     <div class="t o"><h4>Avis</h4><ul>
       <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li class="fk">auteur_id FK → Utilisateur</li><li class="fk">destinataire_id FK → Utilisateur</li><li>note (1 à 5), commentaire</li><li>UNIQUE (mission, auteur)</li></ul></div>
     <div class="t"><h4>Message</h4><ul>
@@ -128,6 +131,7 @@
     <tr><td>Une mission <b>a</b> des photos</td><td>1 — 0..3</td><td><code>Photo_Mission.mission_id</code> + <code>ordre</code> 1 à 3</td></tr>
     <tr><td>Un bricoleur <b>candidate</b> à une mission</td><td>n — n</td><td>Table <code>Candidature</code> (une ligne par couple, UNIQUE)</td></tr>
     <tr><td>Une mission <b>est payée</b> une fois</td><td>1 — 0..1</td><td><code>Paiement.mission_id</code> UNIQUE</td></tr>
+    <tr><td>Une mission <b>a</b> un litige au maximum</td><td>1 — 0..1</td><td><code>Litige.mission_id</code> UNIQUE</td></tr>
     <tr><td>Un utilisateur <b>note</b> un autre pour une mission</td><td>n — n (via mission)</td><td><code>Avis</code> : auteur, destinataire, mission ; un avis par auteur et par mission</td></tr>
     <tr><td>Deux utilisateurs <b>discutent</b> à propos d'une mission</td><td>n — n (via mission)</td><td><code>Message</code> : expéditeur, destinataire, mission</td></tr>
     <tr><td>Un utilisateur <b>met en favori</b> un bricoleur</td><td>n — n</td><td><code>Favori_Bricoleur</code>, clé primaire composée</td></tr>
@@ -144,6 +148,7 @@
     <tr><td><b>Photo_Mission</b></td><td>L'adresse web (URL) de chaque photo.</td><td>On stocke l'<b>URL</b>, pas l'image : le fichier est dans <code>api/uploads/missions/</code>. Maximum 3 (CHECK sur <code>ordre</code> + vérification dans <code>photos.php</code>).</td></tr>
     <tr><td><b>Candidature</b></td><td>La proposition d'un bricoleur : message, disponibilité, tarif, statut.</td><td>UNIQUE (mission, bricoleur) : <b>impossible de candidater deux fois</b> (l'API répond « déjà candidaté », code 409). <code>date_disponible</code> = créneau précis ; <code>disponibilite</code> (aujourd'hui / demain / cette semaine) en est déduite par le serveur.</td></tr>
     <tr><td><b>Paiement</b></td><td>Le paiement d'une mission et le partage de l'argent.</td><td><code>mission_id</code> UNIQUE : <b>une mission ne peut être payée qu'une fois</b>. <code>statut_paiement</code> : <code>reserve</code> (argent bloqué) → <code>paye</code> (versé) ou <code>rembourse</code> (mission annulée). CHECK <code>montant_bricoleur = montant_total − commission</code> : la base refuse un calcul faux. <code>taux_commission</code> gardé (15.00) pour que les anciens paiements restent justes si le taux change un jour.</td></tr>
+    <tr><td><b>Litige</b></td><td>Le problème signalé par le client.</td><td><code>mission_id</code> UNIQUE : un seul litige par mission. Garde les deux versions et la décision.</td></tr>
     <tr><td><b>Avis</b></td><td>La note (1 à 5) et le commentaire après une mission.</td><td>Avis <b>réciproques</b> grâce à <code>auteur_id</code> et <code>destinataire_id</code>. UNIQUE (mission, auteur) : un seul avis par personne et par mission. Possible seulement quand la mission est terminée (règle de l'API).</td></tr>
     <tr><td><b>Message</b></td><td>Le chat lié à une mission.</td><td><code>type</code> texte / image / systeme (« Candidature acceptée »). CHECK : il faut un texte ou une image. <code>lu</code> = coches grises / bleues. Index (mission, date) pour charger une conversation vite, (destinataire, lu) pour compter les non-lus.</td></tr>
     <tr><td><b>Favori_Bricoleur</b></td><td>Les bricoleurs qu'un utilisateur garde en favoris.</td><td>Clé primaire composée (utilisateur, bricoleur) : pas de doublon possible, pas besoin d'<code>id</code>.</td></tr>
@@ -189,7 +194,7 @@ UPDATE Candidature SET statut = 'refusee' WHERE mission_id = ? AND statut = 'en_
 <span class="c">-- 3. la mission</span>
 UPDATE Mission SET statut = 'acceptee', bricoleur_id = ? WHERE id = ?;
 $pdo->commit();   <span class="c">// en cas d'erreur : $pdo->rollBack();</span></pre>
-  <p>Même principe pour le <b>paiement réservé</b> : quand le client confirme, une seule requête passe le paiement à « payé » et la mission à « terminée ». Et quand il annule avant le début, une transaction passe la mission à « annulée » et le paiement à « remboursé ».</p>
+  <p>Même principe pour le <b>paiement réservé</b> : quand le client confirme, une seule requête passe le paiement à « payé » et la mission à « terminée ». Et quand il annule avant le début, une transaction passe la mission à « annulée » et le paiement à « remboursé ». Pour un <b>litige</b>, la décision de l'équipe change le litige, le paiement et la mission en une seule requête.</p>
 
   <h2>Les règles en double : base + API</h2>
   <p>Les règles importantes sont vérifiées <b>deux fois</b> : par l'API (qui renvoie un message clair à l'utilisateur, ex. « Tu as déjà candidaté ») et par la base (dernier rempart si l'API avait un bug). Certaines règles ne peuvent être que dans l'API, par exemple « on ne peut pas se noter soi-même » ou « seul le client réserve et confirme le paiement ».</p>

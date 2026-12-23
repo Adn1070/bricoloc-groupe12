@@ -72,15 +72,15 @@
   <p>Le script est un <b>dialogue</b> : chacun parle 2 ou 3 phrases, puis un autre rebondit. Personne ne parle seulement de l'app ou seulement de la technique : chacun fait <b>les deux</b>, avec presque le même temps de parole.</p>
   <table>
     <tr><th style="width:13%">Qui</th><th style="width:11%">Répliques</th><th style="width:9%">Mots</th><th>Côté application</th><th>Côté technique et méthode</th></tr>
-    <tr><td><b>Adnane</b></td><td>6</td><td>117</td><td>Publier, accepter, confirmer (téléphone client), bilan</td><td>PHP et MySQL, mots de passe hachés, méthode de debug</td></tr>
-<tr><td><b>Soufiane</b></td><td>5</td><td>126</td><td>Le modèle des 15 %, pourquoi le paiement réservé</td><td>L'API, les erreurs de l'IA, la suite (Stripe, itsme)</td></tr>
-<tr><td><b>Ayman</b></td><td>5</td><td>127</td><td>Les voisins, le chat et la réservation, nos limites</td><td>React Native, le bug des photos</td></tr>
+    <tr><td><b>Adnane</b></td><td>6</td><td>129</td><td>Publier, accepter, confirmer ou signaler un problème (téléphone client), bilan</td><td>PHP et MySQL, mots de passe hachés, méthode de debug</td></tr>
+<tr><td><b>Soufiane</b></td><td>5</td><td>123</td><td>Le modèle des 15 %, pourquoi le paiement réservé</td><td>L'API, les erreurs de l'IA, la suite (Stripe, itsme)</td></tr>
+<tr><td><b>Ayman</b></td><td>5</td><td>129</td><td>Les voisins, le chat et la réservation, nos limites</td><td>React Native, le bug des photos</td></tr>
 <tr><td><b>Coumba</b></td><td>5</td><td>122</td><td>L'ouverture, les avis, la satisfaction</td><td>Photo réduite et adresse cachée, notre méthode avec l'IA</td></tr>
 <tr><td><b>Soukaina</b></td><td>5</td><td>129</td><td>La confiance, candidater (téléphone bricoleur)</td><td>L'acceptation en une fois, Claude Code, le jeton</td></tr>
 </table>
   <div class="encadre"><strong>Règles pour tenir les 5 minutes</strong>
     <ul style="margin:0">
-      <li>Le script fait <b>621 mots</b>. Lu à voix haute sans s'arrêter, il dure environ 4 min 10 ; avec les gestes de la démo et les changements de personne, on arrive à <b>5 minutes</b>. Ne rien ajouter le jour J.</li>
+      <li>Le script fait <b>632 mots</b>. Lu à voix haute sans s'arrêter, il dure environ 4 min 15 ; avec les gestes de la démo et les changements de personne, on arrive à <b>5 minutes</b>. Ne rien ajouter le jour J.</li>
       <li>On <b>ne se présente pas la parole</b> (« je laisse Soufiane… ») : on enchaîne directement. Il faut donc connaître la dernière phrase de la personne d'avant.</li>
       <li>Pendant la démo, Adnane et Soukaina tiennent les téléphones ; Coumba, Soufiane et Ayman parlent pendant qu'ils préparent l'écran suivant : aucun temps mort.</li>
       <li>Si une étape de la démo bloque, on montre la capture de la diapo 4 et on continue le texte normalement.</li>
@@ -120,7 +120,7 @@
   <div class="replique"><div class="qui">Ayman</div>
     <p>Ensuite, ils se parlent dans le chat et fixent un rendez-vous. Le client <b>réserve</b> alors le paiement : l'argent est bloqué, et sans ça, le travail ne peut pas commencer.</p></div>
   <div class="replique"><div class="qui">Adnane<span>téléphone client</span></div>
-    <p><i>(Ouvrir la mission préparée « travail terminé », confirmer.)</i> Ici, le travail est fini. Je vérifie, je <b>confirme</b>, et l'argent est versé. Si j'oublie, il part tout seul après trois jours.</p></div>
+    <p><i>(Ouvrir la mission préparée « travail terminé », confirmer.)</i> Ici, le travail est fini. Je vérifie, je <b>confirme</b>, et l'argent est versé. Si j'oublie, il part tout seul après trois jours. Et si c'est mal fait, je signale un problème : l'argent reste bloqué.</p></div>
   <div class="replique"><div class="qui">Coumba</div>
     <p>Puis chacun laisse un avis, le client comme le bricoleur. On précise que le paiement est <b>simulé</b> : tout est enregistré, mais aucune banque n'intervient.</p></div>
 
@@ -152,9 +152,9 @@
   <div class="replique"><div class="qui">Coumba<span>diapo 8</span></div>
     <p>On est satisfaits : le parcours complet fonctionne, de la mission à l'avis, avec de vraies données.</p></div>
   <div class="replique"><div class="qui">Ayman</div>
-    <p>Et on connaît nos limites : le paiement est simulé, la carte d'identité n'est pas encore lue automatiquement, et il n'y a pas de gestion des litiges.</p></div>
+    <p>Et on connaît nos limites : le paiement est simulé, la carte d'identité n'est pas encore lue automatiquement, et c'est notre équipe qui tranche les litiges à la main.</p></div>
   <div class="replique"><div class="qui">Soufiane</div>
-    <p>La suite : Stripe pour payer, itsme pour l'identité, un bouton « signaler un problème », et les stores.</p></div>
+    <p>La suite : Stripe pour payer, itsme pour l'identité, et la publication sur les stores.</p></div>
   <div class="replique"><div class="qui">Adnane</div>
     <p>On a surtout appris que l'IA va vite, mais qu'il faut comprendre ce qu'elle fait pour la diriger. Merci, on répond à vos questions.</p></div>
 </section>
@@ -220,7 +220,7 @@
 
   <h2>4.3 Ce que l'IA a bien fait</h2>
   <ul>
-    <li>Aller très vite sur le code répétitif (26 écrans, 16 fichiers d'API) en restant dans notre design system.</li>
+    <li>Aller très vite sur le code répétitif (28 écrans, 18 fichiers d'API) en restant dans notre design system.</li>
     <li>Trouver la cause de bugs à partir du message exact (envoi de photos, en-tête Authorization supprimé).</li>
     <li>Nous guider dans des outils nouveaux pour nous : EAS Build, Xcode, signature, notifications push.</li>
   </ul>
@@ -260,7 +260,7 @@
   <div class="question"><div class="q">Le paiement est-il réel ?</div>Non, il est simulé : la réservation, le versement et la commission sont calculés et enregistrés par le serveur, mais aucune banque n'intervient. Stripe en mode test est la prochaine étape.</div>
   <div class="question"><div class="q">Comment marche le paiement réservé ? Pourquoi ce choix ?</div>Le client réserve après le rendez-vous, le bricoleur travaille, puis le client confirme et l'argent est versé. Ça protège les deux : le bricoleur sait que l'argent est là, le client ne paie que si le travail est fait. C'est le principe du séquestre, comme sur Vinted.</div>
   <div class="question"><div class="q">Et si le client ne confirme jamais ? Ou s'il annule ?</div>Sans réponse, le versement se fait automatiquement 3 jours après la fin du travail. Avant le début du travail, le client peut annuler et il est remboursé. Le serveur refuse les autres cas : démarrer sans réservation ou annuler une fois le travail commencé.</div>
-  <div class="question"><div class="q">Et s'ils ne sont pas d'accord sur le travail ?</div>C'est une limite : il n'y a pas encore de procédure de litige. On ajouterait un bouton « Signaler un problème » qui bloque le versement le temps qu'on tranche.</div>
+  <div class="question"><div class="q">Et s'ils ne sont pas d'accord sur le travail ?</div>Le client appuie sur « Signaler un problème » : il choisit un motif, explique et peut ajouter une photo. L'argent reste bloqué, même après 3 jours. Le bricoleur donne sa version, puis notre équipe lit tout, chat compris, et décide : payer ou rembourser. S'ils s'arrangent entre eux, le client peut payer lui-même. Limite : la décision est manuelle, et on ne partage pas encore le montant.</div>
   <div class="question"><div class="q">Quel prix est payé si le bricoleur propose un autre tarif ?</div>Son tarif : quand le client accepte la candidature, le tarif proposé devient le prix de la mission.</div>
   <div class="question"><div class="q">Pourquoi le bricoleur peut-il aussi noter le client ?</div>Il se déplace chez un inconnu : il a besoin de savoir si le client est sérieux. La note du client s'affiche sur ses missions, avant de candidater.</div>
   <div class="question"><div class="q">Et le RGPD ?</div>On doit accepter les conditions à l'inscription, et la date est enregistrée. Conditions, confidentialité et mentions légales restent accessibles depuis la connexion et le profil. La position affichée est arrondie à environ 500 m, et le téléphone n'est partagé qu'avec le bricoleur accepté. Limite : la suppression du compte se fait sur demande, pas encore avec un bouton.</div>
@@ -273,6 +273,7 @@
     <tr><td><code>src/services/api.js</code></td><td>La fonction <code>appelApi()</code> : tous les appels au serveur passent par là.</td></tr>
     <tr><td><code>bricoloc-api/candidatures.php</code></td><td>L'action « accepter » et sa transaction.</td></tr>
     <tr><td><code>bricoloc-api/suivi.php</code></td><td>Les actions « reserver » et « liberer » : le paiement réservé.</td></tr>
+    <tr><td><code>bricoloc-api/litige.php</code></td><td>Signaler un problème : la transaction qui bloque l'argent.</td></tr>
     <tr><td><code>bricoloc-api/commun.php</code></td><td><code>creer_jeton()</code> / <code>verifier_jeton()</code>, et <code>liberer_paiements_echus()</code> (versement après 3 jours).</td></tr>
     <tr><td><code>src/theme.js</code></td><td>Le design system : couleurs jour / nuit, polices.</td></tr>
     <tr><td><code>CLAUDE.md</code></td><td>Comment on a donné le contexte à l'IA.</td></tr>

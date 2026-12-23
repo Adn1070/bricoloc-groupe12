@@ -15,6 +15,7 @@
 // Le serveur vérifie qui fait l'action et que l'étape précédente est faite (pas de saut d'étape).
 // Sans réponse du client, le paiement est libéré 3 jours après la fin du travail
 // (liberer_paiements_echus() dans commun.php, appelé par la synchro de candidatures.php).
+// Problème signalé (litige.php) : l'argent reste bloqué, plus de versement automatique.
 // Paiement : enregistré en base sans vraie transaction bancaire (Stripe en mode test prévu plus tard).
 // =============================================================
 require 'commun.php';
@@ -152,16 +153,22 @@ if ($action === 'commencer') {
 if ($action === 'terminer') {
     if (!$estBricoleur) erreur('Seul le bricoleur signale la fin du travail', 403);
     if ($m['statut'] !== 'en_cours') erreur('La mission n\'est pas en cours', 409);
+    if ($statutPaiement === 'litige') erreur('Le client a signalé un problème : attends la décision', 409);
     avancer($m, 'realisee', $autre, 'Travail terminé pour « ' . $m['titre'] . ' » : vérifie-le et confirme', 'paiement');
     bdd()->prepare('UPDATE Mission SET date_fin_travail = NOW() WHERE id = ?')->execute([$m['id']]);
     repondre(['ok' => true]);
 }
 
 // ---------- Confirmer le travail (client) : l'argent réservé est versé au bricoleur ----------
-if ($action === 'liberer' || ($action === 'payer' && $statutPaiement === 'reserve')) {
+if ($action === 'liberer' || ($action === 'payer' && in_array($statutPaiement, ['reserve', 'litige'], true))) {
     if (!$estClient) erreur('Seul le client confirme la mission', 403);
-    if ($m['statut'] !== 'realisee') erreur('Le bricoleur n\'a pas encore signalé la fin du travail', 409);
-    if (!liberer_paiement($m['id'])) erreur('Ce paiement a déjà été versé', 409);
+    if ($statutPaiement === 'litige') {
+        // Problème réglé entre eux : le client confirme quand même, le litige se ferme
+        if (!trancher_litige($m['id'], 'paye', 'Problème réglé : le client a confirmé le travail.')) erreur('Ce litige est déjà terminé', 409);
+    } else {
+        if ($m['statut'] !== 'realisee') erreur('Le bricoleur n\'a pas encore signalé la fin du travail', 409);
+        if (!liberer_paiement($m['id'])) erreur('Ce paiement a déjà été versé', 409);
+    }
 
     $req = bdd()->prepare('SELECT montant_total, commission, montant_bricoleur FROM Paiement WHERE mission_id = ?');
     $req->execute([$m['id']]);

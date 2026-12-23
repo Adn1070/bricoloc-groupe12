@@ -222,7 +222,7 @@ function DetailBricoleur({ mission, nav }) {
                         ) : (
                             <Badge statut={maCandidature.statut} />
                         )}
-                        {mission.etape === 'annulee' ? (
+                        {mission.etape === 'annulee' && !mission.litige ? (
                             <Text style={styles.annulee}>Mission annulée par le client</Text>
                         ) : suisAccepte ? (
                             <Bouton

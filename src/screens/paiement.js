@@ -7,7 +7,7 @@ import Bouton from '../components/bouton';
 import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { COMMISSION, JOURS_LIBERATION } from '../data/config';
-import { paiementReserve } from '../data/missions';
+import { litigeOuvert, paiementReserve } from '../data/missions';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { calculerMontants, formaterPrix } from '../utils/prix';
@@ -36,6 +36,13 @@ const TEXTES = {
         total: 'Montant déjà réservé',
         info: `Vérifie le travail, puis confirme : l'argent sera versé au bricoleur. Sans réponse de ta part, il est versé automatiquement ${JOURS_LIBERATION} jours après la fin du travail.`,
     },
+    // Problème signalé, puis réglé entre eux : le client peut quand même payer
+    litige: {
+        titre: 'Problème réglé',
+        bouton: 'Payer le bricoleur',
+        total: 'Montant bloqué',
+        info: "Confirme seulement si vous vous êtes mis d'accord : l'argent est versé au bricoleur et le litige se ferme. C'est définitif.",
+    },
     payer: {
         titre: 'Paiement',
         bouton: 'Valider et payer',
@@ -56,7 +63,8 @@ export default function PaiementScreen({ missionId, nav }) {
     if (!mission) return <Introuvable onBack={nav.retour} />;
 
     const reserve = paiementReserve(mission);
-    const mode = mission.etape === 'attente_paiement' ? (reserve ? 'liberer' : 'payer') : 'reserver';
+    const litige = litigeOuvert(mission);
+    const mode = litige ? 'litige' : mission.etape === 'attente_paiement' ? (reserve ? 'liberer' : 'payer') : 'reserver';
     const textes = TEXTES[mode];
     // Rien à faire ici : déjà réservé et travail pas fini, ou mission terminée / annulée
     const inactif = mode === 'reserver' && (mission.etape !== 'rdv_fixe' || reserve);
@@ -118,7 +126,7 @@ export default function PaiementScreen({ missionId, nav }) {
             </View>
 
             {/* Choix du moyen de paiement (bouton radio), déjà fait si l'argent est réservé */}
-            {mode !== 'liberer' && (
+            {!['liberer', 'litige'].includes(mode) && (
                 <>
                     <Text style={styles.sectionTitre}>Moyen de paiement</Text>
                     <View style={styles.carte}>
@@ -153,6 +161,17 @@ export default function PaiementScreen({ missionId, nav }) {
                 style={styles.bouton}
             />
 
+            {/* Pas content du travail : l'argent reste bloqué */}
+            {mode === 'liberer' && (
+                <Bouton
+                    titre="Signaler un problème"
+                    variante="secondaire"
+                    icone="alert-triangle"
+                    onPress={() => nav.ouvrir('litige', { missionId }, { remplacer: true })}
+                    style={styles.probleme}
+                />
+            )}
+
             {/* Honnêteté : pas encore de vraie transaction bancaire */}
             <View style={styles.securite}>
                 <Feather name="shield" size={14} color={colors.texteDiscret} />
@@ -165,6 +184,7 @@ export default function PaiementScreen({ missionId, nav }) {
 const creerStyles = (colors) =>
     StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.fond },
+    probleme: { marginTop: 12 },
     sectionTitre: { ...TYPO.h2, color: colors.texte, marginTop: 24, marginBottom: 12 },
     carte: {
         backgroundColor: colors.surface,

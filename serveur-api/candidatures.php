@@ -36,6 +36,8 @@ const CHAMPS_MISSION = 'm.id, m.titre, m.description, m.prix_propose, m.duree_es
     pa.statut_paiement AS paiement_statut,
     pa.montant_total AS paiement_total, pa.commission AS paiement_commission,
     pa.montant_bricoleur AS paiement_net, pa.moyen_paiement AS paiement_moyen, pa.date_paiement,
+    li.statut AS litige_statut, li.motif AS litige_motif, li.description AS litige_description, li.photo_url AS litige_photo,
+    li.reponse AS litige_reponse, li.note_decision AS litige_decision,
     av_c.note AS avis_client_note, av_c.commentaire AS avis_client_commentaire, av_c.date_creation AS avis_client_date,
     av_b.note AS avis_bricoleur_note, av_b.commentaire AS avis_bricoleur_commentaire, av_b.date_creation AS avis_bricoleur_date';
 
@@ -44,6 +46,7 @@ const CHAMPS_MISSION = 'm.id, m.titre, m.description, m.prix_propose, m.duree_es
 const JOINTURES_MISSION = 'JOIN Utilisateur u ON u.id = m.client_id
     LEFT JOIN Utilisateur b ON b.id = m.bricoleur_id
     LEFT JOIN Paiement pa ON pa.mission_id = m.id
+    LEFT JOIN Litige li ON li.mission_id = m.id
     LEFT JOIN Avis av_c ON av_c.mission_id = m.id AND av_c.auteur_id = m.client_id
     LEFT JOIN Avis av_b ON av_b.mission_id = m.id AND av_b.auteur_id = m.bricoleur_id';
 
@@ -245,6 +248,10 @@ if ($action === 'synchro') {
         $mission['bricoleur_telephone'] = null;
         if ((int)$ligne['bricoleur_id'] !== $moi) {
             $mission['client_telephone'] = null;
+            // Le paiement et le litige ne regardent que le client et le bricoleur accepté
+            foreach (array_keys($mission) as $champ) {
+                if (preg_match('/^(litige_|paiement_|date_paiement)/', $champ)) $mission[$champ] = null;
+            }
             // Pas encore accepté : position arrondie (~500 m), comme dans missions.php
             if ($mission['latitude'] !== null) $mission['latitude'] = round($mission['latitude'] * 200) / 200;
             if ($mission['longitude'] !== null) $mission['longitude'] = round($mission['longitude'] * 200) / 200;

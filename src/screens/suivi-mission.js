@@ -5,12 +5,13 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bouton from '../components/bouton';
 import Calendrier from '../components/calendrier';
+import CarteLitige from '../components/carte-litige';
 import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { JOURS_LIBERATION } from '../data/config';
-import { paiementReserve } from '../data/missions';
+import { litigeOuvert, paiementReserve } from '../data/missions';
 import { formaterDispo } from '../utils/dates';
 import Introuvable from '../components/introuvable';
 
@@ -64,6 +65,9 @@ export default function SuiviMissionScreen({ missionId, nav }) {
 
     // Argent du client bloqué : le travail peut commencer
     const reserve = paiementReserve(mission);
+    // Problème signalé : l'argent reste bloqué jusqu'à la décision de l'équipe
+    const litige = litigeOuvert(mission);
+    const titre = litige ? 'Problème signalé' : mission.litige?.statut === 'rembourse' ? 'Mission remboursée' : TITRES[mission.etape];
     // Position de la mission dans la frise (terminée = tout est fait)
     const etapeFrise = mission.etape === 'rdv_fixe' && reserve ? 'paiement_reserve' : mission.etape;
     // (mission commencée avant l'ajout de la réservation : pas d'étape « Paiement réservé »)
@@ -118,7 +122,14 @@ export default function SuiviMissionScreen({ missionId, nav }) {
             attente_paiement: `Le client doit maintenant confirmer le travail. Tu seras prévenu du paiement.${reserve ? liberation : ''}`,
         },
     };
-    const aide = (modeClient ? AIDE.client : modeBricoleur ? AIDE.bricoleur : {})[mission.etape];
+    const AIDE_LITIGE = {
+        client: "L'équipe Brico Loc lit les deux versions et décide. L'argent reste bloqué en attendant. Si vous trouvez un accord, tu peux payer le bricoleur toi-même.",
+        bricoleur: mission.litige?.reponse
+            ? "Ta version est envoyée. L'équipe Brico Loc décide, et l'argent reste bloqué en attendant."
+            : "Donne ta version : l'équipe Brico Loc la lira avant de décider. L'argent reste bloqué en attendant.",
+    };
+    const role = modeClient ? 'client' : modeBricoleur ? 'bricoleur' : null;
+    const aide = role && (litige ? AIDE_LITIGE[role] : AIDE[role][mission.etape]);
     // Bricoleur : démarre la mission, puis signale la fin du travail
     const demarrer = () => agir(() => commencerMission(mission.id));
     const signalerFin = async () => {
@@ -150,7 +161,7 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                 <View style={styles.cercle}>
                     <Feather name="clipboard" size={30} color={JOUR.terracotta} />
                 </View>
-                <Text style={styles.titre}>{libelle(mission.etape, TITRES[mission.etape] ?? 'Mission')}</Text>
+                <Text style={styles.titre}>{litige ? titre : libelle(mission.etape, titre ?? 'Mission')}</Text>
                 {mission.rendezVous && <Text style={styles.rdv}>{mission.rendezVous}</Text>}
             </View>
 
@@ -158,15 +169,18 @@ export default function SuiviMissionScreen({ missionId, nav }) {
             <MiniCarteMission mission={mission} ligne={autrePersonne ? `Avec ${autrePersonne}` : null} />
 
             {/* Mission annulée : ce qu'est devenu l'argent */}
-            {mission.etape === 'annulee' && (
+            {mission.etape === 'annulee' && !mission.litige && (
                 <Text style={styles.annulee}>
                     {modeClient ? 'Tu as annulé cette mission.' : 'Le client a annulé cette mission.'}
                     {modeClient && mission.paiement?.statut === 'rembourse' ? " L'argent réservé t'a été rendu." : ''}
                 </Text>
             )}
 
-            {/* Frise verticale des étapes */}
-            {mission.etape !== 'annulee' && <View style={styles.frise}>
+            {/* Problème signalé : les deux versions et la décision */}
+            {role && <CarteLitige mission={mission} modeClient={modeClient} />}
+
+            {/* Frise verticale des étapes (cachée pendant un litige : tout est en pause) */}
+            {mission.etape !== 'annulee' && !litige && <View style={styles.frise}>
                 {etapes.map((etape, index) => {
                     const etat = etatEtape(index);
                     const derniere = index === etapes.length - 1;
@@ -230,8 +244,14 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                 {modeClient && mission.etape === 'rdv_fixe' && !reserve && (
                     <Bouton titre="Réserver le paiement" icone="lock" onPress={() => nav.ouvrir('paiement', { missionId })} />
                 )}
-                {modeClient && mission.etape === 'attente_paiement' && (
+                {modeClient && mission.etape === 'attente_paiement' && !litige && (
                     <Bouton titre={reserve ? 'Confirmer le travail' : 'Valider et payer'} icone="check-circle" onPress={() => nav.ouvrir('paiement', { missionId })} />
+                )}
+                {modeClient && reserve && ['en_cours', 'attente_paiement'].includes(mission.etape) && (
+                    <Bouton titre="Signaler un problème" variante="secondaire" icone="alert-triangle" onPress={() => nav.ouvrir('litige', { missionId })} />
+                )}
+                {modeClient && litige && (
+                    <Bouton titre="Problème réglé, payer" variante="secondaire" icone="check-circle" onPress={() => nav.ouvrir('paiement', { missionId })} />
                 )}
                 {modeClient && mission.etape === 'terminee' && !mission.avisClient && (
                     <Bouton titre="Noter le bricoleur" icone="star" onPress={() => nav.ouvrir('evaluation', { missionId })} />
@@ -240,7 +260,10 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                 {modeBricoleur && mission.etape === 'rdv_fixe' && reserve && (
                     <Bouton titre="Démarrer la mission" icone="play" onPress={demarrer} chargement={envoi} />
                 )}
-                {modeBricoleur && mission.etape === 'en_cours' && (
+                {modeBricoleur && litige && !mission.litige.reponse && (
+                    <Bouton titre="Donner ma version" icone="edit-3" onPress={() => nav.ouvrir('litige', { missionId })} />
+                )}
+                {modeBricoleur && mission.etape === 'en_cours' && !litige && (
                     <Bouton titre="Signaler la fin du travail" icone="check-circle" onPress={signalerFin} chargement={envoi} />
                 )}
                 {modeBricoleur && mission.etape === 'terminee' && (

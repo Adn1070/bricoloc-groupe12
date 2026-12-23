@@ -10,13 +10,13 @@ import PastilleMode from '../components/pastille-mode';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
-import { ecranDeMission, paiementReserve } from '../data/missions';
+import { ecranDeMission, litigeOuvert, paiementReserve } from '../data/missions';
 
 // Les 3 étapes expliquées au client
 const ETAPES = [
     { icone: 'edit-3', titre: 'Publie ta mission', texte: 'Description, photos, prix proposé et quartier.' },
     { icone: 'users', titre: 'Choisis ton bricoleur', texte: 'Compare les candidatures, les avis et les disponibilités.' },
-    { icone: 'check-circle', titre: 'Paie après le travail', texte: 'Le paiement se fait une fois la mission terminée.' },
+    { icone: 'check-circle', titre: 'Paie en sécurité', texte: "L'argent est réservé, puis versé quand tu confirmes le travail." },
 ];
 
 // Écran d'accueil en MODE CLIENT : publier une mission et suivre les siennes.
@@ -41,6 +41,7 @@ export default function AccueilClient({ nav, onPublier, onOuvrirProfil }) {
     // Ce qui attend le client sur une mission (texte court sous le titre)
     const prochaineEtape = (m) => {
         const nb = m.candidatures.filter((c) => c.statut === 'en_attente').length;
+        if (litigeOuvert(m)) return 'Problème signalé : décision en attente';
         if (m.etape === 'publiee') return nb > 0 ? `${nb} candidature${nb > 1 ? 's' : ''} à consulter` : 'En attente de candidatures';
         if (m.etape === 'acceptee') return `Fixe le rendez-vous avec ${m.bricoleurAccepte?.nom ?? 'le bricoleur'}`;
         if (m.etape === 'rdv_fixe' && !paiementReserve(m)) return 'Paiement à réserver';
@@ -115,7 +116,7 @@ export default function AccueilClient({ nav, onPublier, onOuvrirProfil }) {
                         <View style={{ flex: 1, gap: 4 }}>
                             <Text style={styles.titreMission} numberOfLines={1}>{m.titre}</Text>
                             <Text style={styles.petit} numberOfLines={1}>{prochaineEtape(m)}</Text>
-                            <Badge statut={m.statut} />
+                            {litigeOuvert(m) ? <Badge statut="refusee" texte="Litige" /> : <Badge statut={m.statut} />}
                         </View>
                         <Feather name="chevron-right" size={20} color={colors.texteDiscret} />
                     </TouchableOpacity>

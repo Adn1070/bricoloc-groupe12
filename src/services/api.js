@@ -164,7 +164,7 @@ export function versMissionApp(m, monIdServeur) {
         // Fin du travail signalée par le bricoleur (paiement libéré 3 jours après sans réponse du client)
         dateFinTravail: depuisDateSql(m.date_fin_travail),
         // Paiement enregistré en base (montants calculés par le serveur)
-        // statut : 'reserve' (argent bloqué), 'paye' (versé au bricoleur) ou 'rembourse' (mission annulée)
+        // statut : 'reserve' (argent bloqué), 'litige' (bloqué, problème signalé), 'paye' (versé au bricoleur) ou 'rembourse' (mission annulée)
         paiement:
             m.paiement_total != null
                 ? {
@@ -176,6 +176,17 @@ export function versMissionApp(m, monIdServeur) {
                       date: (m.date_paiement || '').replace(' ', 'T'),
                   }
                 : null,
+        // Problème signalé par le client (reçu seulement par le client et le bricoleur accepté)
+        litige: m.litige_statut
+            ? {
+                  statut: m.litige_statut,
+                  motif: m.litige_motif,
+                  description: m.litige_description || '',
+                  photo: m.litige_photo || null,
+                  reponse: m.litige_reponse || null,
+                  decision: m.litige_decision || null,
+              }
+            : null,
         // Avis du client sur le bricoleur, et du bricoleur sur le client
         avisClient:
             m.avis_client_note != null
@@ -488,6 +499,22 @@ export function suiviApi(action, missionIdServeur, extra, jeton) {
         jeton,
         corps: { action, mission_id: missionIdServeur, ...extra },
     });
+}
+
+// --- Problème sur une mission (litige.php) ---
+
+// action = signaler { motif, description } (client) | repondre { texte } (bricoleur)
+export function litigeApi(action, missionIdServeur, extra, jeton) {
+    return appelApi('litige.php', {
+        methode: 'POST',
+        jeton,
+        corps: { action, mission_id: missionIdServeur, ...extra },
+    });
+}
+
+// Photo du problème (facultative, envoyée après le signalement)
+export function envoyerPhotoLitigeApi(missionIdServeur, uri, jeton) {
+    return envoyerFichierApi('litige.php', { action: 'photo', mission_id: missionIdServeur }, uri, jeton);
 }
 
 // --- Chat (messages.php) ---

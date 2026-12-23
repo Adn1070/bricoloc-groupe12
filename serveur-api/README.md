@@ -4,3 +4,9 @@
 - `profil.php` action `identite` (formulaire : `face` = recto | verso, `photo`) : photo rangée dans `uploads/identites/`, dossier fermé au public par un `.htaccess`. Les deux faces reçues = compte vérifié. Action `moi` : profil à jour.
 - `exiger_identite()` (commun.php) bloque avec une erreur 403 : publier (missions.php, photos.php), candidater / accepter / refuser (candidatures.php), suivi (suivi.php), écrire dans le chat (messages.php). Se connecter, s'inscrire et consulter restent libres.
 - `identites.php?cle=CLE_RAPPORT` : page de l'équipe pour voir les cartes et valider / refuser (un refus efface les photos).
+
+## Litiges
+- `litige.sql` : état `litige` du paiement et table `Litige`. **À exécuter une fois dans phpMyAdmin, avant d'envoyer les fichiers PHP.**
+- `litige.php` (app) : `signaler` et `photo` (client), `repondre` (bricoleur). L'argent reste bloqué et n'est plus versé automatiquement.
+- `litiges_equipe.php?cle=CLE_RAPPORT` : l'équipe lit les deux versions et tranche (payer le bricoleur ou rembourser le client).
+- Si les deux s'arrangent, le client confirme le travail (`suivi.php`, action `liberer`) : le litige se ferme et le bricoleur est payé.

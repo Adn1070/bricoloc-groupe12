@@ -314,3 +314,32 @@ function liberer_paiements_echus($utilisateur_id) {
     $req->execute([$utilisateur_id, $utilisateur_id]);
     foreach ($req->fetchAll(PDO::FETCH_COLUMN) as $id) liberer_paiement((int)$id);
 }
+
+// Termine un litige ouvert : 'paye' (argent versé au bricoleur) ou 'rembourse' (argent rendu au client).
+// Une seule requête change le litige, le paiement et la mission ensemble.
+// Renvoie false s'il n'y a pas (ou plus) de litige ouvert : impossible de trancher deux fois.
+function trancher_litige($mission_id, $decision, $note) {
+    $payer = $decision === 'paye';
+    $req = bdd()->prepare(
+        "UPDATE Litige l JOIN Paiement p ON p.mission_id = l.mission_id JOIN Mission m ON m.id = l.mission_id
+         SET l.statut = ?, l.note_decision = ?, l.date_decision = NOW(),
+             p.statut_paiement = ?, p.date_paiement = " . ($payer ? 'NOW()' : 'NULL') . ", m.statut = ?
+         WHERE l.mission_id = ? AND l.statut = 'ouvert' AND p.statut_paiement = 'litige'"
+    );
+    $req->execute([$decision, $note ?: null, $decision, $payer ? 'terminee' : 'annulee', $mission_id]);
+    if ($req->rowCount() === 0) return false;
+
+    // Les deux personnes sont prévenues
+    $req = bdd()->prepare('SELECT titre, client_id, bricoleur_id FROM Mission WHERE id = ?');
+    $req->execute([$mission_id]);
+    $m = $req->fetch();
+    foreach ([$m['client_id'], $m['bricoleur_id']] as $id) {
+        envoyer_push(
+            (int)$id,
+            'Litige terminé',
+            '« ' . $m['titre'] . ' » : ' . ($payer ? 'le bricoleur est payé' : 'le client est remboursé'),
+            ['cle' => 'litige-' . $mission_id . '-' . $decision, 'ecran' => 'suivi', 'missionIdServeur' => (int)$mission_id]
+        );
+    }
+    return true;
+}

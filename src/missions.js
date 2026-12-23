@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { completerMission, paiementReserve } from './data/missions';
+import { completerMission, litigeOuvert, paiementReserve } from './data/missions';
 import { envoyerNotification } from './utils/notifications';
 import { formaterDispo, versDateSql } from './utils/dates';
 import { useUtilisateur } from './utilisateur';
@@ -12,6 +12,8 @@ import {
     candidaterApi,
     chargerMissionsApi,
     envoyerPhotoApi,
+    envoyerPhotoLitigeApi,
+    litigeApi,
     publierMissionApi,
     refuserCandidatureApi,
     suiviApi,
@@ -123,6 +125,35 @@ export function MissionsProvider({ children }) {
         });
     };
 
+    // Litige : prévient le bricoleur d'un problème signalé, le client de la réponse, et les deux de la décision
+    const litigesVus = useRef(null);
+    const notifierLitiges = (depuisServeur) => {
+        const etat = (m) => (litigeOuvert(m) ? (m.litige.reponse ? 'reponse' : 'ouvert') : (m.litige?.statut ?? null));
+        const avant = litigesVus.current;
+        litigesVus.current = new Map(depuisServeur.map((m) => [m.idServeur, etat(m)]));
+        if (!avant) return; // premier chargement : rien
+        depuisServeur.forEach((m) => {
+            const nouveau = etat(m);
+            if (!nouveau || avant.get(m.idServeur) === nouveau) return;
+            const estClient = m.auteurId === 'moi';
+            // Pas de notification pour ce que je viens de faire moi-même
+            if ((nouveau === 'ouvert' && estClient) || (nouveau === 'reponse' && !estClient)) return;
+            const textes = {
+                ouvert: ['Problème signalé', `Le client a signalé un problème sur « ${m.titre} » : donne ta version`],
+                reponse: ['Réponse du bricoleur', `Le bricoleur a donné sa version pour « ${m.titre} »`],
+                paye: ['Litige terminé', `« ${m.titre} » : le bricoleur est payé`],
+                rembourse: ['Litige terminé', `« ${m.titre} » : le client est remboursé`],
+            };
+            const idLocal = missionsRef.current.find((x) => x.idServeur === m.idServeur)?.id ?? m.id;
+            // Même clé que le push du serveur : pas de notification en double
+            envoyerNotification(...textes[nouveau], 1, {
+                ecran: 'suivi',
+                missionId: idLocal,
+                cle: `litige-${m.idServeur}-${nouveau}`,
+            });
+        });
+    };
+
     // Mode bricoleur : prévient quand quelqu'un publie une nouvelle mission (pas les miennes)
     const notifierNouvellesMissions = (ouvertes) => {
         const avant = missionsVues.current;
@@ -164,6 +195,8 @@ export function MissionsProvider({ children }) {
                 [...ouvertes, ...miennes].forEach((m) => parId.set(Number(m.id), m));
                 const depuisServeur = [...parId.values()].map((m) => completerMission(versMissionApp(m, monId)));
                 notifierNouveautes(depuisServeur.filter((m) => m.candidatures.length > 0));
+                // (seulement si la synchro a répondu, sinon les litiges sembleraient nouveaux au retour du réseau)
+                if (miennes.length > 0) notifierLitiges(depuisServeur);
                 notifierNouvellesMissions(depuisServeur.filter((m) => m.etape === 'publiee'));
 
                 setMissions((actuelles) => {
@@ -395,13 +428,55 @@ export function MissionsProvider({ children }) {
     // (Mission commencée avant l'ajout de la réservation : paiement direct.)
     const libererPaiement = async (missionId, moyen) => {
         const mission = missionsRef.current.find((m) => m.id === missionId);
-        const reserve = mission && paiementReserve(mission);
+        const reserve = mission && (paiementReserve(mission) || litigeOuvert(mission));
         const reponse = await actionSuivi(missionId, reserve ? 'liberer' : 'payer', reserve ? {} : { moyen });
         if (!reponse) return false;
         modifier(missionId, (m) => ({
             etape: 'terminee',
             paiement: versPaiement(reponse.paiement, m.paiement?.moyen ?? moyen, 'paye'),
         }));
+        return true;
+    };
+
+    // Appel à litige.php, puis rechargement. Renvoie true si le serveur a accepté.
+    const actionLitige = async (missionId, action, extra) => {
+        if (!exigerIdentite()) return false;
+        const mission = missionsRef.current.find((m) => m.id === missionId);
+        if (!mission?.idServeur || !jeton) return false;
+        try {
+            await litigeApi(action, mission.idServeur, extra, jeton);
+            return true;
+        } catch (e) {
+            Alert.alert('Action non enregistrée', e.message);
+            return false;
+        } finally {
+            rechargerMissions(true);
+        }
+    };
+
+    // Client : signale un problème (l'argent reste bloqué), puis envoie la photo s'il y en a une
+    const signalerProbleme = async (missionId, { motif, description, photo }) => {
+        if (!(await actionLitige(missionId, 'signaler', { motif, description }))) return false;
+        modifier(missionId, (m) => ({
+            litige: { statut: 'ouvert', motif, description, photo, reponse: null, decision: null },
+            paiement: m.paiement && { ...m.paiement, statut: 'litige' },
+        }));
+        if (photo) {
+            const idServeur = missionsRef.current.find((m) => m.id === missionId)?.idServeur;
+            try {
+                await envoyerPhotoLitigeApi(idServeur, photo, jeton);
+            } catch (e) {
+                Alert.alert('Photo non envoyée', `Le problème est bien signalé, mais sans la photo. ${e.message}`);
+            }
+            rechargerMissions(true);
+        }
+        return true;
+    };
+
+    // Bricoleur : donne sa version (une seule fois)
+    const repondreLitige = async (missionId, texte) => {
+        if (!(await actionLitige(missionId, 'repondre', { texte }))) return false;
+        modifier(missionId, (m) => ({ litige: m.litige && { ...m.litige, reponse: texte } }));
         return true;
     };
 
@@ -471,6 +546,8 @@ export function MissionsProvider({ children }) {
         commencerMission,
         reserverPaiement,
         libererPaiement,
+        signalerProbleme,
+        repondreLitige,
         laisserAvis,
         candidater,
         signalerFinTravail,

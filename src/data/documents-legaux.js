@@ -8,7 +8,7 @@ export const DOCUMENTS = {
     // --- Conditions générales d'utilisation ---
     cgu: {
         titre: 'Conditions générales',
-        version: '1.1 — décembre 2026',
+        version: '1.2 — décembre 2026',
         sections: [
             {
                 titre: '1. Le service',
@@ -32,7 +32,7 @@ export const DOCUMENTS = {
             },
             {
                 titre: '6. En cas de désaccord',
-                texte: "Parlez-en d'abord dans le chat : les messages gardent une trace de votre accord. L'app ne propose pas encore de procédure de litige ; elle est prévue dans une prochaine version.",
+                texte: "Parlez-en d'abord dans le chat : les messages gardent une trace de votre accord.\n\nSi ça ne suffit pas, le client peut signaler un problème dès que le travail a commencé et tant que l'argent n'est pas versé. L'argent reste alors bloqué et n'est plus versé automatiquement. Le bricoleur donne sa version, puis l'équipe Brico Loc lit les deux versions et vos messages, et décide : payer le bricoleur ou rembourser le client. Si vous trouvez un accord avant, le client peut payer le bricoleur lui-même.",
             },
             {
                 titre: '7. Bon comportement',
@@ -44,11 +44,11 @@ export const DOCUMENTS = {
     // --- Politique de confidentialité (RGPD) ---
     confidentialite: {
         titre: 'Confidentialité',
-        version: '1.2 — décembre 2026',
+        version: '1.3 — décembre 2026',
         sections: [
             {
                 titre: '1. Ce que nous enregistrons',
-                texte: "• Ton compte : nom, e-mail, rôle, quartier, photo de profil et téléphone (facultatif)\n• Ton mot de passe, sous forme illisible (haché) : personne ne peut le lire, même l'équipe\n• Les photos de ta carte d'identité\n• Ta zone et la position des missions que tu publies\n• Tes missions, candidatures, messages, paiements et avis\n• Les erreurs de l'app (écran, type d'appareil) et l'identifiant de ton téléphone pour les notifications",
+                texte: "• Ton compte : nom, e-mail, rôle, quartier, photo de profil et téléphone (facultatif)\n• Ton mot de passe, sous forme illisible (haché) : personne ne peut le lire, même l'équipe\n• Les photos de ta carte d'identité\n• Ta zone et la position des missions que tu publies\n• Tes missions, candidatures, messages, paiements et avis\n• Les problèmes signalés sur une mission : explications, photo et décision\n• Les erreurs de l'app (écran, type d'appareil) et l'identifiant de ton téléphone pour les notifications",
             },
             {
                 titre: '2. À quoi ça sert',
@@ -56,7 +56,7 @@ export const DOCUMENTS = {
             },
             {
                 titre: '3. Ce que les autres voient',
-                texte: "Tout le monde voit ton nom, ta photo, ton quartier, ta note et tes avis. La position d'une mission est arrondie à environ 500 m. Ton numéro et la position exacte ne sont partagés qu'entre le client et le bricoleur accepté.",
+                texte: "Tout le monde voit ton nom, ta photo, ton quartier, ta note et tes avis. La position d'une mission est arrondie à environ 500 m. Ton numéro et la position exacte ne sont partagés qu'entre le client et le bricoleur accepté.\n\nSi un problème est signalé, les explications et la photo sont visibles par ces deux personnes et par l'équipe Brico Loc, qui peut aussi lire vos messages sur cette mission pour décider.",
             },
             {
                 titre: "4. Ta carte d'identité",

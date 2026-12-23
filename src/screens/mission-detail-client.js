@@ -177,7 +177,7 @@ export default function MissionDetailClient({ mission, nav }) {
                     </Text>
 
                     {/* Mission acceptée : accès au suivi */}
-                    {!['publiee', 'annulee'].includes(mission.etape) && (
+                    {(!['publiee', 'annulee'].includes(mission.etape) || mission.litige) && (
                         <Bouton
                             titre="Suivre la mission"
                             icone="clipboard"
@@ -186,7 +186,7 @@ export default function MissionDetailClient({ mission, nav }) {
                         />
                     )}
 
-                    {annulee && <Text style={[styles.discret, styles.suivre]}>Tu as annulé cette mission.</Text>}
+                    {annulee && !mission.litige && <Text style={[styles.discret, styles.suivre]}>Tu as annulé cette mission.</Text>}
 
                     {/* Candidatures reçues */}
                     <Text style={styles.sectionTitre}>Candidatures ({mission.candidatures.length})</Text>

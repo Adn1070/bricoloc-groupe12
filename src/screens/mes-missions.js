@@ -7,7 +7,7 @@ import Segments from '../components/segments';
 import { FONTS, JOUR, STATUTS_COULEURS, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 import { useUtilisateur } from '../utilisateur';
-import { ecranDeMission } from '../data/missions';
+import { ecranDeMission, litigeOuvert } from '../data/missions';
 
 // Segments selon le mode
 const SEGMENTS_CLIENT = [
@@ -66,6 +66,7 @@ export default function MesMissionsScreen({ nav }) {
             const b = BADGES_CANDIDATURE[candidature?.statut] ?? BADGES_CANDIDATURE.en_attente;
             return <Badge texte={b.libelle} fond={b.couleurs.fond} couleur={b.couleurs.texte} />;
         }
+        if (litigeOuvert(m)) return <Badge statut="refusee" texte="Litige" />;
         return <Badge statut={m.statut} />;
     };
 

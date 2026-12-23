@@ -8,6 +8,7 @@ import PublierScreen from '../screens/publier';
 import MissionPublieeScreen from '../screens/mission-publiee';
 import BricoleurAccepteScreen from '../screens/bricoleur-accepte';
 import SuiviMissionScreen from '../screens/suivi-mission';
+import LitigeScreen from '../screens/litige';
 import PaiementScreen from '../screens/paiement';
 import MissionTermineeScreen from '../screens/mission-terminee';
 import EvaluationScreen from '../screens/evaluation';
@@ -381,6 +382,7 @@ export default function MainApp() {
                 {nomEcran === 'bricoleur-accepte' && <BricoleurAccepteScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'suivi' && <SuiviMissionScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'paiement' && <PaiementScreen missionId={missionId} nav={nav} />}
+                {nomEcran === 'litige' && <LitigeScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'mission-terminee' && <MissionTermineeScreen missionId={missionId} nav={nav} />}
                 {nomEcran === 'evaluation' && <EvaluationScreen missionId={missionId} nav={nav} />}
                 {/* Écrans du parcours bricoleur */}

@@ -28,7 +28,7 @@
       <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC</div>
       <div>Application</div><div>Brico Loc · version 1.0.0 · <code>be.bricoloc.app</code></div>
       <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
-      <div>Mis à jour le</div><div>16 décembre 2026</div>
+      <div>Mis à jour le</div><div>23 décembre 2026</div>
     </div>
   </div>
   <div class="bas"><strong>En une phrase :</strong> Bricoloc met en relation des habitants de Bruxelles qui ont un petit travail à faire (monter un meuble, fixer une étagère…) avec des bricoleurs du quartier, qui candidatent ; la plateforme prend une commission fixe de 15 %.</div>
@@ -52,7 +52,7 @@
     <b>Justification des choix</b> : pourquoi React Native, pourquoi Expo, pourquoi PHP + MySQL, pourquoi ces vibrations, ces notifications, ces règles de sécurité…<br>
     <b>Base de données et stockage</b> : comment la base a été conçue, chaque table et ses règles, et où chaque donnée est stockée (serveur, téléphone, service Expo).</div>
   <div class="chiffres">
-    <div><b>26</b><span>écrans dans l'application</span></div>
+    <div><b>27</b><span>écrans (+ connexion) dans l'application</span></div>
     <div><b>16</b><span>fichiers PHP dans l'API</span></div>
     <div><b>11</b><span>tables dans la base MySQL</span></div>
     <div><b>7</b><span>fonctions natives du téléphone</span></div>
@@ -70,18 +70,19 @@
     <tr><th style="width:26%">Élément</th><th>Détail</th></tr>
     <tr><td>Cible</td><td>Habitants de Bruxelles (étudiants, jeunes actifs, personnes âgées) qui ont un petit travail à faire ; bricoleurs du quartier qui veulent un revenu d'appoint.</td></tr>
     <tr><td>Rôles</td><td><b>Client</b> (publie des missions), <b>Bricoleur</b> (candidate) ou <b>Les deux</b> (bascule de mode depuis le profil, choix du mode à la connexion).</td></tr>
-    <tr><td>Modèle économique</td><td>Commission fixe de <b>15 %</b> prélevée sur chaque mission payée. Exemple : mission à 50,00 € → 7,50 € pour la plateforme, 42,50 € pour le bricoleur. Le calcul est fait <b>par le serveur</b>, jamais par l'application.</td></tr>
+    <tr><td>Modèle économique</td><td>Commission fixe de <b>15 %</b> prélevée sur chaque mission terminée. Exemple : mission à 50,00 € → 7,50 € pour la plateforme, 42,50 € pour le bricoleur. Le calcul est fait <b>par le serveur</b>, jamais par l'application.</td></tr>
     <tr><td>Statuts d'une mission</td><td><span class="etiquette gris">Publiée</span> <span class="etiquette">En candidature</span> <span class="etiquette" style="background:#DCE9F5;color:#2F6690">Acceptée</span> <span class="etiquette" style="background:#2B3A42;color:#fff">En cours</span> <span class="etiquette" style="background:#5B8C5A;color:#fff">Terminée</span> <span class="etiquette rouge">Annulée / Refusée</span></td></tr>
     <tr><td>Plateformes</td><td>Un seul code pour <b>Android et iPhone</b> (+ une version web pour les tests du groupe).</td></tr>
   </table>
   <h2>1.3 Ce qui différencie Bricoloc</h2>
   <ul>
-    <li><b>Local</b> : missions triées par distance (GPS), filtres « Mon quartier » et « &lt; 5 km ».</li>
+    <li><b>Local</b> : distance de chaque mission (GPS), tri et filtres « Mon quartier » et « &lt; 5 km ».</li>
     <li><b>Le client garde le contrôle</b> : il fixe le prix, voit les profils et les avis des candidats et choisit lui-même.</li>
     <li><b>Vie privée</b> : l'adresse exacte n'est jamais affichée ; les bricoleurs voient le quartier et une zone approximative, le client donne l'adresse dans le chat à celui qu'il a accepté.</li>
     <li><b>Carte d'identité vérifiée</b> obligatoire pour publier, candidater, accepter ou écrire dans le chat.</li>
     <li><b>Confiance</b> : avis réciproques (1 à 5 étoiles), note moyenne calculée automatiquement, profil public, bricoleurs favoris.</li>
-    <li><b>Prix transparent</b> : la commission de 15 % est affichée avant de payer.</li>
+    <li><b>Paiement réservé</b> : l'argent est bloqué avant le travail et versé seulement quand le client confirme (ou automatiquement après 3 jours).</li>
+    <li><b>Prix transparent</b> : la commission de 15 % est affichée avant de confirmer.</li>
   </ul>
 </section>
 
@@ -119,17 +120,18 @@
     <span class="etape">Client prévenu (push)</span><span class="sep">→</span>
     <span class="etape o">Client accepte un candidat (les autres sont refusés)</span><span class="sep">→</span>
     <span class="etape">Chat + rendez-vous</span><span class="sep">→</span>
+    <span class="etape o">Client réserve le paiement (argent bloqué)</span><span class="sep">→</span>
     <span class="etape">Bricoleur commence puis termine</span><span class="sep">→</span>
-    <span class="etape o">Client paie (commission 15 %)</span><span class="sep">→</span>
+    <span class="etape o">Client confirme : argent versé, moins 15 %</span><span class="sep">→</span>
     <span class="etape">Avis réciproques</span>
   </div>
-  <div class="encadre vert"><strong>Tout est réel</strong>Depuis le 5 décembre, plus rien n'est simulé : chaque étape est enregistrée dans la base de données en ligne via l'API. Seul le paiement n'est pas une vraie transaction bancaire (il est enregistré en base ; Stripe en mode test est prévu).</div>
+  <div class="encadre vert"><strong>Tout est réel</strong>Depuis le 5 décembre, plus rien n'est simulé : chaque étape est enregistrée dans la base de données en ligne via l'API. Seul le paiement n'est pas une vraie transaction bancaire : la réservation et le versement sont enregistrés en base (Stripe en mode test est prévu).</div>
 
   <h2>3.2 Côté client</h2>
   <ul>
     <li><b>Publier une mission</b> : titre, description, jusqu'à <b>3 photos</b> (appareil photo ou galerie), prix proposé, durée (moins d'1 h / environ 2 h / demi-journée), matériel (fourni / à apporter), adresse choisie <b>sur une carte</b>.</li>
     <li><b>Voir les candidatures</b> : profil, note, message, date et heure proposées, tarif ; <b>accepter</b> ou <b>refuser</b>.</li>
-    <li><b>Suivi de mission</b> par étapes, encadré « prochaine étape », rendez-vous, <b>paiement</b>, <b>avis</b>.</li>
+    <li><b>Suivi de mission</b> par étapes, encadré « prochaine étape », rendez-vous, <b>réservation du paiement</b>, <b>confirmation du travail</b>, <b>avis</b>. Annulation possible avant le début du travail.</li>
     <li>Accueil client dédié, liste « Mes missions », bricoleurs favoris.</li>
   </ul>
   <h2>3.3 Côté bricoleur</h2>
@@ -137,7 +139,7 @@
     <li><b>Trouver des missions</b> : recherche, filtres (Tous / Mon quartier / &lt; 5 km / Prix), rayon, tri, <b>tirer pour actualiser</b>.</li>
     <li><b>Candidater</b> avec un message, une <b>date et une heure précises</b> (calendrier maison, 60 jours, 8 h – 20 h) et un tarif facultatif.</li>
     <li>Poser des questions au client par le <b>chat avant même d'être accepté</b>.</li>
-    <li>« Mes travaux » : suivre ses candidatures, commencer / terminer une mission, voir ses paiements et avis.</li>
+    <li>« Mes travaux » : suivre ses candidatures, commencer / terminer une mission, voir ses paiements et avis. La <b>note du client</b> est visible avant de candidater.</li>
   </ul>
   <h2>3.4 Pour tout le monde</h2>
   <ul>
@@ -177,7 +179,7 @@
     <tr><th style="width:28%">Dossier / fichier</th><th>Rôle</th></tr>
     <tr><td><code>app/</code></td><td>Point d'entrée : polices, thème, connexion / inscription, accueil bricoleur.</td></tr>
     <tr><td><code>components/main-app.js</code></td><td>Navigation : onglet actif + pile d'écrans (ouvrir / retour), synchro du chat.</td></tr>
-    <tr><td><code>screens/</code></td><td>Les 26 écrans (publier, détail, candidature, suivi, paiement, chat, profil…).</td></tr>
+    <tr><td><code>screens/</code></td><td>Les 27 écrans (publier, détail, candidature, suivi, paiement, chat, profil…).</td></tr>
     <tr><td><code>components/</code></td><td>Briques réutilisables : bouton, badge, barre du bas, calendrier, carte, avatar, logo…</td></tr>
     <tr><td><code>services/api.js</code></td><td><b>Tous les appels au serveur</b> au même endroit.</td></tr>
     <tr><td><code>services/session.js</code></td><td>Jeton de connexion dans le coffre-fort chiffré du téléphone.</td></tr>
@@ -186,7 +188,7 @@
     <tr><td><code>theme.js</code></td><td>Design system : couleurs jour / nuit, polices, tailles.</td></tr>
   </table>
 
-  <h2>4.4 L'API PHP (<code>/api</code> sur le serveur)</h2>
+  <h2 style="break-before:page">4.4 L'API PHP (<code>/api</code> sur le serveur)</h2>
   <table>
     <tr><th style="width:24%">Fichier</th><th>Ce qu'il fait</th></tr>
     <tr><td><code>commun.php</code></td><td>Fonctions partagées : connexion à la base, réponses JSON, création / vérification des jetons, envoi des push.</td></tr>
@@ -195,7 +197,7 @@
     <tr><td><code>missions.php</code></td><td>Lister les missions ouvertes, voir le détail, publier (et prévenir les bricoleurs).</td></tr>
     <tr><td><code>photos.php</code></td><td>Recevoir une photo de mission (3 max, réduite à 1200 px).</td></tr>
     <tr><td><code>candidatures.php</code></td><td>Candidater, accepter, refuser, synchroniser « mes missions » et « mes candidatures ».</td></tr>
-    <tr><td><code>suivi.php</code></td><td>Rendez-vous, commencer, terminer, payer (commission 15 %), laisser un avis.</td></tr>
+    <tr><td><code>suivi.php</code></td><td>Rendez-vous, réserver le paiement, annuler, commencer, terminer, confirmer (commission 15 %), laisser un avis.</td></tr>
     <tr><td><code>messages.php</code></td><td>Chat : synchro, envoyer un texte ou une photo, marquer comme lu.</td></tr>
     <tr><td><code>identites.php</code></td><td>Page de contrôle des cartes d'identité par l'équipe (protégée par une clé).</td></tr>
     <tr><td><code>mot_de_passe_oublie.php</code></td><td>Envoyer un code par e-mail, le vérifier, changer le mot de passe.</td></tr>
@@ -237,6 +239,8 @@
     <tr><td><b>6 décembre</b></td><td>Corrections suite aux tests du groupe : chat, suivi, profil public, bricoleurs favoris, conditions générales.</td></tr>
     <tr><td><b>10 décembre</b></td><td>Mises à jour à distance des iPhone (EAS Update), chat avant l'acceptation, choix du mode à la connexion, notification à chaque nouvelle mission, <b>vérification d'identité</b>.</td></tr>
     <tr><td><b>14 décembre</b></td><td>Écran de chargement au logo, <b>mot de passe oublié</b> avec code par e-mail.</td></tr>
+    <tr><td><b>16 décembre</b></td><td>Relecture complète du code : prix convenu corrigé, avis dans les deux sens, positions arrondies, annulation d'une mission.</td></tr>
+    <tr><td><b>21 – 22 décembre</b></td><td>Dépôt GitHub partagé ; <b>paiement réservé</b> avec confirmation du client ; note du client ; conditions, confidentialité et mentions légales accessibles depuis la connexion et le profil.</td></tr>
   </table>
 
   <h2>Principaux problèmes rencontrés et solutions</h2>
@@ -259,7 +263,7 @@
     <tr><td><b>Android (livrable officiel)</b></td><td><code>Brico-Loc-v1.0.0.apk</code>, version 1.0.0 / versionCode 1, signé avec une clé gérée par EAS. Profil <code>preview</code> = APK à installer directement ; profil <code>production</code> = app-bundle pour le Play Store.</td></tr>
     <tr><td>iPhone</td><td>Compilé avec Xcode et un compte Apple gratuit : installé sur iPhone (valable 7 jours, sans push). Mises à jour à distance avec EAS Update. La publication sur l'App Store demande un compte Apple Developer (99 €/an).</td></tr>
     <tr><td>Web (tests du groupe)</td><td>https://bricoloc.expo.app — même code, avec des versions web de la carte (OpenStreetMap) et de la session (localStorage).</td></tr>
-    <tr><td>Documents</td><td>Document technique (17 p.), Référentiel technique, Méthodologie et choix, Pitch, UI/UX, schéma SQL et entité-relation, et ces 3 documents d'examen.</td></tr>
+    <tr><td>Documents</td><td>Document technique (17 p.), Référentiel technique, Méthodologie et choix, Pitch, UI/UX, schéma SQL et entité-relation, le portfolio et ces documents d'examen.</td></tr>
   </table>
   <h2>Fiche store préparée</h2>
   <ul>
@@ -281,7 +285,7 @@
     <tr><td>1:10</td><td><b>Candidater</b> : message + date / heure</td><td>Calendrier maison ; une seule candidature par mission (règle en base).</td></tr>
     <tr><td>1:30</td><td>Client : push « Nouvelle candidature » → <b>accepter</b></td><td>Transaction : candidature acceptée, les autres refusées, mission « Acceptée ».</td></tr>
     <tr><td>1:55</td><td><b>Chat</b> : un message + une photo</td><td>Seules les 2 personnes concernées peuvent lire la conversation.</td></tr>
-    <tr><td>2:15</td><td>Commencer → terminer → <b>payer</b> → <b>avis</b></td><td>Commission de 15 % calculée par le serveur ; note moyenne mise à jour par un trigger.</td></tr>
+    <tr><td>2:15</td><td><b>Réserver</b> le paiement, puis ouvrir la mission préparée « travail terminé » → <b>confirmer</b> → <b>avis</b></td><td>L'argent est bloqué puis versé après confirmation (simulé). Commission de 15 % calculée par le serveur ; note moyenne mise à jour par un trigger.</td></tr>
     <tr><td>2:40</td><td>Montrer <b>phpMyAdmin</b> et le <b>rapport de bugs</b></td><td>Les données sont bien en base ; mots de passe hachés ; suivi des erreurs.</td></tr>
   </table>
   <h2>Comptes de test</h2>
@@ -301,18 +305,18 @@
   <h1><span class="num">9</span>Limites connues et suite du projet</h1>
   <h2>Limites honnêtes de la V1</h2>
   <ul>
-    <li><b>Paiement</b> enregistré en base mais sans vraie transaction bancaire (Stripe en mode test prévu : « passer en production ne demande que de changer les clés »).</li>
+    <li><b>Paiement</b> réservé puis versé en base mais sans vraie transaction bancaire (Stripe en mode test prévu : « passer en production ne demande que de changer les clés »).</li>
     <li><b>iPhone</b> : compte Apple gratuit → app valable 7 jours, pas de notifications push ; App Store = compte payant.</li>
     <li><b>Carte Android</b> compilée : demande une clé Google Maps.</li>
     <li><b>Synchronisation</b> par interrogation régulière (toutes les 10 s, chat toutes les 5 s) et non en temps réel (WebSocket) : suffisant pour la V1, plus simple à héberger.</li>
-    <li>Les coordonnées GPS des missions sont envoyées précises à l'app (pour la distance) : à arrondir côté serveur.</li>
+    <li><b>Litiges</b> : pas encore de procédure si le client et le bricoleur ne sont pas d'accord sur le travail (prévu : un bouton « Signaler un problème » qui bloque le versement).</li>
     <li><b>E-mails du mot de passe oublié</b> : le serveur de l'école les envoie mais Gmail les bloque (il faudrait un service d'envoi comme Brevo ou Mailjet).</li>
     <li><b>Vérification d'identité</b> automatique dès réception des 2 faces : la carte n'est pas encore lue par une machine (prévu : itsme ou un service KYC) ; l'équipe peut refuser ensuite.</li>
     <li>Tables <code>Notification</code> (historique) et <code>Favori</code> (missions) prévues dans le schéma mais pas encore utilisées par l'API.</li>
   </ul>
   <h2>Suite prévue</h2>
   <ol>
-    <li>Stripe en mode test, puis vérification d'identité des bricoleurs.</li>
+    <li>Stripe en mode test, puis lecture automatique de la carte d'identité et procédure de litige.</li>
     <li>Publication Play Store (app-bundle déjà configuré) puis App Store.</li>
     <li>Historique des notifications et missions favorites (tables déjà prêtes).</li>
     <li>Nettoyage du serveur avant la remise : supprimer <code>tester.html</code> et les fichiers de test.</li>

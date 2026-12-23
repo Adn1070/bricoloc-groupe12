@@ -5,7 +5,7 @@
 <title>Bricoloc — Base de données et stockage — Groupe 12</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<style>@page { @bottom-center { content: "Bricoloc — Groupe 12 — Base de données et stockage — page " counter(page) " / " counter(pages); } }</style>
+<style>@page { @bottom-center { content: "Bricoloc — Groupe 12 — Base de données et stockage — page " counter(page) " / " counter(pages); } } table{font-size:8.2pt} td{padding:0.95mm 2mm} h2{margin-top:4.5mm}</style>
 </head>
 <body>
 
@@ -28,7 +28,7 @@
       <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC</div>
       <div>Base</div><div>MySQL / MariaDB « mobile12 » · hébergement EPHEC · 11 tables</div>
       <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
-      <div>Mis à jour le</div><div>16 décembre 2026</div>
+      <div>Mis à jour le</div><div>23 décembre 2026</div>
     </div>
   </div>
   <div class="bas"><strong>En une phrase :</strong> toutes les données partagées (comptes, missions, candidatures, messages, paiements, avis) sont dans une base MySQL sur le serveur de l'EPHEC ; l'application n'y accède jamais directement, elle passe toujours par notre API PHP ; le téléphone ne garde que le jeton de connexion, dans son coffre-fort chiffré.</div>
@@ -77,6 +77,7 @@
     <tr><td>21 novembre</td><td>+ <code>Journal_Erreur</code> (journal des bugs) ; + <code>Candidature.date_disponible</code> (date et heure précises du calendrier).</td></tr>
     <tr><td>6 décembre</td><td>+ <code>Favori_Bricoleur</code> (bricoleurs favoris) ; + <code>Utilisateur.date_cgu</code> (acceptation des conditions générales).</td></tr>
     <tr><td>10 et 14 décembre</td><td>+ colonnes d'identité (<code>identite.sql</code>) et du mot de passe oublié (<code>mot_de_passe_oublie.sql</code>) dans <code>Utilisateur</code>.</td></tr>
+    <tr><td>22 décembre</td><td><b>Paiement réservé</b> (<code>paiement_reserve.sql</code>) : statuts <code>reserve</code> et <code>rembourse</code>, <code>Paiement.date_reservation</code>, <code>Mission.date_fin_travail</code>.</td></tr>
   </table>
   <p class="petit">Fichiers : <code>Base de données/Bricoloc_Schema_SQL_Groupe12_2.sql</code> (schéma v2 + données de test), <code>bricoloc-api/favoris_cgu.sql</code>, <code>bricoloc-api/vider_donnees.sql</code> (vide toutes les données avec <code>DELETE</code> et non <code>TRUNCATE</code>, pour ne jamais réutiliser un ancien numéro d'id).</p>
 
@@ -98,13 +99,13 @@
     <div class="t o"><h4>Utilisateur</h4><ul>
       <li class="pk">id PK</li><li>nom, email UNIQUE</li><li>mot_de_passe (hash)</li><li>telephone, photo_profil</li><li>quartier, latitude, longitude</li><li>role ENUM</li><li>note_moyenne (trigger)</li><li>push_token, date_cgu</li><li>identite_statut, _recto, _verso</li><li>mdp_code (hash), _expire</li><li>date_creation</li></ul></div>
     <div class="t o"><h4>Mission</h4><ul>
-      <li class="pk">id PK</li><li class="fk">client_id FK → Utilisateur</li><li class="fk">bricoleur_id FK → Utilisateur</li><li>titre, description</li><li>prix_propose DECIMAL</li><li>duree_estimee, materiel ENUM</li><li>quartier, adresse, lat, long</li><li>statut ENUM (7 valeurs)</li><li>date_rendez_vous, date_creation</li></ul></div>
+      <li class="pk">id PK</li><li class="fk">client_id FK → Utilisateur</li><li class="fk">bricoleur_id FK → Utilisateur</li><li>titre, description</li><li>prix_propose DECIMAL</li><li>duree_estimee, materiel ENUM</li><li>quartier, adresse, lat, long</li><li>statut ENUM (7 valeurs)</li><li>date_rendez_vous, date_fin_travail</li><li>date_creation</li></ul></div>
     <div class="t o"><h4>Candidature</h4><ul>
       <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li class="fk">bricoleur_id FK → Utilisateur</li><li>message (≤ 500)</li><li>disponibilite ENUM</li><li>date_disponible</li><li>tarif_propose</li><li>statut ENUM</li><li>UNIQUE (mission, bricoleur)</li></ul></div>
     <div class="t"><h4>Photo_Mission</h4><ul>
       <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li>url</li><li>ordre (1 à 3)</li><li>UNIQUE (mission, ordre)</li></ul></div>
     <div class="t o"><h4>Paiement</h4><ul>
-      <li class="pk">id PK</li><li class="fk">mission_id FK UNIQUE</li><li>montant_total, taux_commission</li><li>commission, montant_bricoleur</li><li>moyen_paiement ENUM</li><li>stripe_payment_id</li><li>statut_paiement, date_paiement</li></ul></div>
+      <li class="pk">id PK</li><li class="fk">mission_id FK UNIQUE</li><li>montant_total, taux_commission</li><li>commission, montant_bricoleur</li><li>moyen_paiement ENUM</li><li>stripe_payment_id</li><li>statut_paiement ENUM</li><li>date_reservation, date_paiement</li></ul></div>
     <div class="t o"><h4>Avis</h4><ul>
       <li class="pk">id PK</li><li class="fk">mission_id FK → Mission</li><li class="fk">auteur_id FK → Utilisateur</li><li class="fk">destinataire_id FK → Utilisateur</li><li>note (1 à 5), commentaire</li><li>UNIQUE (mission, auteur)</li></ul></div>
     <div class="t"><h4>Message</h4><ul>
@@ -142,7 +143,7 @@
     <tr><td><b>Mission</b></td><td>Le travail publié : titre, description, prix, durée, matériel, lieu, statut, rendez-vous.</td><td>Deux liens vers Utilisateur : <code>client_id</code> (obligatoire) et <code>bricoleur_id</code> (vide au départ). <code>statut</code> suit le cycle de vie : publiee → en_candidature → acceptee → en_cours → realisee → terminee (ou annulee). <code>adresse</code> exacte stockée mais <b>jamais renvoyée</b> par l'API. Index sur <code>statut</code> et <code>quartier</code> car la liste filtre dessus.</td></tr>
     <tr><td><b>Photo_Mission</b></td><td>L'adresse web (URL) de chaque photo.</td><td>On stocke l'<b>URL</b>, pas l'image : le fichier est dans <code>api/uploads/missions/</code>. Maximum 3 (CHECK sur <code>ordre</code> + vérification dans <code>photos.php</code>).</td></tr>
     <tr><td><b>Candidature</b></td><td>La proposition d'un bricoleur : message, disponibilité, tarif, statut.</td><td>UNIQUE (mission, bricoleur) : <b>impossible de candidater deux fois</b> (l'API répond « déjà candidaté », code 409). <code>date_disponible</code> = créneau précis ; <code>disponibilite</code> (aujourd'hui / demain / cette semaine) en est déduite par le serveur.</td></tr>
-    <tr><td><b>Paiement</b></td><td>Le paiement d'une mission et le partage de l'argent.</td><td><code>mission_id</code> UNIQUE : <b>une mission ne peut être payée qu'une fois</b>. CHECK <code>montant_bricoleur = montant_total − commission</code> : la base refuse un calcul faux. <code>taux_commission</code> gardé (15.00) pour que les anciens paiements restent justes si le taux change un jour.</td></tr>
+    <tr><td><b>Paiement</b></td><td>Le paiement d'une mission et le partage de l'argent.</td><td><code>mission_id</code> UNIQUE : <b>une mission ne peut être payée qu'une fois</b>. <code>statut_paiement</code> : <code>reserve</code> (argent bloqué) → <code>paye</code> (versé) ou <code>rembourse</code> (mission annulée). CHECK <code>montant_bricoleur = montant_total − commission</code> : la base refuse un calcul faux. <code>taux_commission</code> gardé (15.00) pour que les anciens paiements restent justes si le taux change un jour.</td></tr>
     <tr><td><b>Avis</b></td><td>La note (1 à 5) et le commentaire après une mission.</td><td>Avis <b>réciproques</b> grâce à <code>auteur_id</code> et <code>destinataire_id</code>. UNIQUE (mission, auteur) : un seul avis par personne et par mission. Possible seulement quand la mission est terminée (règle de l'API).</td></tr>
     <tr><td><b>Message</b></td><td>Le chat lié à une mission.</td><td><code>type</code> texte / image / systeme (« Candidature acceptée »). CHECK : il faut un texte ou une image. <code>lu</code> = coches grises / bleues. Index (mission, date) pour charger une conversation vite, (destinataire, lu) pour compter les non-lus.</td></tr>
     <tr><td><b>Favori_Bricoleur</b></td><td>Les bricoleurs qu'un utilisateur garde en favoris.</td><td>Clé primaire composée (utilisateur, bricoleur) : pas de doublon possible, pas besoin d'<code>id</code>.</td></tr>
@@ -160,7 +161,7 @@
   </div>
   <div class="choix">
     <h3>Normalisation : une information à un seul endroit</h3>
-    <p style="margin:0">Les photos sont dans une table à part plutôt que <code>photo1</code>, <code>photo2</code>, <code>photo3</code> dans Mission (une colonne vide ne sert à rien et on ne peut pas facilement en ajouter). Le paiement est à part car il n'existe qu'à la fin et a ses propres champs. Les candidatures sont une table de liaison entre bricoleurs et missions (relation plusieurs-à-plusieurs).</p>
+    <p style="margin:0">Les photos sont dans une table à part plutôt que <code>photo1</code>, <code>photo2</code>, <code>photo3</code> dans Mission (une colonne vide ne sert à rien et on ne peut pas facilement en ajouter). Le paiement est à part car il n'existe qu'à partir de la réservation et a ses propres champs et son propre statut. Les candidatures sont une table de liaison entre bricoleurs et missions (relation plusieurs-à-plusieurs).</p>
   </div>
   <table>
     <tr><th style="width:27%">Choix technique</th><th>Pourquoi</th></tr>
@@ -188,10 +189,10 @@ UPDATE Candidature SET statut = 'refusee' WHERE mission_id = ? AND statut = 'en_
 <span class="c">-- 3. la mission</span>
 UPDATE Mission SET statut = 'acceptee', bricoleur_id = ? WHERE id = ?;
 $pdo->commit();   <span class="c">// en cas d'erreur : $pdo->rollBack();</span></pre>
-  <p>Même principe pour le <b>paiement</b> : insertion dans <code>Paiement</code> + mission passée à « terminée » dans une seule transaction.</p>
+  <p>Même principe pour le <b>paiement réservé</b> : quand le client confirme, une seule requête passe le paiement à « payé » et la mission à « terminée ». Et quand il annule avant le début, une transaction passe la mission à « annulée » et le paiement à « remboursé ».</p>
 
   <h2>Les règles en double : base + API</h2>
-  <p>Les règles importantes sont vérifiées <b>deux fois</b> : par l'API (qui renvoie un message clair à l'utilisateur, ex. « Tu as déjà candidaté ») et par la base (dernier rempart si l'API avait un bug). Certaines règles ne peuvent être que dans l'API, par exemple « on ne peut pas se noter soi-même » ou « seul le client paie ».</p>
+  <p>Les règles importantes sont vérifiées <b>deux fois</b> : par l'API (qui renvoie un message clair à l'utilisateur, ex. « Tu as déjà candidaté ») et par la base (dernier rempart si l'API avait un bug). Certaines règles ne peuvent être que dans l'API, par exemple « on ne peut pas se noter soi-même » ou « seul le client réserve et confirme le paiement ».</p>
 </section>
 
 <!-- ===================== 5. OÙ ===================== -->
@@ -244,11 +245,11 @@ $pdo->commit();   <span class="c">// en cas d'erreur : $pdo->rollBack();</span><
     <span class="etape o">5. Push au bricoleur accepté et aux refusés</span><span class="sep">→</span>
     <span class="etape">6. La synchro met à jour les deux téléphones</span>
   </div>
-  <h2>6.4 Payer puis noter</h2>
+  <h2>6.4 Réserver, confirmer puis noter</h2>
   <div class="flux">
-    <span class="etape o">1. Client : action « payer » (<code>suivi.php</code>)</span><span class="sep">→</span>
-    <span class="etape">2. Serveur : commission = prix × 15 %</span><span class="sep">→</span>
-    <span class="etape o">3. Transaction : INSERT Paiement + mission terminée</span><span class="sep">→</span>
+    <span class="etape o">1. Client : action « reserver » (<code>suivi.php</code>)</span><span class="sep">→</span>
+    <span class="etape">2. Commission = prix × 15 % + INSERT Paiement, statut « reserve »</span><span class="sep">→</span>
+    <span class="etape o">3. Travail fait, client : action « liberer » → « paye » + mission terminée</span><span class="sep">→</span>
     <span class="etape">4. Action « avis » : INSERT Avis</span><span class="sep">→</span>
     <span class="etape o">5. Le trigger recalcule la note moyenne</span>
   </div>
@@ -270,10 +271,10 @@ if (!$utilisateur || !password_verify($mot_de_passe, $utilisateur['mot_de_passe'
     <tr><td>Vol de la base</td><td>Mots de passe hachés en <b>bcrypt</b> (irréversible). Base accessible uniquement depuis le serveur (pas d'accès extérieur).</td></tr>
     <tr><td>Injection SQL</td><td>Uniquement des <b>requêtes préparées</b> PDO.</td></tr>
     <tr><td>Usurpation d'identité</td><td><b>Jeton signé</b> HMAC-SHA256 avec une clé secrète, expiration 30 jours ; vérification de la signature à chaque requête.</td></tr>
-    <tr><td>Accès aux données des autres</td><td>L'API vérifie chaque fois que l'utilisateur a le droit : propriétaire de la mission, participant du chat, client pour payer…</td></tr>
+    <tr><td>Accès aux données des autres</td><td>L'API vérifie chaque fois que l'utilisateur a le droit : propriétaire de la mission, participant du chat, client pour réserver ou confirmer…</td></tr>
     <tr><td>Interception sur le réseau</td><td>Tous les échanges en <b>HTTPS</b>.</td></tr>
     <tr><td>Données incohérentes</td><td>Contraintes de la base (UNIQUE, CHECK, clés étrangères) + transactions.</td></tr>
-    <tr><td>Domicile exposé</td><td>Adresse exacte jamais renvoyée par l'API ; seulement le quartier et une zone. Amélioration prévue : arrondir aussi les coordonnées GPS envoyées.</td></tr>
+    <tr><td>Domicile exposé</td><td>Adresse exacte jamais renvoyée par l'API ; seulement le quartier et une zone. Coordonnées GPS arrondies par le serveur (~500 m) avant l'acceptation.</td></tr>
     <tr><td>Fuite des secrets</td><td>Secrets seulement dans <code>config.php</code> sur le serveur ; rien dans l'app ni sur Git / GitHub.</td></tr>
   </table>
   <h2>Données personnelles (RGPD)</h2>
@@ -292,7 +293,7 @@ if (!$utilisateur || !password_verify($mot_de_passe, $utilisateur['mot_de_passe'
   <div class="question"><div class="q">Où sont stockées les données de l'application ?</div>Dans une base MySQL sur le serveur de l'EPHEC (base mobile12). Les photos sont des fichiers dans <code>api/uploads/</code> et la base garde leur URL. Le téléphone ne garde que le jeton de connexion, chiffré dans son coffre-fort.</div>
   <div class="question"><div class="q">Comment avez-vous conçu la base ?</div>À partir du parcours : les noms sont devenus des entités, les verbes des relations. On a fait un modèle entité-relation, puis traduit en tables avec clés primaires et étrangères, ajouté les règles (UNIQUE, CHECK), et exécuté le script dans phpMyAdmin. Deux versions + petites évolutions.</div>
   <div class="question"><div class="q">Pourquoi une table Candidature et pas une colonne dans Mission ?</div>Un bricoleur peut candidater à plusieurs missions et une mission recevoir plusieurs candidatures : c'est une relation plusieurs-à-plusieurs, qui demande une table de liaison. Elle a en plus ses propres informations (message, tarif, statut).</div>
-  <div class="question"><div class="q">Comment empêchez-vous de payer deux fois ?</div><code>Paiement.mission_id</code> est UNIQUE : la base refuse un 2e paiement. L'API attrape l'erreur et répond « Cette mission est déjà payée ».</div>
+  <div class="question"><div class="q">Comment empêchez-vous de payer deux fois ?</div><code>Paiement.mission_id</code> est UNIQUE : la base refuse une 2e réservation (« Le paiement est déjà réservé »). Et le versement ne se fait que si le statut est encore « reserve » : au 2e essai, rien ne change.</div>
   <div class="question"><div class="q">Comment la note moyenne est-elle calculée ?</div>Par un trigger MySQL qui s'exécute après chaque INSERT dans Avis et recalcule la moyenne de la personne notée.</div>
   <div class="question"><div class="q">Pourquoi DECIMAL et pas FLOAT pour les prix ?</div>FLOAT fait des erreurs d'arrondi ; DECIMAL est exact au centime, indispensable pour l'argent et pour la règle CHECK montant_bricoleur = total − commission.</div>
   <div class="question"><div class="q">Que se passe-t-il si un utilisateur supprime son compte ?</div>Ses missions, candidatures, messages et avis sont supprimés en cascade. Si c'était le bricoleur retenu d'une mission d'un autre client, la mission reste mais <code>bricoleur_id</code> devient vide (SET NULL).</div>

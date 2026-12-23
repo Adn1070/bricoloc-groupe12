@@ -257,6 +257,7 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - Tester le PHP sans PHP sur le Mac : `@php-wasm/cli` + `mysql-memory-server` (npm, dans un dossier temporaire).
     - ⚠️ iCloud retire des fichiers de `node_modules` dans `Documents` : lancer Expo depuis `~/Developer/bricoloc-ios` (`npx expo start --go`) après rsync de `src/`.
 27. **GitHub** (21/12) : dépôt privé `Adn1070/bricoloc-groupe12` (app + `serveur-api/` = copie de `../bricoloc-api` sans config.php + `documents/`). Recopier l'API dans `serveur-api/` à chaque changement.
+28. **Portfolio final** (23/12) : `Examen/Bricoloc_Portfolio_Groupe12.pdf` (24 p., copie dans `Livrable final/`), sur la structure du rapport d'un groupe de l'année passée ; source `Examen/source/6-portfolio.html` (images dans `source/images/portfolio/`), à régénérer avec Chrome headless. Documents d'examen 1, 2, 3 et 5 mis à jour avec le paiement réservé. Le `Document_Technique` (21/11) et les diapos PDF n° 4 sont dépassés (remplacés par le portfolio et le Canva).
 
 ### Commits Git
 ```

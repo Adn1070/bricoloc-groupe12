@@ -27,7 +27,7 @@
     <div class="infos">
       <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC</div>
       <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
-      <div>Mis à jour le</div><div>16 décembre 2026</div>
+      <div>Mis à jour le</div><div>23 décembre 2026</div>
     </div>
   </div>
   <div class="bas"><strong>Notre règle :</strong> chaque choix doit servir l'utilisateur ou la fiabilité de l'application, être réalisable par notre équipe (bases en PHP / SQL / HTML) dans le temps du bootcamp, et pouvoir être expliqué simplement.</div>
@@ -168,7 +168,7 @@
   <div class="choix">
     <h3>Push + notifications locales, sans doublon <span class="etiquette">natif</span></h3>
     <div class="ligne"><b>À quoi ça sert</b><span>Dans une place de marché, <b>la réactivité fait la vente</b> : le premier bricoleur qui répond a souvent la mission, et le client veut savoir vite qu'on a candidaté.</span></div>
-    <div class="ligne"><b>Push</b><span>Envoyées par le serveur via le service gratuit d'Expo, <b>même app fermée</b> : nouvelle mission publiée (bricoleurs), nouvelle candidature (client), candidature acceptée / refusée, nouveau message, mission commencée / terminée, paiement reçu, nouvel avis.</span></div>
+    <div class="ligne"><b>Push</b><span>Envoyées par le serveur via le service gratuit d'Expo, <b>même app fermée</b> : nouvelle mission publiée (bricoleurs), nouvelle candidature (client), candidature acceptée / refusée, nouveau message, paiement réservé, mission commencée / terminée, paiement reçu, nouvel avis.</span></div>
     <div class="ligne"><b>Locales</b><span>Créées par l'app elle-même lors de la synchro (app ouverte) : fonctionnent aussi sur iPhone sans compte Apple payant.</span></div>
     <div class="ligne"><b>Sans doublon</b><span>Chaque notification a une <b>clé</b> (ex. <code>cand-12-nouvelle</code>) : si le push et la synchro annoncent la même chose, elle n'est affichée qu'une fois.</span></div>
     <div class="ligne"><b>Toucher la notif</b><span>Ouvre directement le bon écran (détail de la mission, suivi, chat).</span></div>
@@ -194,9 +194,9 @@
     <tr><td><b>Mots de passe hachés</b></td><td><code>password_hash()</code> (bcrypt) à l'inscription, <code>password_verify()</code> à la connexion. Minimum 8 caractères.</td><td>Même si la base fuitait, on ne pourrait pas lire les mots de passe. C'est la méthode recommandée en PHP.</td></tr>
     <tr><td><b>Jeton signé</b> (HMAC-SHA256)</td><td>À la connexion, le serveur donne un jeton = id + date d'expiration (30 jours) + <b>signature</b> avec une clé secrète. Chaque requête renvoie ce jeton.</td><td>Le serveur sait qui parle sans redemander le mot de passe. Impossible de fabriquer un faux jeton sans la clé secrète. Pas besoin de table de sessions.</td></tr>
     <tr><td><b>Requêtes préparées</b> (PDO)</td><td>Toutes les requêtes SQL utilisent des <code>?</code> remplis séparément.</td><td>Protège contre l'<b>injection SQL</b> (quelqu'un qui taperait du code SQL dans un champ).</td></tr>
-    <tr><td><b>Droits vérifiés par le serveur</b></td><td>Seul le propriétaire accepte / refuse ; seul le client paie ; seuls les 2 participants lisent le chat ; pas de candidature à sa propre mission.</td><td>On ne fait jamais confiance à l'app : quelqu'un pourrait envoyer des requêtes à la main.</td></tr>
+    <tr><td><b>Droits vérifiés par le serveur</b></td><td>Seul le propriétaire accepte / refuse ; seul le client réserve et confirme le paiement ; seuls les 2 participants lisent le chat ; pas de candidature à sa propre mission.</td><td>On ne fait jamais confiance à l'app : quelqu'un pourrait envoyer des requêtes à la main.</td></tr>
     <tr><td><b>Calculs d'argent sur le serveur</b></td><td>La commission (15 %) est calculée par <code>suivi.php</code> à partir du prix en base.</td><td>Un utilisateur malin ne peut pas modifier le montant envoyé par l'app.</td></tr>
-    <tr><td><b>Adresse exacte protégée</b></td><td>L'API ne renvoie <b>jamais</b> la rue et le numéro : l'app affiche le <b>quartier</b> et une <b>zone approximative</b> sur la carte. Le client donne l'adresse dans le chat au bricoleur accepté.</td><td>Sécurité des clients (on ne publie pas son domicile à tout le monde). <i>Amélioration prévue :</i> les coordonnées GPS sont encore envoyées précises pour calculer la distance ; il faudrait les arrondir côté serveur (~200 m).</td></tr>
+    <tr><td><b>Adresse exacte protégée</b></td><td>L'API ne renvoie <b>jamais</b> la rue et le numéro : l'app affiche le <b>quartier</b> et une <b>zone approximative</b> sur la carte. Le client donne l'adresse dans le chat au bricoleur accepté.</td><td>Sécurité des clients (on ne publie pas son domicile à tout le monde). Les coordonnées GPS sont <b>arrondies par le serveur</b> (~500 m) tant que le bricoleur n'est pas accepté.</td></tr>
     <tr><td><b>Message de connexion neutre</b></td><td>« E-mail ou mot de passe incorrect », sans dire lequel.</td><td>Ne révèle pas si un e-mail a un compte.</td></tr>
     <tr><td><b>Secrets hors du code</b></td><td>Mots de passe de la base et clé secrète uniquement dans <code>config.php</code>, sur le serveur, jamais sur Git ni dans l'app.</td><td>L'APK peut être décompilé ; Git peut être partagé. Le FTP de l'école n'étant pas chiffré, on limite les fichiers sensibles.</td></tr>
     <tr><td><b>HTTPS</b></td><td>L'app parle à <code>https://mobile12.mob23.ephec.be</code>.</td><td>Les échanges (mot de passe, jeton) sont chiffrés sur le réseau (Wi-Fi public…).</td></tr>
@@ -216,12 +216,14 @@
     <tr><th style="width:24%">Choix</th><th>Pourquoi</th></tr>
     <tr><td><b>Terracotta <code>#E07A3E</code> + ardoise <code>#2B3A42</code></b></td><td>Couleurs chaudes et « matière » (brique, bois, ardoise) : évoquent la maison et l'artisanat, inspirent confiance, se distinguent des apps bleues génériques. Fond crème <code>#F4F1EC</code> plus doux que le blanc pur.</td></tr>
     <tr><td><b>Poppins + Inter</b></td><td>Poppins (titres) : ronde et amicale. Inter (textes) : conçue pour les écrans, très lisible en petite taille.</td></tr>
-    <tr><td><b>Design system centralisé</b> (<code>theme.js</code>)</td><td>Toutes les couleurs et tailles au même endroit : cohérence entre les 26 écrans et le mode nuit se fait en un seul fichier.</td></tr>
+    <tr><td><b>Design system centralisé</b> (<code>theme.js</code>)</td><td>Toutes les couleurs et tailles au même endroit : cohérence entre les 27 écrans et le mode nuit se fait en un seul fichier.</td></tr>
     <tr><td><b>Mode nuit</b></td><td>Confort le soir, économie de batterie sur écrans OLED. Activé depuis le profil uniquement, pour que l'utilisateur garde le contrôle.</td></tr>
     <tr><td><b>Couleur par statut</b></td><td>Gris (publiée) → orange (candidatures) → bleu (acceptée / en cours) → vert (terminée) / rouge (annulée) : on comprend l'état d'une mission d'un coup d'œil, sans lire.</td></tr>
     <tr><td><b>Bouton flottant « + »</b></td><td>Publier est l'action principale du client : elle doit être accessible depuis partout, au pouce.</td></tr>
     <tr><td><b>Modes client et bricoleur distincts</b></td><td>Barres du bas différentes (client : Accueil / Mes missions / « + » ; bricoleur : Trouver / Mes travaux) et pastille de mode : chacun ne voit que ce qui le concerne. Un compte « les deux » bascule depuis le profil ou choisit à la connexion.</td></tr>
-    <tr><td><b>Commission fixe de 15 %</b></td><td>Simple à expliquer, affichée avant de payer (transparence) ; dans la moyenne des plateformes de services, assez basse pour que le bricoleur garde 85 %.</td></tr>
+    <tr><td><b>Commission fixe de 15 %</b></td><td>Simple à expliquer, affichée avant de confirmer (transparence) ; dans la moyenne des plateformes de services, assez basse pour que le bricoleur garde 85 %.</td></tr>
+    <tr><td><b>Paiement réservé</b> (séquestre)</td><td>Payer avant est risqué pour le client, payer après est risqué pour le bricoleur. L'argent est donc bloqué avant le travail et versé après la confirmation. Le bricoleur ne peut pas démarrer sans réservation ; le client peut annuler avant le début ; sans réponse, le versement part seul après <b>3 jours</b>, pour que le bricoleur ne reste pas bloqué.</td></tr>
+    <tr><td><b>Note du client visible</b></td><td>Le bricoleur se déplace chez un inconnu : il doit pouvoir savoir si le client est sérieux avant de candidater.</td></tr>
     <tr><td><b>Calendrier précis</b> (jour + heure)</td><td>« Cette semaine » était trop vague pour organiser un rendez-vous ; le bricoleur propose un vrai créneau (8 h – 20 h, 60 jours max).</td></tr>
     <tr><td><b>Chat avant l'acceptation</b></td><td>Le bricoleur peut poser une question (« le matériel est fourni ? ») avant de candidater : moins de mauvaises surprises.</td></tr>
     <tr><td><b>Lien WhatsApp</b> en plus du chat</td><td>Beaucoup de gens préfèrent leur messagerie habituelle pour s'organiser.</td></tr>
@@ -269,7 +271,7 @@
   <div class="question"><div class="q">Pourquoi ne pas connecter l'app directement à MySQL ?</div>Il faudrait mettre le mot de passe de la base dans l'app : n'importe qui pourrait le récupérer. L'API vérifie l'identité et les droits ; en plus, la base EPHEC n'accepte que les connexions locales.</div>
   <div class="question"><div class="q">Comment recevez-vous les nouveautés en temps réel ?</div>App ouverte : synchro toutes les 10 s (5 s dans le chat) et au retour dans l'app. App fermée : notifications push envoyées par le serveur via Expo. Une clé par notification évite les doublons.</div>
   <div class="question"><div class="q">Et si deux clients… ou si le client accepte deux bricoleurs en même temps ?</div>Accepter est une <b>transaction</b> : la candidature passe à « acceptée », toutes les autres à « refusée » et la mission à « acceptée », tout ensemble. Une mission déjà acceptée ne peut plus l'être.</div>
-  <div class="question"><div class="q">Le paiement est-il réel ?</div>Non : il est enregistré en base avec la commission calculée par le serveur, mais sans transaction bancaire. Stripe en mode test est prévu ; la colonne <code>stripe_payment_id</code> existe déjà.</div>
+  <div class="question"><div class="q">Le paiement est-il réel ?</div>Non, il est simulé : la réservation, le versement et la commission sont calculés et enregistrés par le serveur, mais aucune banque n'intervient. Stripe en mode test est prévu ; la colonne <code>stripe_payment_id</code> existe déjà.</div>
   <div class="question"><div class="q">Pourquoi pas de version sur l'App Store ?</div>Il faut un compte Apple Developer à 99 €/an. L'app est compilée et testée sur iPhone avec Xcode (compte gratuit, 7 jours) : techniquement prête.</div>
   <div class="question"><div class="q">Quel a été votre plus gros bug ?</div>L'envoi de photos qui échouait en SDK 58 (« erreur réseau »). Reproduit sur iPhone, compris grâce au message exact (le nouveau <code>fetch</code> d'Expo refuse les fichiers dans un formulaire), corrigé avec <code>XMLHttpRequest</code> + réduction à 1200 px, validé sur le parcours complet.</div>
 </section>

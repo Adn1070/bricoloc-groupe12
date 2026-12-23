@@ -44,7 +44,7 @@ export const DOCUMENTS = {
     // --- Politique de confidentialité (RGPD) ---
     confidentialite: {
         titre: 'Confidentialité',
-        version: '1.1 — décembre 2026',
+        version: '1.2 — décembre 2026',
         sections: [
             {
                 titre: '1. Ce que nous enregistrons',
@@ -52,7 +52,7 @@ export const DOCUMENTS = {
             },
             {
                 titre: '2. À quoi ça sert',
-                texte: "Uniquement à faire fonctionner l'app : te connecter, afficher les missions proches, organiser le travail, t'envoyer des notifications et corriger les bugs. Tes données ne sont jamais vendues et il n'y a pas de publicité.",
+                texte: "Uniquement à faire fonctionner l'app : te connecter, afficher les missions proches, organiser le travail, t'envoyer des notifications et corriger les bugs. Tes données ne sont jamais vendues et il n'y a pas de publicité.\n\nNous les utilisons parce qu'elles sont nécessaires au service que tu demandes en créant ton compte. Pour la position de ton téléphone, les notifications et l'appareil photo, l'app te demande d'abord ton accord. Elle reçoit seulement les photos que tu choisis.",
             },
             {
                 titre: '3. Ce que les autres voient',
@@ -64,11 +64,15 @@ export const DOCUMENTS = {
             },
             {
                 titre: '5. Où sont tes données',
-                texte: "Elles sont hébergées sur le serveur de l'EPHEC, en Belgique. Les notifications passent par les services d'Expo, d'Apple et de Google.",
+                texte: "Elles sont hébergées sur le serveur de l'EPHEC, en Belgique. Certains services extérieurs reçoivent aussi des données techniques, parfois hors de l'Union européenne :\n• Expo, Apple et Google pour les notifications\n• Apple, Google ou OpenStreetMap pour afficher les cartes\n• Expo pour la version web\n• WhatsApp, seulement si tu choisis de l'ouvrir",
             },
             {
-                titre: '6. Tes droits (RGPD)',
-                texte: "Tu peux voir et modifier tes informations dans ton profil. Tu peux aussi demander à l'équipe Brico Loc une copie de tes données ou la suppression de ton compte. Tu peux couper les notifications et la localisation à tout moment. En cas de problème, tu peux contacter l'Autorité de protection des données (autoriteprotectiondonnees.be).",
+                titre: '6. Combien de temps',
+                texte: "Tes données sont gardées tant que ton compte existe. Si l'équipe refuse ta carte d'identité, les photos sont effacées tout de suite.",
+            },
+            {
+                titre: '7. Tes droits (RGPD)',
+                texte: "Tu peux modifier ton e-mail, ton téléphone, ta photo, ta zone et ton rôle dans ton profil. Tu peux aussi demander à l'équipe Brico Loc une copie de tes données, une correction ou la suppression de ton compte. Tu peux couper les notifications et la localisation à tout moment. En cas de problème, tu peux contacter l'Autorité de protection des données (autoriteprotectiondonnees.be).",
             },
         ],
     },

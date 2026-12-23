@@ -259,6 +259,8 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 27. **GitHub** (21/12) : dépôt privé `Adn1070/bricoloc-groupe12` (app + `serveur-api/` = copie de `../bricoloc-api` sans config.php + `documents/`). Recopier l'API dans `serveur-api/` à chaque changement.
 28. **Portfolio final** (23/12) : `Examen/Bricoloc_Portfolio_Groupe12.pdf` (24 p., copie dans `Livrable final/`), sur la structure du rapport d'un groupe de l'année passée ; source `Examen/source/6-portfolio.html` (images dans `source/images/portfolio/`), à régénérer avec Chrome headless. Documents d'examen 1, 2, 3 et 5 mis à jour avec le paiement réservé. Le `Document_Technique` (21/11) et les diapos PDF n° 4 sont dépassés (remplacés par le portfolio et le Canva).
 
+29. **Oral en dialogue** (23/12) : script du document 5 réécrit en rebonds de 2-3 phrases (621 mots, 5 min, temps de parole équilibré, chacun parle app + technique). Canva passé à 8 diapos (ajout « Pourquoi nous avons fait ces choix »), numérotées selon les 5 points du mail du prof, script dans les notes du présentateur.
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs

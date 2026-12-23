@@ -49,7 +49,7 @@
 
 ## 3. Le projet Bricoloc
 
-**Concept :** marketplace de bricolage entre voisins à Bruxelles. Un **client** publie une mission (titre, description, jusqu'à 3 photos, prix proposé, adresse choisie sur une carte, durée, matériel). Les **bricoleurs** du quartier candidatent (message, disponibilité, tarif). Le client accepte un candidat, ils s'organisent par chat (ou WhatsApp), suivi de mission par étapes, paiement après réalisation, puis avis réciproques (1 à 5 étoiles).
+**Concept :** marketplace de bricolage entre voisins à Bruxelles. Un **client** publie une mission (titre, description, jusqu'à 3 photos, prix proposé, adresse choisie sur une carte, durée, matériel). Les **bricoleurs** du quartier candidatent (message, disponibilité, tarif). Le client accepte un candidat, ils s'organisent par chat (ou WhatsApp), suivi de mission par étapes, paiement réservé avant le travail et versé après confirmation, puis avis réciproques (1 à 5 étoiles).
 
 - **Rôles** : `client`, `bricoleur`, `les_deux` (un compte « les deux » bascule de mode depuis le profil).
 - **Commission fixe de 15 %** partout (pitch, UI/UX, SQL, app). Exemple : mission 50,00 € → 7,50 € plateforme, 42,50 € bricoleur.

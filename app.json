@@ -82,7 +82,8 @@
             "enableMinifyInReleaseBuilds": false
           }
         }
-      ]
+      ],
+      "./plugins/depots-maven-locaux.js"
     ],
     "experiments": {
       "typedRoutes": true,

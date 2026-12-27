@@ -35,7 +35,7 @@ L'APK ne sera pas dans ce dossier : il pèse environ 125 Mo et GitHub refuse les
 - [x] Jouer le parcours complet avec ces deux comptes (page 28), litige compris
 - [x] Tester l'APK dans un émulateur Android : parcours complet, 3 petits bugs corrigés (détails dans [resultats-tests.md](resultats-tests.md), **fichier pour le groupe, pas pour le prof**)
 - [x] Compiler le nouvel APK et contrôler le fichier (version, signature, adresse du serveur)
-- [ ] Installer l'APK sur un vrai téléphone Android et refaire le parcours
+- [x] ~~Installer l'APK sur un vrai téléphone Android et refaire le parcours~~ : abandonné (pas de téléphone Android dans le groupe), l'APK a été testé dans l'émulateur Android 13
 - [x] Retirer l'étiquette rouge de la page 27 du PDF
 - [x] Renvoyer par FTP `messages.php`, `photos.php` et `profil.php` de `serveur-api/` (correction PHP 8.5) : fait le 27/12, vérifié en ligne
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire

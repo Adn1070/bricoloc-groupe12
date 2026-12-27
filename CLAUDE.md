@@ -266,6 +266,8 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - App : `screens/litige.js` (signaler ou répondre selon le rôle), `components/carte-litige.js` (dans le suivi), `litigeOuvert()` et `MOTIFS_LITIGE` dans `data/missions.js`, `notifierLitiges()` dans `missions.js`. Conditions générales v1.2, confidentialité v1.3.
     - Limites : décision manuelle, pas de partage du montant.
 
+31. **Dossier de remise** (27/12) : `remise 3 janvier/` (README = consigne du prof point par point, reste à faire, relecture par membre) + le document technique final (29 p.). Le portfolio est devenu ce document : ajout des librairies, de la fiche store, des données collectées, des comptes de test et de l'installation (source `Examen/source/6-portfolio.html`). Comptes `prof.client@test.be` et `prof.bricoleur@test.be` **à créer**, puis retirer l'étiquette rouge page 27. APK à recompiler (celui du 21/11 est dépassé) ; il dépasse 100 Mo, donc pas dans Git.
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs

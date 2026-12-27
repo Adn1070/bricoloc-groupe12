@@ -37,7 +37,7 @@ L'APK ne sera pas dans ce dossier : il pèse environ 125 Mo et GitHub refuse les
 - [x] Compiler le nouvel APK et contrôler le fichier (version, signature, adresse du serveur)
 - [ ] Installer l'APK sur un vrai téléphone Android et refaire le parcours
 - [x] Retirer l'étiquette rouge de la page 27 du PDF
-- [ ] (Conseillé) Renvoyer par FTP `messages.php`, `photos.php` et `profil.php` de `serveur-api/` (correction PHP 8.5)
+- [x] Renvoyer par FTP `messages.php`, `photos.php` et `profil.php` de `serveur-api/` (correction PHP 8.5) : fait le 27/12, vérifié en ligne
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire
 
 ## À vérifier par le groupe

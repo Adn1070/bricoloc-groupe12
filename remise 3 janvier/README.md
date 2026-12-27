@@ -6,12 +6,12 @@ Ce dossier contient ce qui sera déposé sur Moodle. **Aucun retard n'est accept
 
 | Fichier | État |
 |---|---|
-| Document technique PDF : [Bricoloc_Document_Technique_Final_Groupe12.pdf](Bricoloc_Document_Technique_Final_Groupe12.pdf) | 🟡 Complet, à relire. Les comptes de test (page 27) restent à créer. |
-| Application Android `.apk` | 🟡 Version 1.1.0 compilée, à essayer sur un vrai Android : [télécharger l'APK](https://expo.dev/artifacts/eas/XVeg0Z2RNo5vrE6VMC6Of5MN1LMvWQOZ6KYV4q9NZWY.apk). Celui du 21 novembre est dépassé. |
+| Document technique PDF : [Bricoloc_Document_Technique_Final_Groupe12.pdf](Bricoloc_Document_Technique_Final_Groupe12.pdf) | ✅ Complet, comptes de test compris (page 27). À relire par chacun. |
+| Application Android `.apk` | ✅ Version 1.1.0 testée dans un émulateur Android 13 : [télécharger l'APK](https://expo.dev/artifacts/eas/OC8hnGWdch0ONjH66uS9lY9cPyBV0HkUUom61G38X5o.apk). Les APK précédents sont dépassés (le premier 1.1.0 plantait à l'ouverture). |
 
 Le zip du code est barré dans la consigne : il n'est plus demandé.
 
-L'APK ne sera pas dans ce dossier : il pèse environ 118 Mo et GitHub refuse les fichiers de plus de 100 Mo. Le lien est dans le tableau ci-dessus. Il faut Android 7 ou plus récent.
+L'APK ne sera pas dans ce dossier : il pèse environ 125 Mo et GitHub refuse les fichiers de plus de 100 Mo. Le lien est dans le tableau ci-dessus. Il faut Android 7 ou plus récent.
 
 ## La consigne, point par point
 
@@ -24,18 +24,20 @@ L'APK ne sera pas dans ce dossier : il pèse environ 118 Mo et GitHub refuse les
 | Workflow : captures d'écran | Pages 16 à 20 | ✅ |
 | Titre, logo, descriptions, mots-clés, âge | Page 25 | ✅ |
 | Données collectées | Page 26 | ✅ |
-| Comptes de test, côté client et côté bricoleur | Pages 27 et 28 | 🟡 Comptes à créer |
+| Comptes de test, côté client et côté bricoleur | Pages 27 et 28 | ✅ |
 | Accès à la partie administration | Page 27 | 🟡 Clé à donner dans le commentaire Moodle, jamais ici |
 
 ## Ce qu'il reste à faire, dans l'ordre
 
 - [x] Mettre les litiges en ligne : base de données, fichiers PHP, puis site
 - [x] Tester le parcours complet sur une copie de test : 110 tests du serveur réussis, puis mission normale et litige joués dans l'app des deux côtés
-- [ ] Créer les deux comptes de test et envoyer une image d'exemple comme carte d'identité (**jamais une vraie carte**)
-- [ ] Jouer le parcours complet avec ces deux comptes (page 28), litige compris
+- [x] Créer les deux comptes de test et envoyer une image d'exemple comme carte d'identité (**jamais une vraie carte**)
+- [x] Jouer le parcours complet avec ces deux comptes (page 28), litige compris
+- [x] Tester l'APK dans un émulateur Android : parcours complet, 3 petits bugs corrigés (détails dans [resultats-tests.md](resultats-tests.md), **fichier pour le groupe, pas pour le prof**)
 - [x] Compiler le nouvel APK et contrôler le fichier (version, signature, adresse du serveur)
 - [ ] Installer l'APK sur un vrai téléphone Android et refaire le parcours
-- [ ] Retirer l'étiquette rouge de la page 27 du PDF
+- [x] Retirer l'étiquette rouge de la page 27 du PDF
+- [ ] (Conseillé) Renvoyer par FTP `messages.php`, `photos.php` et `profil.php` de `serveur-api/` (correction PHP 8.5)
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire
 
 ## À vérifier par le groupe

@@ -267,9 +267,16 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - Mis en ligne le 27/12 (SQL exécuté, 5 fichiers PHP envoyés, site publié). Reste : test avec deux comptes, APK, iPhone.
     - Limites : décision manuelle, pas de partage du montant.
 
-31. **Dossier de remise** (27/12) : `remise 3 janvier/` (README = consigne du prof point par point, reste à faire, relecture par membre) + le document technique final (29 p.). Le portfolio est devenu ce document : ajout des librairies, de la fiche store, des données collectées, des comptes de test et de l'installation (source `Examen/source/6-portfolio.html`). Comptes `prof.client@test.be` et `prof.bricoleur@test.be` **à créer**, puis retirer l'étiquette rouge page 27. APK à recompiler (celui du 21/11 est dépassé) ; il dépasse 100 Mo, donc pas dans Git.
+31. **Dossier de remise** (27/12) : `remise 3 janvier/` (README = consigne du prof point par point, reste à faire, relecture par membre) + le document technique final (29 p.). Le portfolio est devenu ce document : ajout des librairies, de la fiche store, des données collectées, des comptes de test et de l'installation (source `Examen/source/6-portfolio.html`). Comptes de test créés par Adnane le 27/12 (client `test123@gmail.com`, bricoleur `test12@gmail.com`, voir page 27 du PDF) ; étiquette rouge retirée. APK à recompiler (celui du 21/11 est dépassé) ; il dépasse 100 Mo, donc pas dans Git.
 
 32. **Test complet et version 1.1.0** (27/12) : 110 tests du serveur sur une copie locale (`@php-wasm/cli` + `mysql-memory-server`), puis parcours joué dans l'app web avec deux comptes locaux (identité, publication avec photo, candidature, rendez-vous, réservation, litige avec photo et décision, confirmation, avis, chat). Corrigé : la zone devenait « undefined » et les distances disparaissaient après l'envoi de la carte d'identité (`sansVides()` dans `appliquerProfil`, `utilisateur.js`) ; rendez-vous caché sur une mission finie ou annulée ; libellé 4 étoiles « Très bien ! ». `app.json` : 1.1.0 / versionCode 2 (⚠️ ne PAS changer la version dans `~/Developer/bricoloc-ios/app.json` : les iPhone reçoivent leurs mises à jour sur le runtime 1.0.0). APK compilé depuis `~/Developer/bricoloc-apk` (clone hors iCloud) : `npx eas-cli build -p android --profile preview`.
+33. **Test Android dans l'émulateur et test en ligne** (27/12) : parcours complet joué en ligne avec les deux comptes de test (site web), puis dans l'APK sur un émulateur Android 13 installé sur le Mac (Java 17 Homebrew, SDK dans `~/Library/Android/sdk`, AVD `bricoloc_test`), relié à la copie locale du serveur (hosts + certificat de test + `adb reverse`). Trouvé et corrigé :
+    - **APK qui plantait à l'ouverture** : R8 (activé par le modèle SDK 58) cassait WorkManager → `expo-build-properties` avec `enableMinifyInReleaseBuilds: false` dans `app.json`.
+    - **EAS : 429 Too Many Requests chez Maven Central** → `plugins/depots-maven-locaux.js` (les modules Expo sont pris dans `node_modules`, plus cherchés en ligne).
+    - Calendrier décalé sur Android (dimanche à la ligne) → cases à 14,28 %.
+    - Photo du chat refusée avec PHP 8.5 (avertissement `imagedestroy()` avant le JSON) → appel retiré de `messages.php`, `photos.php`, `profil.php` (à renvoyer par FTP par sécurité).
+    - Formulaire de connexion pas vidé à la déconnexion → vidé.
+    - Résultats détaillés pour le groupe : `remise 3 janvier/resultats-tests.md` (PAS dans le PDF du prof, demandé par Adnane).
 
 ### Commits Git
 ```

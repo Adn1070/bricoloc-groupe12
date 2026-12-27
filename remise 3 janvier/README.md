@@ -7,11 +7,11 @@ Ce dossier contient ce qui sera déposé sur Moodle. **Aucun retard n'est accept
 | Fichier | État |
 |---|---|
 | Document technique PDF : [Bricoloc_Document_Technique_Final_Groupe12.pdf](Bricoloc_Document_Technique_Final_Groupe12.pdf) | 🟡 Complet, à relire. Les comptes de test (page 27) restent à créer. |
-| Application Android `.apk` | 🟡 Version 1.1.0 en cours de compilation. Celui du 21 novembre est dépassé. |
+| Application Android `.apk` | 🟡 Version 1.1.0 compilée, à essayer sur un vrai Android : [télécharger l'APK](https://expo.dev/artifacts/eas/XVeg0Z2RNo5vrE6VMC6Of5MN1LMvWQOZ6KYV4q9NZWY.apk). Celui du 21 novembre est dépassé. |
 
 Le zip du code est barré dans la consigne : il n'est plus demandé.
 
-L'APK ne sera pas dans ce dossier : il pèse environ 115 Mo et GitHub refuse les fichiers de plus de 100 Mo. Un lien sera ajouté ici.
+L'APK ne sera pas dans ce dossier : il pèse environ 118 Mo et GitHub refuse les fichiers de plus de 100 Mo. Le lien est dans le tableau ci-dessus. Il faut Android 7 ou plus récent.
 
 ## La consigne, point par point
 
@@ -33,7 +33,7 @@ L'APK ne sera pas dans ce dossier : il pèse environ 115 Mo et GitHub refuse les
 - [x] Tester le parcours complet sur une copie de test : 110 tests du serveur réussis, puis mission normale et litige joués dans l'app des deux côtés
 - [ ] Créer les deux comptes de test et envoyer une image d'exemple comme carte d'identité (**jamais une vraie carte**)
 - [ ] Jouer le parcours complet avec ces deux comptes (page 28), litige compris
-- [ ] Compiler le nouvel APK
+- [x] Compiler le nouvel APK et contrôler le fichier (version, signature, adresse du serveur)
 - [ ] Installer l'APK sur un vrai téléphone Android et refaire le parcours
 - [ ] Retirer l'étiquette rouge de la page 27 du PDF
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire

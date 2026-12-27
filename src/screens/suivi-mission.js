@@ -162,7 +162,8 @@ export default function SuiviMissionScreen({ missionId, nav }) {
                     <Feather name="clipboard" size={30} color={JOUR.terracotta} />
                 </View>
                 <Text style={styles.titre}>{litige ? titre : libelle(mission.etape, titre ?? 'Mission')}</Text>
-                {mission.rendezVous && <Text style={styles.rdv}>{mission.rendezVous}</Text>}
+                {/* Mission finie ou annulée : le rendez-vous n'a plus d'intérêt */}
+                {mission.rendezVous && !['annulee', 'terminee'].includes(mission.etape) && <Text style={styles.rdv}>{mission.rendezVous}</Text>}
             </View>
 
             {/* Rappel de la mission et de l'autre personne */}

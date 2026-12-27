@@ -18,8 +18,8 @@ import Etoile from '../components/etoile';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
 
-// Libellé affiché selon la note choisie
-const LIBELLES = { 1: 'Décevant', 2: 'Moyen', 3: 'Correct', 4: 'Très bon travail !', 5: 'Excellent !' };
+// Libellé affiché selon la note choisie (vaut pour le bricoleur et pour le client)
+const LIBELLES = { 1: 'Décevant', 2: 'Moyen', 3: 'Correct', 4: 'Très bien !', 5: 'Excellent !' };
 const MAX_CARACTERES = 300;
 
 // Avis à la fin de la mission : le client note le bricoleur, et le bricoleur note le client (avis réciproques)

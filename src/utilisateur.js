@@ -78,7 +78,8 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
     const valeur = useMemo(() => {
         // Profil renvoyé par le serveur : mis à jour dans l'app et dans la session (reste après fermeture)
         const appliquerProfil = (serveur) => {
-            const suivant = { ...utilisateur, ...versUtilisateurApp(serveur) };
+            // sansVides : un compte sans quartier garde la zone par défaut (sinon « undefined » et plus de distances)
+            const suivant = { ...utilisateur, ...sansVides(versUtilisateurApp(serveur)) };
             setUtilisateur(suivant);
             // Si le rôle change, le mode actif s'adapte
             setRoleActif((mode) => modeDuRole(suivant.role, mode));

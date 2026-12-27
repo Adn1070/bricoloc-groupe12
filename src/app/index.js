@@ -240,7 +240,7 @@ export default function LoginScreen() {
     Alert.alert('Bientôt disponible', 'La connexion avec ce service arrivera avec la version finale.');
   };
 
-  // Déconnexion : retour à l'écran de connexion, mot de passe effacé
+  // Déconnexion : retour à l'écran de connexion, formulaire vidé
   const deconnexion = () => {
     // Ce téléphone ne doit plus recevoir les notifications de ce compte
     if (jeton) enregistrerJetonPushApi(null, jeton).catch(() => {});
@@ -248,7 +248,12 @@ export default function LoginScreen() {
     effacerSession();
     setJeton(null);
     setUtilisateur(null);
+    // Formulaire vidé : la personne suivante sur ce téléphone ne voit pas le compte précédent
     setMotDePasse('');
+    setNom('');
+    setEmail('');
+    setCgu(false);
+    setIsSignup(false);
     setErreurs({});
   };
 

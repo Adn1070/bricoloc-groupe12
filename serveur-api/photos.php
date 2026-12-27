@@ -57,7 +57,6 @@ if (function_exists('imagecreatefromstring')) {
             $image = imagescale($image, 1200);
         }
         $enregistre = imagejpeg($image, $chemin, 80);
-        imagedestroy($image);
     }
 }
 // Sinon on garde le fichier tel quel

@@ -199,7 +199,8 @@ const creerStyles = (colors) =>
         inactif: { opacity: 0.3 },
         mois: { fontFamily: FONTS.titreSemi, fontSize: 16, color: colors.texte },
         ligne: { flexDirection: 'row', flexWrap: 'wrap' },
-        case: { width: `${100 / 7}%`, alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
+        // 14,28 % et pas 100/7 : sur Android, l'arrondi au pixel faisait passer le dimanche à la ligne
+        case: { width: '14.28%', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
         initiale: { ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texteDiscret, textAlign: 'center' },
         rond: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
         rondAujourdhui: { borderWidth: 1, borderColor: JOUR.terracotta },

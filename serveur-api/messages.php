@@ -204,7 +204,6 @@ if ($action === 'photo') {
         if ($image) {
             if (imagesx($image) > 1200) $image = imagescale($image, 1200);
             $enregistre = imagejpeg($image, $chemin, 80);
-            imagedestroy($image);
         }
     }
     if (!$enregistre && !move_uploaded_file($tmp, $chemin)) {

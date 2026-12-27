@@ -29,7 +29,7 @@ L'APK ne sera pas dans ce dossier : il pèse environ 115 Mo et GitHub refuse les
 
 ## Ce qu'il reste à faire, dans l'ordre
 
-- [ ] Mettre les litiges en ligne : base de données, fichiers PHP, puis site
+- [x] Mettre les litiges en ligne : base de données, fichiers PHP, puis site
 - [ ] Créer les deux comptes de test et envoyer une image d'exemple comme carte d'identité (**jamais une vraie carte**)
 - [ ] Jouer le parcours complet avec ces deux comptes (page 28), litige compris
 - [ ] Compiler le nouvel APK

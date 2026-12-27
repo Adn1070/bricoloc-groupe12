@@ -177,7 +177,7 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 - `Photo_Mission` (mission_id, url, ordre 1–3), `Candidature` (message ≤500, disponibilite ENUM(aujourdhui, demain, cette_semaine), tarif_propose, statut ENUM(en_attente, acceptee, refusee), UNIQUE mission+bricoleur), `Paiement` (UNIQUE mission, taux_commission 15.00, CHECK montant_bricoleur = total − commission, moyen_paiement, stripe_payment_id), `Avis` (auteur_id, destinataire_id, note 1–5, UNIQUE mission+auteur), `Message` (destinataire_id, type texte/image/systeme, image_url, lu).
 - Fichier source : `~/Documents/Hackathon/Bricoloc/Base de données/Bricoloc_Schema_SQL_Groupe12_2.sql`.
 
-### Comptes de test (dans la base)
+### Comptes de test (effacés : vérifié dans la base le 27/12, voir point 31)
 | id | E-mail | Mot de passe | Rôle |
 |---|---|---|---|
 | 1 | adnane1070@gmail.com | 123456789 | client (était Sophie Martin) |
@@ -264,6 +264,7 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
 30. **Gestion des litiges** (23/12) : quand le travail a commencé et que l'argent est encore réservé, le client peut **signaler un problème** (motif, explication, photo facultative). `Paiement.statut_paiement` passe à `litige` : plus de versement automatique après 3 jours. Le bricoleur donne sa version (une fois), puis l'équipe tranche sur `litiges_equipe.php?cle=CLE_RAPPORT` : payer (mission `terminee`) ou rembourser (mission `annulee`). Si les deux s'arrangent, le client paie lui-même (`suivi.php` action `liberer`).
     - Serveur : `litige.sql` (table `Litige`, à exécuter AVANT d'envoyer les PHP), `litige.php` (signaler / repondre / photo), `litiges_equipe.php`, `trancher_litige()` dans `commun.php`. Le paiement et le litige ne sont plus envoyés aux candidats non retenus (`candidatures.php`).
     - App : `screens/litige.js` (signaler ou répondre selon le rôle), `components/carte-litige.js` (dans le suivi), `litigeOuvert()` et `MOTIFS_LITIGE` dans `data/missions.js`, `notifierLitiges()` dans `missions.js`. Conditions générales v1.2, confidentialité v1.3.
+    - Mis en ligne le 27/12 (SQL exécuté, 5 fichiers PHP envoyés, site publié). Reste : test avec deux comptes, APK, iPhone.
     - Limites : décision manuelle, pas de partage du montant.
 
 31. **Dossier de remise** (27/12) : `remise 3 janvier/` (README = consigne du prof point par point, reste à faire, relecture par membre) + le document technique final (29 p.). Le portfolio est devenu ce document : ajout des librairies, de la fiche store, des données collectées, des comptes de test et de l'installation (source `Examen/source/6-portfolio.html`). Comptes `prof.client@test.be` et `prof.bricoleur@test.be` **à créer**, puis retirer l'étiquette rouge page 27. APK à recompiler (celui du 21/11 est dépassé) ; il dépasse 100 Mo, donc pas dans Git.

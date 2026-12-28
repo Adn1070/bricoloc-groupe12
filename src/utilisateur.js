@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { definirUtilisateurJournal } from './services/journal';
-import { carteIdentiteApi, photoProfilApi, profilApi, versUtilisateurApp } from './services/api';
-import { sauverSession } from './services/session';
+import { carteIdentiteApi, photoProfilApi, profilApi, supprimerCompteApi, versUtilisateurApp } from './services/api';
+import { sauverFavoris, sauverSession } from './services/session';
 
 // Libellés des rôles, affichés dans le profil
 export const ROLE_LABELS = {
@@ -164,6 +164,18 @@ export function UtilisateurProvider({ utilisateur: depart, jeton = null, onDecon
                 } catch (e) {
                     return e.message;
                 }
+            },
+            // Supprime le compte sur le serveur (mot de passe vérifié), puis retour à la connexion.
+            // Renvoie null si c'est fait, sinon le message d'erreur à afficher.
+            supprimerCompte: async (motDePasse) => {
+                try {
+                    await supprimerCompteApi(motDePasse, jeton);
+                } catch (e) {
+                    return e.message;
+                }
+                await sauverFavoris(utilisateur.idServeur, []); // favoris gardés dans le téléphone
+                onDeconnexion?.({ compteSupprime: true });
+                return null;
             },
             deconnecter: () => onDeconnexion?.(),
         };

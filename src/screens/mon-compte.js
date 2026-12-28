@@ -294,6 +294,12 @@ export default function MonCompteScreen({ nav }) {
 
                 <Bouton titre="Mettre à jour" onPress={mettreAJourMdp} desactive={!mdpPret} chargement={envoi === 'mdp'} />
             </View>
+
+            {/* Suppression du compte (demandée par Google Play et l'App Store) */}
+            <TouchableOpacity style={styles.supprimer} onPress={() => nav.ouvrir('supprimer-compte')} hitSlop={8}>
+                <Feather name="trash-2" size={16} color={colors.rouge} />
+                <Text style={styles.supprimerTexte}>Supprimer mon compte</Text>
+            </TouchableOpacity>
         </ScrollView>
     );
 }
@@ -344,4 +350,7 @@ const creerStyles = (colors) =>
     regles: { gap: 6, marginBottom: 4 },
     regle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     regleTexte: { ...TYPO.petit, color: colors.texteDiscret },
+    // Lien discret, en rouge, tout en bas
+    supprimer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 24, paddingVertical: 12 },
+    supprimerTexte: { ...TYPO.texte, fontFamily: FONTS.semi, color: colors.rouge },
 });

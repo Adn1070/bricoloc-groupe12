@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Switch, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -15,6 +15,7 @@ import Segments from '../components/segments';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { ROLE_LABELS, useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
+import { listeSupportApi } from '../services/api';
 import { avisRecus, formaterNote, statistiques } from '../utils/activite';
 import { ilYA } from '../utils/dates';
 import { formaterPrix } from '../utils/prix';
@@ -52,7 +53,7 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
     const styles = useMemo(() => creerStyles(colors), [colors]);
     const insets = useSafeAreaInsets();
     // Utilisateur connecté, mode actif, modification du profil et déconnexion
-    const { utilisateur, roleActif, changerRole, modifierProfil, deconnecter } = useUtilisateur();
+    const { utilisateur, jeton, roleActif, changerRole, modifierProfil, deconnecter } = useUtilisateur();
     const { missions } = useMissions();
     // Note, avis, missions et gains calculés à partir des missions (voir utils/activite.js)
     const stats = statistiques(missions);
@@ -66,6 +67,17 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
         setDocumentLegal(type);
         setVoirDocument(true);
     };
+    // Réponses du support pas encore lues, affichées sur la ligne « Aide et support »
+    const [reponses, setReponses] = useState(0);
+    useEffect(() => {
+        let actif = true;
+        listeSupportApi(jeton)
+            .then((liste) => actif && setReponses(liste.filter((d) => d.nouvelle).length))
+            .catch(() => {}); // pas de réseau : pas d'indication, ce n'est pas grave
+        return () => {
+            actif = false;
+        };
+    }, [jeton]);
     const [filtre, setFiltre] = useState('tous');
     // Panneaux ouverts
     const [panneauPhoto, setPanneauPhoto] = useState(false);
@@ -259,6 +271,18 @@ export default function ProfilScreen({ notificationsOn, onChangeNotifications, n
                             ios_backgroundColor={colors.bordure}
                         />
                     ),
+                })}
+            </View>
+
+            {/* Questions fréquentes et contact avec l'équipe */}
+            <Text style={styles.sectionTitre}>Aide</Text>
+            <View style={styles.carte}>
+                {ligne({
+                    icone: 'help-circle',
+                    label: 'Aide et support',
+                    valeur: reponses > 0 ? `${reponses} réponse${reponses > 1 ? 's' : ''}` : undefined,
+                    onPress: () => nav.ouvrir('aide'),
+                    derniere: true,
                 })}
             </View>
 

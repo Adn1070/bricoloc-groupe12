@@ -18,6 +18,8 @@ DELETE FROM Photo_Mission;
 DELETE FROM Favori;
 DELETE FROM Favori_Bricoleur;
 DELETE FROM Notification;
+DELETE FROM Demande_Support;
+DELETE FROM Litige;
 DELETE FROM Mission;
 DELETE FROM Utilisateur;
 DELETE FROM Journal_Erreur;

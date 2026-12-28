@@ -20,6 +20,8 @@ let surSessionExpiree = null;
 export function definirSessionExpiree(fonction) {
     surSessionExpiree = fonction;
 }
+// Pendant la suppression du compte, une synchro peut recevoir un 401 : ce n'est pas une session expirée
+let suppressionEnCours = false;
 
 // Envoie une demande à l'API et renvoie la réponse JSON.
 // fichier : 'connexion.php', 'missions.php'…
@@ -61,7 +63,7 @@ export async function appelApi(fichier, { methode = 'GET', corps, jeton } = {}) 
         const erreur = new Error(donnees.erreur || 'Une erreur est survenue.');
         erreur.statut = reponse.status; // 401 = plus connecté
         // Jeton refusé alors qu'on était connecté : la session a expiré, on revient à la connexion
-        if (reponse.status === 401 && jeton) surSessionExpiree?.();
+        if (reponse.status === 401 && jeton && !suppressionEnCours) surSessionExpiree?.();
         // Erreurs serveur (500…) : enregistrées. Les refus normaux (mauvais mot de passe…) ne sont pas des bugs.
         if (reponse.status >= 500) journaliser('api', `${fichier} : ${erreur.message}`, `Statut HTTP ${reponse.status}`);
         throw erreur;
@@ -420,6 +422,46 @@ export async function motDePasseOublieApi(action, corps) {
 export async function profilApi(action, corps, jeton) {
     const reponse = await appelApi('profil.php', { methode: 'POST', jeton, corps: { action, ...corps } });
     return reponse.utilisateur;
+}
+
+// --- Suppression du compte (compte.php) ---
+
+export async function supprimerCompteApi(motDePasse, jeton) {
+    suppressionEnCours = true;
+    try {
+        await appelApi('compte.php', { methode: 'POST', jeton, corps: { action: 'supprimer', mot_de_passe: motDePasse } });
+    } finally {
+        // Laisse finir les synchros déjà parties avec l'ancien jeton
+        setTimeout(() => {
+            suppressionEnCours = false;
+        }, 3000);
+    }
+}
+
+// --- Support (support.php) ---
+
+// Demande au format de l'app ; nouvelle = réponse de l'équipe pas encore lue
+const versDemandeApp = (d) => ({
+    id: Number(d.id),
+    sujet: d.sujet,
+    message: d.message,
+    reponse: d.reponse || null,
+    nouvelle: Boolean(d.reponse) && Number(d.reponse_vue) === 0,
+    date: depuisDateSql(d.date_creation),
+    dateReponse: depuisDateSql(d.date_reponse),
+});
+const supportApi = (action, corps, jeton) => appelApi('support.php', { methode: 'POST', jeton, corps: { action, ...corps } });
+
+// Mes demandes et les réponses de l'équipe
+export async function listeSupportApi(jeton) {
+    return (await supportApi('liste', {}, jeton)).demandes.map(versDemandeApp);
+}
+// Nouvelle demande : renvoie la liste à jour
+export async function envoyerSupportApi(sujet, message, jeton) {
+    return (await supportApi('envoyer', { sujet, message }, jeton)).demandes.map(versDemandeApp);
+}
+export function marquerSupportVuApi(jeton) {
+    return supportApi('vu', {}, jeton);
 }
 
 // --- Profil public et favoris (utilisateurs.php) ---

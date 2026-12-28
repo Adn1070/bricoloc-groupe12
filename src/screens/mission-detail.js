@@ -144,7 +144,7 @@ function DetailBricoleur({ mission, nav }) {
                         ))}
                     </View>
 
-                    {/* Zone approximative : un cercle de 300 m plutôt que l'adresse exacte */}
+                    {/* Zone approximative : un cercle de 600 m plutôt que l'adresse exacte */}
                     {zone && (
                         <>
                             <Text style={styles.sectionTitre}>Zone</Text>
@@ -168,7 +168,7 @@ function DetailBricoleur({ mission, nav }) {
                                 </MapView>
                             </View>
                             <Text style={styles.legendeZone}>
-                                {"Zone approximative · l'adresse exacte est donnée après acceptation"}
+                                {"Zone approximative · l'adresse exacte se donne dans le chat, après acceptation"}
                             </Text>
                         </>
                     )}

@@ -26,6 +26,9 @@ import ProfilScreen from '../screens/profil';
 import ProfilPublicScreen from '../screens/profil-public';
 import FavorisScreen from '../screens/favoris';
 import CarteIdentiteScreen from '../screens/carte-identite';
+import AideScreen from '../screens/aide';
+import SupportScreen from '../screens/support';
+import SupprimerCompteScreen from '../screens/supprimer-compte';
 import MesMissionsScreen from '../screens/mes-missions';
 import BottomNav from './bottom-nav';
 import BoutonAjouter from './bouton-ajouter';
@@ -147,6 +150,12 @@ export default function MainApp() {
                 : conversationsApiRef.current?.find((c) => c.missionIdServeur === Number(missionIdServeur))?.id;
             setTab('messages');
             if (conversationId) setPile([{ nom: 'chat', params: { conversationId } }]);
+            return;
+        }
+        // Réponse du support : pas de mission, l'écran s'ouvre depuis le profil
+        if (nom === 'support') {
+            setTab('profil');
+            setPile([{ nom, params: {} }]);
             return;
         }
         // Push du serveur : il ne connaît que l'id en base → on retrouve la mission du téléphone
@@ -396,6 +405,9 @@ export default function MainApp() {
                 {nomEcran === 'paiements' && <PaiementsScreen nav={nav} />}
                 {nomEcran === 'mon-compte' && <MonCompteScreen nav={nav} />}
                 {nomEcran === 'favoris' && <FavorisScreen nav={nav} />}
+                {nomEcran === 'aide' && <AideScreen nav={nav} />}
+                {nomEcran === 'support' && <SupportScreen nav={nav} />}
+                {nomEcran === 'supprimer-compte' && <SupprimerCompteScreen nav={nav} />}
                 {nomEcran === 'carte-identite' && <CarteIdentiteScreen nav={nav} ensuite={ecran?.params.ensuite} />}
                 {nomEcran === 'profil-public' && (
                     <ProfilPublicScreen

@@ -10,3 +10,10 @@
 - `litige.php` (app) : `signaler` et `photo` (client), `repondre` (bricoleur). L'argent reste bloqué et n'est plus versé automatiquement.
 - `litiges_equipe.php?cle=CLE_RAPPORT` : l'équipe lit les deux versions et tranche (payer le bricoleur ou rembourser le client).
 - Si les deux s'arrangent, le client confirme le travail (`suivi.php`, action `liberer`) : le litige se ferme et le bricoleur est payé.
+
+## Suppression du compte et support
+- `support_compte.sql` : colonne `Utilisateur.date_suppression` et table `Demande_Support`. **À exécuter une fois dans phpMyAdmin, avant d'envoyer les fichiers PHP.**
+- `compte.php` action `supprimer` (mot de passe redemandé) : refusé s'il y a une mission en cours. Les données personnelles et les photos sont effacées ; les missions terminées, paiements et avis restent au nom de « Compte supprimé ».
+- `compte_supprime()` (commun.php) : un ancien jeton d'un compte supprimé est refusé (401).
+- `support.php` (app) : `envoyer`, `liste`, `vu`. 5 demandes par jour maximum.
+- `support_equipe.php?cle=CLE_RAPPORT` : l'équipe répond, la réponse s'affiche dans l'app.

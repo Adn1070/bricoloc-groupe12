@@ -61,6 +61,7 @@ function mission_du_chat($mission_id, $moi, $destinataire_id) {
             if (!$req->fetch()) erreur("Cette mission n'est plus ouverte aux questions", 409);
         }
     }
+    if (compte_supprime($autre)) erreur('Cette personne a supprimé son compte', 409);
     $m['autre_id'] = $autre;
     return $m;
 }

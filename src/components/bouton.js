@@ -3,8 +3,9 @@ import { Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-nat
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import { BLANC, JOUR, TYPO, useTheme } from '../theme';
 
-// Bouton du design system : pleine largeur, hauteur 52, 4 variantes
-// 'principal' (orange), 'secondaire' (contour orange), 'plein' (ardoise / clair la nuit), 'positif' (vert + WhatsApp)
+// Bouton du design system : pleine largeur, hauteur 52, 5 variantes
+// 'principal' (orange), 'secondaire' (contour orange), 'plein' (ardoise / clair la nuit), 'positif' (vert + WhatsApp),
+// 'danger' (rouge, action définitive)
 // compact : petit bouton (hauteur 36) ; chargement : roue d'attente à la place de l'icône
 export default function Bouton({ titre, onPress, variante = 'principal', icone, desactive = false, compact = false, chargement = false, style }) {
     const { colors } = useTheme();
@@ -38,6 +39,7 @@ const variantes = (colors) => ({
     },
     plein: { bouton: { backgroundColor: colors.boutonFond }, texte: colors.boutonTexte },
     positif: { bouton: { backgroundColor: JOUR.vert }, texte: BLANC },
+    danger: { bouton: { backgroundColor: JOUR.rouge }, texte: BLANC },
 });
 
 const styles = StyleSheet.create({

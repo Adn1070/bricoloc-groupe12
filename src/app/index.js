@@ -22,6 +22,7 @@ import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
 import FenetreConditions from '../components/conditions';
+import FenetreFaq from '../components/faq';
 import EcranChargement from '../components/ecran-chargement';
 import MotDePasseOublie from '../screens/mot-de-passe-oublie';
 import {
@@ -93,6 +94,8 @@ export default function LoginScreen() {
   // Conditions générales : case cochée et fenêtre de lecture
   const [cgu, setCgu] = useState(false);
   const [voirDocument, setVoirDocument] = useState(false);
+  // Questions fréquentes, lisibles sans compte
+  const [voirFaq, setVoirFaq] = useState(false);
   const [documentLegal, setDocumentLegal] = useState('cgu');
   const ouvrirDocument = (type) => {
     setDocumentLegal(type);
@@ -241,9 +244,10 @@ export default function LoginScreen() {
   };
 
   // Déconnexion : retour à l'écran de connexion, formulaire vidé
-  const deconnexion = () => {
+  // compteSupprime : le compte n'existe plus, rien à prévenir côté serveur
+  const deconnexion = ({ compteSupprime = false } = {}) => {
     // Ce téléphone ne doit plus recevoir les notifications de ce compte
-    if (jeton) enregistrerJetonPushApi(null, jeton).catch(() => {});
+    if (jeton && !compteSupprime) enregistrerJetonPushApi(null, jeton).catch(() => {});
     // On efface le jeton du téléphone : il faudra se reconnecter
     effacerSession();
     setJeton(null);
@@ -255,6 +259,7 @@ export default function LoginScreen() {
     setCgu(false);
     setIsSignup(false);
     setErreurs({});
+    if (compteSupprime) Alert.alert('Compte supprimé', 'Tes données ont été effacées. À bientôt peut-être !');
   };
 
   // Jeton refusé par le serveur (expiré après 30 jours, ou compte supprimé) : retour à la connexion
@@ -449,6 +454,7 @@ export default function LoginScreen() {
               </View>
           )}
           <FenetreConditions type={documentLegal} visible={voirDocument} onClose={() => setVoirDocument(false)} />
+          <FenetreFaq visible={voirFaq} onClose={() => setVoirFaq(false)} />
 
           {/* Erreur renvoyée par le serveur */}
           {erreurServeur && (
@@ -486,8 +492,11 @@ export default function LoginScreen() {
             ))}
           </View>
 
-          {/* Textes légaux : lisibles même sans compte */}
+          {/* Aide et textes légaux : lisibles même sans compte */}
           <View style={styles.legal}>
+            <TouchableOpacity onPress={() => setVoirFaq(true)} hitSlop={8}>
+              <Text style={styles.legalTexte}>Aide</Text>
+            </TouchableOpacity>
             {[
               ['cgu', 'Conditions'],
               ['confidentialite', 'Confidentialité'],

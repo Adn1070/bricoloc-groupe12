@@ -8,7 +8,7 @@ export const DOCUMENTS = {
     // --- Conditions générales d'utilisation ---
     cgu: {
         titre: 'Conditions générales',
-        version: '1.2 — décembre 2026',
+        version: '1.3 — décembre 2026',
         sections: [
             {
                 titre: '1. Le service',
@@ -16,7 +16,7 @@ export const DOCUMENTS = {
             },
             {
                 titre: '2. Ton compte',
-                texte: "Tu dois avoir au moins 16 ans et donner des informations exactes. Ton mot de passe est personnel, ne le partage pas. Pour publier, candidater ou écrire dans le chat, tu dois envoyer une photo de ta carte d'identité.",
+                texte: "Tu dois avoir au moins 16 ans et donner des informations exactes. Ton mot de passe est personnel, ne le partage pas. Pour publier, candidater ou écrire dans le chat, tu dois envoyer une photo de ta carte d'identité. Tu peux supprimer ton compte à tout moment dans Profil → Mon compte, sauf si une mission est en cours.",
             },
             {
                 titre: '3. Prix et commission',
@@ -44,11 +44,11 @@ export const DOCUMENTS = {
     // --- Politique de confidentialité (RGPD) ---
     confidentialite: {
         titre: 'Confidentialité',
-        version: '1.3 — décembre 2026',
+        version: '1.4 — décembre 2026',
         sections: [
             {
                 titre: '1. Ce que nous enregistrons',
-                texte: "• Ton compte : nom, e-mail, rôle, quartier, photo de profil et téléphone (facultatif)\n• Ton mot de passe, sous forme illisible (haché) : personne ne peut le lire, même l'équipe\n• Les photos de ta carte d'identité\n• Ta zone et la position des missions que tu publies\n• Tes missions, candidatures, messages, paiements et avis\n• Les problèmes signalés sur une mission : explications, photo et décision\n• Les erreurs de l'app (écran, type d'appareil) et l'identifiant de ton téléphone pour les notifications",
+                texte: "• Ton compte : nom, e-mail, rôle, quartier, photo de profil et téléphone (facultatif)\n• Ton mot de passe, sous forme illisible (haché) : personne ne peut le lire, même l'équipe\n• Les photos de ta carte d'identité\n• Ta zone et la position des missions que tu publies\n• Tes missions, candidatures, messages, paiements et avis\n• Les problèmes signalés sur une mission : explications, photo et décision\n• Tes demandes au support et nos réponses\n• Les erreurs de l'app (écran, type d'appareil) et l'identifiant de ton téléphone pour les notifications",
             },
             {
                 titre: '2. À quoi ça sert',
@@ -68,11 +68,11 @@ export const DOCUMENTS = {
             },
             {
                 titre: '6. Combien de temps',
-                texte: "Tes données sont gardées tant que ton compte existe. Si l'équipe refuse ta carte d'identité, les photos sont effacées tout de suite.",
+                texte: "Tes données sont gardées tant que ton compte existe. Quand tu le supprimes, elles sont effacées tout de suite : nom, e-mail, téléphone, zone, photos, carte d'identité, messages et demandes au support. Restent seulement, au nom de « Compte supprimé », tes missions terminées ou annulées (titre, quartier et prix), les paiements, les litiges réglés et les avis : l'autre personne en a besoin.\n\nSi l'équipe refuse ta carte d'identité, les photos sont effacées tout de suite.",
             },
             {
                 titre: '7. Tes droits (RGPD)',
-                texte: "Tu peux modifier ton e-mail, ton téléphone, ta photo, ta zone et ton rôle dans ton profil. Tu peux aussi demander à l'équipe Brico Loc une copie de tes données, une correction ou la suppression de ton compte. Tu peux couper les notifications et la localisation à tout moment. En cas de problème, tu peux contacter l'Autorité de protection des données (autoriteprotectiondonnees.be).",
+                texte: "Tu peux modifier ton e-mail, ton téléphone, ta photo, ta zone et ton rôle dans ton profil. Tu peux supprimer ton compte toi-même dans Profil → Mon compte. Pour une copie de tes données ou une autre question, écris-nous dans Profil → Aide et support. Tu peux couper les notifications et la localisation à tout moment. En cas de problème, tu peux contacter l'Autorité de protection des données (autoriteprotectiondonnees.be).",
             },
         ],
     },

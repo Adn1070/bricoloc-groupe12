@@ -111,7 +111,23 @@ function utilisateur_connecte() {
     if (!$id) {
         erreur('Session expirée, reconnecte-toi', 401);
     }
+    // Un jeton reste valable 30 jours : on vérifie que le compte n'a pas été supprimé entre-temps
+    if (compte_supprime($id)) {
+        erreur("Ce compte n'existe plus", 401);
+    }
     return $id;
+}
+
+// true si ce compte a été supprimé par son propriétaire (voir compte.php)
+function compte_supprime($id) {
+    try {
+        $req = bdd()->prepare('SELECT date_suppression FROM Utilisateur WHERE id = ?');
+        $req->execute([$id]);
+        $ligne = $req->fetch();
+        return !$ligne || $ligne['date_suppression'] !== null;
+    } catch (Throwable $e) {
+        return false; // support_compte.sql pas encore exécuté : on ne bloque pas
+    }
 }
 
 // Envoie un e-mail texte (UTF-8) depuis le serveur. Renvoie true si le serveur accepte l'envoi.

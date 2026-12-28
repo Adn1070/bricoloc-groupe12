@@ -101,6 +101,10 @@ Seulement les nouveautés, sur la copie locale du serveur.
 
 **Bug trouvé et corrigé** : la touche retour d'Android quittait l'app depuis n'importe quel écran. Elle revient maintenant à l'écran précédent, puis à l'accueil (`hooks/use-retour-android.js`).
 
+**APK final (build 1ca58371, 28/12, 1.2.0 / versionCode 3)** : installé par-dessus l'ancien, pas de plantage. Touche retour vérifiée : inscription et mot de passe oublié → connexion ; support → aide → profil → accueil → sortie de l'app. Le fichier pointe vers le vrai serveur et ne contient aucun mot de passe. C'est celui de la Release GitHub, à déposer sur Moodle.
+
+**En ligne (28/12)** : FAQ et écran du support ouverts avec le compte bricoleur de test, page de l'équipe refusée sans clé. Envoi d'une demande et suppression pas rejoués en ligne, pour garder les comptes du prof propres.
+
 ## 4. Ce qui n'a pas été testé
 
 - Un **vrai téléphone Android** (seulement l'émulateur).

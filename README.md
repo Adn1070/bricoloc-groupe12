@@ -1,56 +1,31 @@
-# Welcome to your Expo app 👋
+# Brico Loc — Groupe 12
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App mobile qui met en relation des habitants de Bruxelles et des bricoleurs de leur quartier.
+Projet du cours B3043EC Mobile Technology, EPHEC, décembre 2026.
 
-## Get started
+**Membres** : Adnane El Filali, Soufiane Ben Said, Ayman Boussettaoui, Coumba Thiam, Soukaina El Karroumi.
 
-1. Install dependencies
+## Essayer l'app
 
-   ```bash
-   npm install
-   ```
+- **Android** : [télécharger l'APK 1.2.0](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.0/Brico-Loc-v1.2.0.apk) (Android 7 ou plus récent)
+- **Navigateur** : https://bricoloc.expo.app
+- **Comptes de test** : page 29 du [document technique](remise%203%20janvier/Bricoloc_Document_Technique_Final_Groupe12.pdf)
 
-2. Start the app
+## Où trouver quoi
 
-   ```bash
-   npx expo start
-   ```
+| Dossier | Contenu |
+|---|---|
+| `src/` | L'application (React Native, Expo SDK 58, JavaScript) |
+| `serveur-api/` | L'API PHP et les scripts SQL (sans les mots de passe) |
+| `remise 3 janvier/` | Le document technique et la liste des points de la consigne |
+| `documents/` | Documents d'examen, base de données, pitch |
+| `CLAUDE.md` | Le contexte et les règles donnés à l'assistant IA |
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Lancer le code
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Puis scanner le QR code avec Expo Go (SDK 58).

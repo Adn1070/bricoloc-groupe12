@@ -7,11 +7,11 @@ Ce dossier contient ce qui sera déposé sur Moodle. **Aucun retard n'est accept
 | Fichier | État |
 |---|---|
 | Document technique PDF : [Bricoloc_Document_Technique_Final_Groupe12.pdf](Bricoloc_Document_Technique_Final_Groupe12.pdf) | ✅ Complet, comptes de test compris (page 29). À relire par chacun. |
-| Application Android `.apk` | ✅ Version 1.1.0 testée dans un émulateur Android 13 : [télécharger l'APK](https://expo.dev/artifacts/eas/OC8hnGWdch0ONjH66uS9lY9cPyBV0HkUUom61G38X5o.apk). Les APK précédents sont dépassés (le premier 1.1.0 plantait à l'ouverture). |
+| Application Android `.apk` | ✅ Version 1.2.0 testée dans un émulateur Android 13 : [télécharger l'APK](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.0/Brico-Loc-v1.2.0.apk). Les APK précédents (1.0.0 et 1.1.0) sont dépassés. |
 
 Le zip du code est barré dans la consigne : il n'est plus demandé.
 
-L'APK ne sera pas dans ce dossier : il pèse environ 125 Mo et GitHub refuse les fichiers de plus de 100 Mo. Le lien est dans le tableau ci-dessus. Il faut Android 7 ou plus récent.
+L'APK n'est pas dans ce dossier : il pèse environ 125 Mo et Git refuse les fichiers de plus de 100 Mo. Il est dans l'onglet **Releases** du dépôt (lien dans le tableau ci-dessus). Il faut Android 7 ou plus récent.
 
 ## La consigne, point par point
 
@@ -39,6 +39,8 @@ L'APK ne sera pas dans ce dossier : il pèse environ 125 Mo et GitHub refuse les
 - [x] ~~Installer l'APK sur un vrai téléphone Android et refaire le parcours~~ : abandonné (pas de téléphone Android dans le groupe), l'APK a été testé dans l'émulateur Android 13
 - [x] Retirer l'étiquette rouge de la page des comptes de test
 - [x] Renvoyer par FTP `messages.php`, `photos.php` et `profil.php` de `serveur-api/` (correction PHP 8.5) : fait le 27/12, vérifié en ligne
+- [x] Ajouter la suppression du compte, le support et les questions fréquentes (version 1.2.0) : app, serveur, PDF et Google Doc
+- [ ] Exécuter `support_compte.sql` dans phpMyAdmin, puis envoyer par FTP `commun.php`, `messages.php`, `compte.php`, `support.php` et `support_equipe.php`
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire
 
 ## À vérifier par le groupe

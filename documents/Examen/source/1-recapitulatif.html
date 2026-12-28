@@ -26,9 +26,9 @@
     <div class="sous-titre">Tout le projet en un seul document : le concept, ce que fait l'application, comment elle est construite, ce qui a été réalisé séance par séance, la démonstration et ce qu'il reste à faire.</div>
     <div class="infos">
       <div>Cours</div><div>B3043EC — Mobile Technology · EPHEC</div>
-      <div>Application</div><div>Brico Loc · version 1.1.0 · <code>be.bricoloc.app</code></div>
+      <div>Application</div><div>Brico Loc · version 1.2.0 · <code>be.bricoloc.app</code></div>
       <div>Groupe 12</div><div>Adnane El Filali · Soufiane Ben Said · Ayman Boussettaoui · Coumba Thiam · Soukaina El Karroumi</div>
-      <div>Mis à jour le</div><div>23 décembre 2026</div>
+      <div>Mis à jour le</div><div>28 décembre 2026</div>
     </div>
   </div>
   <div class="bas"><strong>En une phrase :</strong> Bricoloc met en relation des habitants de Bruxelles qui ont un petit travail à faire (monter un meuble, fixer une étagère…) avec des bricoleurs du quartier, qui candidatent ; la plateforme prend une commission fixe de 15 %.</div>
@@ -159,7 +159,7 @@
   <div class="archi">
     <div class="bloc orange"><h4>Application mobile</h4><p>React Native + Expo SDK 58, JavaScript. Android (APK), iPhone, web.</p></div>
     <div class="fleche"><span>⇄</span>HTTPS<br>JSON + jeton</div>
-    <div class="bloc"><h4>API PHP</h4><p>mobile12.mob23.ephec.be/api — 18 fichiers PHP, PDO, requêtes préparées.</p></div>
+    <div class="bloc"><h4>API PHP</h4><p>mobile12.mob23.ephec.be/api — 21 fichiers PHP, PDO, requêtes préparées.</p></div>
     <div class="fleche"><span>⇄</span>PDO<br>localhost</div>
     <div class="bloc"><h4>Base MySQL</h4><p>Base « mobile12 » (MariaDB) sur l'hébergement EPHEC, gérée avec phpMyAdmin.</p></div>
   </div>
@@ -179,7 +179,7 @@
     <tr><th style="width:28%">Dossier / fichier</th><th>Rôle</th></tr>
     <tr><td><code>app/</code></td><td>Point d'entrée : polices, thème, connexion / inscription, accueil bricoleur.</td></tr>
     <tr><td><code>components/main-app.js</code></td><td>Navigation : onglet actif + pile d'écrans (ouvrir / retour), synchro du chat.</td></tr>
-    <tr><td><code>screens/</code></td><td>Les 28 écrans (publier, détail, candidature, suivi, paiement, chat, profil…).</td></tr>
+    <tr><td><code>screens/</code></td><td>Les 31 écrans (publier, détail, candidature, suivi, paiement, chat, profil…).</td></tr>
     <tr><td><code>components/</code></td><td>Briques réutilisables : bouton, badge, barre du bas, calendrier, carte, avatar, logo…</td></tr>
     <tr><td><code>services/api.js</code></td><td><b>Tous les appels au serveur</b> au même endroit.</td></tr>
     <tr><td><code>services/session.js</code></td><td>Jeton de connexion dans le coffre-fort chiffré du téléphone.</td></tr>
@@ -205,6 +205,8 @@
     <tr><td><code>mot_de_passe_oublie.php</code></td><td>Envoyer un code par e-mail, le vérifier, changer le mot de passe.</td></tr>
     <tr><td><code>profil.php</code>, <code>utilisateurs.php</code></td><td>Modifier zone, rôle, photo, e-mail, mot de passe ; profil public, favoris.</td></tr>
     <tr><td><code>push.php</code></td><td>Enregistrer le jeton de notification du téléphone.</td></tr>
+    <tr><td><code>compte.php</code></td><td>Supprimer son compte : données personnelles et photos effacées, historique gardé au nom de « Compte supprimé ».</td></tr>
+    <tr><td><code>support.php</code>, <code>support_equipe.php</code></td><td>Demandes au support depuis l'app ; page où l'équipe répond (protégée par une clé).</td></tr>
     <tr><td><code>journal.php</code>, <code>rapport.php</code></td><td>Recevoir les bugs des téléphones ; page du rapport de bugs (protégée par une clé).</td></tr>
   </table>
   <p class="petit">Toutes les réponses ont la même forme : <code>{"ok": true, ...}</code> ou <code>{"ok": false, "erreur": "message lisible"}</code>, avec le bon code HTTP (400, 401, 403, 404, 409, 500).</p>
@@ -262,7 +264,7 @@
   <h1><span class="num">7</span>Livrables et versions</h1>
   <table>
     <tr><th style="width:26%">Version</th><th>Détail</th></tr>
-    <tr><td><b>Android (livrable officiel)</b></td><td><code>Brico-Loc-v1.1.0.apk</code>, version 1.1.0 / versionCode 2, signé avec une clé gérée par EAS. Profil <code>preview</code> = APK à installer directement ; profil <code>production</code> = app-bundle pour le Play Store.</td></tr>
+    <tr><td><b>Android (livrable officiel)</b></td><td><code>Brico-Loc-v1.2.0.apk</code>, version 1.2.0 / versionCode 3, signé avec une clé gérée par EAS. Profil <code>preview</code> = APK à installer directement ; profil <code>production</code> = app-bundle pour le Play Store.</td></tr>
     <tr><td>iPhone</td><td>Compilé avec Xcode et un compte Apple gratuit : installé sur iPhone (valable 7 jours, sans push). Mises à jour à distance avec EAS Update. La publication sur l'App Store demande un compte Apple Developer (99 €/an).</td></tr>
     <tr><td>Web (tests du groupe)</td><td>https://bricoloc.expo.app — même code, avec des versions web de la carte (OpenStreetMap) et de la session (localStorage).</td></tr>
     <tr><td>Documents</td><td>Document technique (17 p.), Référentiel technique, Méthodologie et choix, Pitch, UI/UX, schéma SQL et entité-relation, le portfolio et ces documents d'examen.</td></tr>

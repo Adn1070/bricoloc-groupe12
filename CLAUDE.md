@@ -278,6 +278,13 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - Formulaire de connexion pas vidé à la déconnexion → vidé.
     - Résultats détaillés pour le groupe : `remise 3 janvier/resultats-tests.md` (PAS dans le PDF du prof, demandé par Adnane).
 34. **Mise en page du document technique** (28/12) : PDF de remise et Google Doc du groupe ont la même structure (31 p.) : page de garde, table des matières cliquable, un chapitre par page, sous-parties numérotées (3.1, 4.1…). Ce sont deux versions séparées : toute correction se fait dans les deux (`Examen/source/6-portfolio.html` + le Google Doc).
+35. **Suppression du compte, support et FAQ — version 1.2.0** (28/12) :
+    - **Supprimer son compte** : Profil → Mon compte (tout en bas) → `screens/supprimer-compte.js` (mot de passe + confirmation). Serveur : `compte.php`. Refusé (409) s'il y a une mission `acceptee` / `en_cours` / `realisee`. Le compte est **anonymisé**, pas effacé (le `ON DELETE CASCADE` détruirait l'historique de l'autre personne) : nom « Compte supprimé », e-mail libéré, photos et carte d'identité effacées du serveur, missions ouvertes annulées, messages supprimés. `compte_supprime()` (commun.php) refuse un ancien jeton (401).
+    - **Support** : `support.php` (app : envoyer / liste / vu, 5 demandes par jour) et `support_equipe.php?cle=CLE_RAPPORT` (l'équipe répond, une réponse par demande). La réponse s'affiche dans l'app (les e-mails du serveur n'arrivent pas). `screens/support.js`.
+    - **FAQ** : textes dans `data/faq.js`, affichés par `components/faq.js` (Profil → Aide et support, et lien « Aide » de l'écran de connexion). Mettre à jour la FAQ si une règle change.
+    - SQL : `support_compte.sql` (`Utilisateur.date_suppression`, table `Demande_Support`), à exécuter AVANT d'envoyer les PHP. Conditions v1.3, confidentialité v1.4. Bouton rouge : variante `danger` de `components/bouton.js`.
+    - L'APK est en pièce jointe d'une **Release GitHub** (trop lourd pour Git).
+    - ⚠️ Ne pas supprimer les deux comptes de test de la remise : c'est définitif.
 
 ### Commits Git
 ```

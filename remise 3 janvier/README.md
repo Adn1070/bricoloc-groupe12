@@ -45,10 +45,10 @@ L'APK ne sera pas dans ce dossier : il pèse environ 125 Mo et GitHub refuse les
 
 Chacun relit le PDF en entier, et surtout sa partie :
 
-- [ ] **Adnane** : base de données et serveur (pages 6 à 8, 14 et 15)
+- [ ] **Adnane** : introduction, base de données et serveur (pages 2, 3, 6 à 8, 14 et 15)
 - [ ] **Soufiane** : technologies et librairies (pages 11 à 13, dont la nouvelle page vibrations et notifications)
-- [ ] **Ayman** : maquettes et fiche store (pages 16 et 26)
+- [ ] **Ayman** : arborescence, maquettes et fiche store (pages 9, 10, 16 et 26)
 - [ ] **Coumba** : fonctionnalités et captures (pages 4, 5 et 17 à 21)
-- [ ] **Soukaina** : problèmes rencontrés, données collectées et comptes de test (pages 22, 23 et 27 à 29)
+- [ ] **Soukaina** : problèmes rencontrés, méthode et IA, bilan, données collectées et comptes de test (pages 22 à 29, sauf 26)
 
 Une erreur ? Envoyez le numéro de page et la correction dans le groupe.

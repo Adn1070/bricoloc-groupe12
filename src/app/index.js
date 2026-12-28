@@ -25,6 +25,7 @@ import FenetreConditions from '../components/conditions';
 import FenetreFaq from '../components/faq';
 import EcranChargement from '../components/ecran-chargement';
 import MotDePasseOublie from '../screens/mot-de-passe-oublie';
+import { useRetourAndroid } from '../hooks/use-retour-android';
 import {
   connexionApi,
   definirSessionExpiree,
@@ -237,6 +238,16 @@ export default function LoginScreen() {
     setErreurs({});
     setErreurServeur(null);
   };
+
+  // Retour d'Android : « mot de passe oublié » et l'inscription reviennent à la connexion
+  // (une fois connecté, c'est main-app.js qui s'en occupe)
+  useRetourAndroid(() => {
+    if (utilisateur) return false;
+    if (oubli) setOubli(false);
+    else if (isSignup) basculerMode();
+    else return false;
+    return true;
+  });
 
   // Connexion Apple / Google / Facebook : pas encore disponible
   const connexionExterne = () => {

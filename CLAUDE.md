@@ -285,6 +285,7 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - SQL : `support_compte.sql` (`Utilisateur.date_suppression`, table `Demande_Support`), à exécuter AVANT d'envoyer les PHP. Conditions v1.3, confidentialité v1.4. Bouton rouge : variante `danger` de `components/bouton.js`.
     - L'APK est en pièce jointe d'une **Release GitHub** (trop lourd pour Git).
     - ⚠️ Ne pas supprimer les deux comptes de test de la remise : c'est définitif.
+    - **Touche retour d'Android** (`hooks/use-retour-android.js`) : écran précédent, puis accueil, puis on quitte l'app. Avant, elle quittait l'app depuis n'importe quel écran (vu dans l'APK).
 
 ### Commits Git
 ```

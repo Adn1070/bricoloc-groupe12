@@ -36,6 +36,7 @@ import BanniereApp from './banniere-app';
 import Introuvable from './introuvable';
 import { useTheme } from '../theme';
 import { useClavierOuvert } from '../hooks/use-clavier';
+import { useRetourAndroid } from '../hooks/use-retour-android';
 import { useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
 import { definirEcranJournal } from '../services/journal';
@@ -54,7 +55,6 @@ import {
     notificationsSontActives,
     envoyerNotification,
 } from '../utils/notifications';
-
 
 // Écrans qui demandent une carte d'identité vérifiée (publier une mission, candidater)
 const ECRANS_AVEC_IDENTITE = ['publier', 'ma-candidature'];
@@ -283,6 +283,14 @@ export default function MainApp() {
         setPile([]);
         setTab(nouvelOnglet);
     };
+
+    // Retour d'Android : écran précédent, puis accueil ; sur l'accueil, on quitte l'app
+    useRetourAndroid(() => {
+        if (pile.length > 0) retour();
+        else if (tab !== 'missions') retourAccueil();
+        else return false;
+        return true;
+    });
 
     // Publication : la mission est ajoutée, l'écran de confirmation remplace le formulaire
     const publier = async (donnees) => {

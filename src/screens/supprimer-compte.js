@@ -70,7 +70,7 @@ export default function SupprimerCompteScreen({ nav }) {
             <View style={styles.info}>
                 <Feather name="info" size={16} color={JOUR.terracotta} />
                 <Text style={styles.texte}>
-                    Tes missions terminées, tes paiements et tes avis restent, mais au nom de « Compte supprimé » : l’autre
+                    Tes missions terminées, tes paiements et tes avis restent, mais au nom de « Compte supprimé » : l’autre
                     personne garde son historique. Une mission en cours doit d’abord être terminée ou annulée.
                 </Text>
             </View>

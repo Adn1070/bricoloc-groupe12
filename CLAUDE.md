@@ -283,6 +283,7 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - **Support** : `support.php` (app : envoyer / liste / vu, 5 demandes par jour) et `support_equipe.php?cle=CLE_RAPPORT` (l'équipe répond, une réponse par demande). La réponse s'affiche dans l'app (les e-mails du serveur n'arrivent pas). `screens/support.js`.
     - **FAQ** : textes dans `data/faq.js`, affichés par `components/faq.js` (Profil → Aide et support, et lien « Aide » de l'écran de connexion). Mettre à jour la FAQ si une règle change.
     - SQL : `support_compte.sql` (`Utilisateur.date_suppression`, table `Demande_Support`), à exécuter AVANT d'envoyer les PHP. Conditions v1.3, confidentialité v1.4. Bouton rouge : variante `danger` de `components/bouton.js`.
+    - Mis en ligne le 28/12 (SQL, 5 fichiers PHP, site). Les iPhone n'ont pas encore la mise à jour (`eas update`, à faire après accord d'Adnane).
     - L'APK est en pièce jointe d'une **Release GitHub** (trop lourd pour Git).
     - ⚠️ Ne pas supprimer les deux comptes de test de la remise : c'est définitif.
     - **Touche retour d'Android** (`hooks/use-retour-android.js`) : écran précédent, puis accueil, puis on quitte l'app. Avant, elle quittait l'app depuis n'importe quel écran (vu dans l'APK).

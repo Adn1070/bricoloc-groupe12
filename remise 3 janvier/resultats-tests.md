@@ -83,7 +83,23 @@ L'APK s'ouvre sans planter. Parcours complet joué **dans l'APK** avec deux comp
 | Déconnexion : formulaire vide, écran « Je me connecte » | ✅ |
 | Calendrier : 7 colonnes, le dimanche 27 sous « D » | ✅ |
 
-C'est cet APK qu'il faut déposer sur Moodle (lien dans le README, copie dans `Livrable final/` sur le Mac d'Adnane).
+Cet APK 1.1.0 est maintenant remplacé par le 1.2.0 (section 3 ter).
+
+## 3 ter. Version 1.2.0 : suppression du compte, support, questions fréquentes (28/12)
+
+Seulement les nouveautés, sur la copie locale du serveur.
+
+| Vérification | Résultat |
+|---|---|
+| Serveur : 59 nouveaux tests, puis les 110 anciens | ✅ tous réussis |
+| App web : FAQ, demande au support, réponse de l'équipe, suppression | ✅ |
+| APK : mise à jour par-dessus la 1.1.0, sans plantage | ✅ |
+| APK : FAQ sans compte (lien « Aide » de la connexion) | ✅ |
+| APK : demande au support, réponse de l'équipe, « 1 réponse » dans le profil, disparue après lecture | ✅ |
+| APK : suppression refusée avec une mission acceptée | ✅ message clair |
+| APK : suppression réussie, reconnexion impossible | ✅ |
+
+**Bug trouvé et corrigé** : la touche retour d'Android quittait l'app depuis n'importe quel écran. Elle revient maintenant à l'écran précédent, puis à l'accueil (`hooks/use-retour-android.js`).
 
 ## 4. Ce qui n'a pas été testé
 

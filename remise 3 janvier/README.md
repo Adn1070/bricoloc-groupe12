@@ -40,7 +40,7 @@ L'APK n'est pas dans ce dossier : il pèse environ 125 Mo et Git refuse les fich
 - [x] Retirer l'étiquette rouge de la page des comptes de test
 - [x] Renvoyer par FTP `messages.php`, `photos.php` et `profil.php` de `serveur-api/` (correction PHP 8.5) : fait le 27/12, vérifié en ligne
 - [x] Ajouter la suppression du compte, le support et les questions fréquentes (version 1.2.0) : app, serveur, PDF et Google Doc
-- [ ] Exécuter `support_compte.sql` dans phpMyAdmin, puis envoyer par FTP `commun.php`, `messages.php`, `compte.php`, `support.php` et `support_equipe.php`
+- [x] Mettre ces nouveautés en ligne : `support_compte.sql`, 5 fichiers PHP et site, fait et vérifié le 28/12
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire
 
 ## À vérifier par le groupe

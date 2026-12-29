@@ -8,7 +8,7 @@ export const DOCUMENTS = {
     // --- Conditions générales d'utilisation ---
     cgu: {
         titre: 'Conditions générales',
-        version: '1.4 — décembre 2026',
+        version: '1.5 — décembre 2026',
         sections: [
             {
                 titre: '1. Le service',
@@ -16,7 +16,7 @@ export const DOCUMENTS = {
             },
             {
                 titre: '2. Ton compte',
-                texte: `Tu dois avoir au moins ${AGE_CLIENT} ans pour publier des missions comme client, et au moins ${AGE_BRICOLEUR} ans pour travailler comme bricoleur. Donne des informations exactes. Ton mot de passe est personnel, ne le partage pas. Pour publier, candidater ou écrire dans le chat, tu dois envoyer une photo de ta carte d'identité. Tu peux supprimer ton compte à tout moment dans Profil → Mon compte, sauf si une mission est en cours.`,
+                texte: `Tu dois avoir au moins ${AGE_CLIENT} ans pour publier des missions comme client, et au moins ${AGE_BRICOLEUR} ans pour travailler comme bricoleur. Ta date de naissance est demandée à l'inscription et l'équipe peut la comparer avec ta carte d'identité. Donne des informations exactes. Ton mot de passe est personnel, ne le partage pas. Pour publier, candidater ou écrire dans le chat, tu dois envoyer une photo de ta carte d'identité. Tu peux supprimer ton compte à tout moment dans Profil → Mon compte, sauf si une mission est en cours.`,
             },
             {
                 titre: '3. Prix et commission',
@@ -52,19 +52,19 @@ export const DOCUMENTS = {
     // --- Politique de confidentialité (RGPD) ---
     confidentialite: {
         titre: 'Confidentialité',
-        version: '1.4 — décembre 2026',
+        version: '1.5 — décembre 2026',
         sections: [
             {
                 titre: '1. Ce que nous enregistrons',
-                texte: "• Ton compte : nom, e-mail, rôle, quartier, photo de profil et téléphone (facultatif)\n• Ton mot de passe, sous forme illisible (haché) : personne ne peut le lire, même l'équipe\n• Les photos de ta carte d'identité\n• Ta zone et la position des missions que tu publies\n• Tes missions, candidatures, messages, paiements et avis\n• Les problèmes signalés sur une mission : explications, photo et décision\n• Tes demandes au support et nos réponses\n• Les erreurs de l'app (écran, type d'appareil) et l'identifiant de ton téléphone pour les notifications",
+                texte: "• Ton compte : nom, date de naissance, e-mail, rôle, quartier, photo de profil et téléphone (facultatif)\n• Ton mot de passe, sous forme illisible (haché) : personne ne peut le lire, même l'équipe\n• Les photos de ta carte d'identité\n• Ta zone et la position des missions que tu publies\n• Tes missions, candidatures, messages, paiements et avis\n• Les problèmes signalés sur une mission : explications, photo et décision\n• Tes demandes au support et nos réponses\n• Les erreurs de l'app (écran, type d'appareil) et l'identifiant de ton téléphone pour les notifications",
             },
             {
                 titre: '2. À quoi ça sert',
-                texte: "Uniquement à faire fonctionner l'app : te connecter, afficher les missions proches, organiser le travail, t'envoyer des notifications et corriger les bugs. Tes données ne sont jamais vendues et il n'y a pas de publicité.\n\nNous les utilisons parce qu'elles sont nécessaires au service que tu demandes en créant ton compte. Pour la position de ton téléphone, les notifications et l'appareil photo, l'app te demande d'abord ton accord. Elle reçoit seulement les photos que tu choisis.",
+                texte: "Uniquement à faire fonctionner l'app : te connecter, afficher les missions proches, organiser le travail, t'envoyer des notifications et corriger les bugs. Ta date de naissance sert à vérifier l'âge minimum. Tes données ne sont jamais vendues et il n'y a pas de publicité.\n\nNous les utilisons parce qu'elles sont nécessaires au service que tu demandes en créant ton compte. Pour la position de ton téléphone, les notifications et l'appareil photo, l'app te demande d'abord ton accord. Elle reçoit seulement les photos que tu choisis.",
             },
             {
                 titre: '3. Ce que les autres voient',
-                texte: "Tout le monde voit ton nom, ta photo, ton quartier, ta note et tes avis. La position d'une mission est arrondie à environ 500 m. Ton numéro et la position exacte ne sont partagés qu'entre le client et le bricoleur accepté.\n\nSi un problème est signalé, les explications et la photo sont visibles par ces deux personnes et par l'équipe Brico Loc, qui peut aussi lire vos messages sur cette mission pour décider.",
+                texte: "Tout le monde voit ton nom, ta photo, ton quartier, ta note et tes avis. La position d'une mission est arrondie à environ 500 m. Ton numéro et la position exacte ne sont partagés qu'entre le client et le bricoleur accepté. Ta date de naissance n'est jamais montrée aux autres.\n\nSi un problème est signalé, les explications et la photo sont visibles par ces deux personnes et par l'équipe Brico Loc, qui peut aussi lire vos messages sur cette mission pour décider.",
             },
             {
                 titre: "4. Ta carte d'identité",
@@ -76,7 +76,7 @@ export const DOCUMENTS = {
             },
             {
                 titre: '6. Combien de temps',
-                texte: "Tes données sont gardées tant que ton compte existe. Quand tu le supprimes, elles sont effacées tout de suite : nom, e-mail, téléphone, zone, photos, carte d'identité, messages et demandes au support. Restent seulement, au nom de « Compte supprimé », tes missions terminées ou annulées (titre, quartier et prix), les paiements, les litiges réglés et les avis : l'autre personne en a besoin.\n\nSi l'équipe refuse ta carte d'identité, les photos sont effacées tout de suite.",
+                texte: "Tes données sont gardées tant que ton compte existe. Quand tu le supprimes, elles sont effacées tout de suite : nom, date de naissance, e-mail, téléphone, zone, photos, carte d'identité, messages et demandes au support. Restent seulement, au nom de « Compte supprimé », tes missions terminées ou annulées (titre, quartier et prix), les paiements, les litiges réglés et les avis : l'autre personne en a besoin.\n\nSi l'équipe refuse ta carte d'identité, les photos sont effacées tout de suite.",
             },
             {
                 titre: '7. Tes droits (RGPD)',

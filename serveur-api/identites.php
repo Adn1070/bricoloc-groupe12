@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $liste = $pdo->query(
-    "SELECT id, nom, email, identite_statut, identite_date, identite_recto IS NOT NULL AS recto,
+    "SELECT id, nom, email, date_naissance, identite_statut, identite_date, identite_recto IS NOT NULL AS recto,
             identite_verso IS NOT NULL AS verso
      FROM Utilisateur WHERE identite_recto IS NOT NULL OR identite_verso IS NOT NULL OR identite_statut = 'refusee'
      ORDER BY identite_date DESC, id DESC"
@@ -79,12 +79,13 @@ $libelles = ['aucune' => ['Incomplète', '#8A8A8A'], 'verifiee' => ['Vérifiée'
   button { border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; color: #fff; }
 </style></head><body>
 <h1>Cartes d'identité envoyées (<?= count($liste) ?>)</h1>
-<p>Les deux faces reçues = compte vérifié automatiquement. Refuse une carte fausse ou illisible : les photos sont effacées et le compte ne peut plus publier, candidater ni écrire tant qu'il n'a pas renvoyé les deux faces.</p>
+<p>Les deux faces reçues = compte vérifié automatiquement. Compare le nom et la date de naissance avec la carte. Refuse une carte fausse, illisible ou qui ne correspond pas : les photos sont effacées et le compte ne peut plus publier, candidater ni écrire tant qu'il n'a pas renvoyé les deux faces.</p>
 <?php foreach ($liste as $u): [$texte, $couleur] = $libelles[$u['identite_statut']] ?? ['?', '#8A8A8A']; ?>
   <div class="carte">
     <strong><?= $e($u['nom']) ?></strong> (n° <?= (int)$u['id'] ?>) — <?= $e($u['email']) ?>
     <span class="statut" style="background: <?= $couleur ?>"><?= $texte ?></span>
     <?= $u['identite_date'] ? ' · ' . $e($u['identite_date']) : '' ?>
+    <p>Date de naissance donnée à l'inscription : <strong><?= $u['date_naissance'] ? $e(date('d/m/Y', strtotime($u['date_naissance']))) : 'inconnue (compte plus ancien)' ?></strong></p>
     <div class="photos">
       <?php foreach (['recto', 'verso'] as $face): if ($u[$face]): ?>
         <img src="identites.php?cle=<?= urlencode($cle) ?>&image=<?= (int)$u['id'] ?>&face=<?= $face ?>" alt="<?= $face ?>">

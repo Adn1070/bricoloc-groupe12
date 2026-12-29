@@ -80,6 +80,7 @@ export function versUtilisateurApp(u) {
         nom: u.nom,
         email: u.email,
         telephone: u.telephone || '',
+        naissance: u.date_naissance || null,
         role: u.role,
         photo: u.photo_profil || null,
         quartier: u.quartier || undefined,
@@ -102,10 +103,10 @@ export function connexionApi(email, motDePasse) {
 }
 
 // Inscription : renvoie { jeton, utilisateur }
-export function inscriptionApi({ nom, email, motDePasse, role, cgu }) {
+export function inscriptionApi({ nom, naissance, email, motDePasse, role, cgu }) {
     return appelApi('inscription.php', {
         methode: 'POST',
-        corps: { nom, email, mot_de_passe: motDePasse, role, cgu: cgu === true },
+        corps: { nom, date_naissance: naissance, email, mot_de_passe: motDePasse, role, cgu: cgu === true },
     });
 }
 

@@ -5,7 +5,7 @@
 // POST JSON (jeton) : { action: 'supprimer', mot_de_passe }
 //
 // Refusé tant qu'une mission est en cours (l'autre personne et l'argent réservé en dépendent).
-// Effacé : nom, e-mail, mot de passe, téléphone, photos, carte d'identité, zone, messages,
+// Effacé : nom, e-mail, mot de passe, téléphone, date de naissance, photos, carte d'identité, zone, messages,
 //          favoris, candidatures, demandes au support, notifications.
 // Gardé sans nom (« Compte supprimé ») : missions terminées, paiements et avis,
 //          pour que l'historique de l'autre personne reste juste.
@@ -103,7 +103,7 @@ try {
     //    L'ancienne adresse e-mail redevient libre pour une nouvelle inscription.
     $pdo->prepare(
         "UPDATE Utilisateur SET nom = 'Compte supprimé', email = CONCAT('supprime-', id, '@bricoloc.invalid'),
-                mot_de_passe = ?, telephone = NULL, photo_profil = NULL, quartier = NULL, latitude = NULL, longitude = NULL,
+                mot_de_passe = ?, telephone = NULL, date_naissance = NULL, photo_profil = NULL, quartier = NULL, latitude = NULL, longitude = NULL,
                 push_token = NULL, identite_statut = 'aucune', identite_recto = NULL, identite_verso = NULL, identite_date = NULL,
                 mdp_code = NULL, mdp_code_expire = NULL, date_suppression = NOW()
          WHERE id = ?"

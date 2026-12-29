@@ -57,3 +57,35 @@ export function versDateSql(date) {
 export function depuisDateSql(texte) {
     return texte ? new Date(texte.replace(' ', 'T')) : null;
 }
+
+// --- Date de naissance (inscription) ---
+
+// Ajoute les barres pendant la saisie : « 14052001 » -> « 14/05/2001 »
+export function masqueNaissance(texte) {
+    const c = texte.replace(/\D/g, '').slice(0, 8);
+    return [c.slice(0, 2), c.slice(2, 4), c.slice(4)].filter(Boolean).join('/');
+}
+
+// « 14/05/2001 » -> « 2001-05-14 » (format de la base), ou null si la date n'existe pas
+export function naissanceVersSql(texte) {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texte);
+    if (!m) return null;
+    const [, j, mois, a] = m;
+    const d = new Date(Number(a), Number(mois) - 1, Number(j));
+    // Le 31/02 deviendrait le 3 mars : on vérifie que le jour et le mois n'ont pas changé
+    const existe = Number(a) >= 1900 && d.getDate() === Number(j) && d.getMonth() === Number(mois) - 1;
+    return existe ? `${a}-${mois}-${j}` : null;
+}
+
+// « 2001-05-14 » -> « 14/05/2001 »
+export function afficherNaissance(sql) {
+    return sql ? sql.split('-').reverse().join('/') : '';
+}
+
+// Âge aujourd'hui : on retire un an si l'anniversaire n'est pas encore passé
+export function ageDepuis(sql) {
+    const [a, m, j] = sql.split('-').map(Number);
+    const auj = new Date();
+    const passe = auj.getMonth() + 1 > m || (auj.getMonth() + 1 === m && auj.getDate() >= j);
+    return auj.getFullYear() - a - (passe ? 0 : 1);
+}

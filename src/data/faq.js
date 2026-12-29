@@ -81,7 +81,7 @@ export const FAQ = [
             },
             {
                 q: 'Quel âge faut-il avoir ?',
-                r: `Au moins ${AGE_CLIENT} ans pour publier une mission, et au moins ${AGE_BRICOLEUR} ans pour travailler comme bricoleur.`,
+                r: `Au moins ${AGE_CLIENT} ans pour publier une mission, et au moins ${AGE_BRICOLEUR} ans pour travailler comme bricoleur. Tu donnes ta date de naissance à l'inscription : elle sert à vérifier ton âge et les autres ne la voient pas.`,
             },
         ],
     },

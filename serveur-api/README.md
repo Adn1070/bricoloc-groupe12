@@ -17,3 +17,9 @@
 - `compte_supprime()` (commun.php) : un ancien jeton d'un compte supprimé est refusé (401).
 - `support.php` (app) : `envoyer`, `liste`, `vu`. 5 demandes par jour maximum.
 - `support_equipe.php?cle=CLE_RAPPORT` : l'équipe répond, la réponse s'affiche dans l'app.
+
+## Date de naissance (âge minimum)
+- `date_naissance.sql` : colonne `Utilisateur.date_naissance`. **À exécuter une fois dans phpMyAdmin, avant d'envoyer les fichiers PHP.**
+- `exiger_age()` (commun.php) : 16 ans pour un client, 18 ans pour un bricoleur. Utilisée à l'inscription et quand on change de rôle (`profil.php`).
+- La date est renvoyée seulement à son propriétaire. L'équipe la voit à côté de la carte d'identité (`identites.php`) pour comparer. Elle est effacée avec le compte (`compte.php`).
+- Vide pour les comptes créés avant le 29/12.

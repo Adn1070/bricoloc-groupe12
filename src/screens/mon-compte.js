@@ -7,6 +7,7 @@ import Bouton from '../components/bouton';
 import EnTete from '../components/en-tete';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
+import { afficherNaissance } from '../utils/dates';
 import { envoyerNotification } from '../utils/notifications';
 
 // Adresse e-mail valide : texte@texte.texte
@@ -186,6 +187,22 @@ export default function MonCompteScreen({ nav }) {
                 </View>
             </TouchableOpacity>
 
+            {/* Date de naissance : lecture seule (elle sert à vérifier l'âge) */}
+            {utilisateur.naissance && (
+                <>
+                    <Text style={styles.sectionTitre}>Date de naissance</Text>
+                    <View style={styles.carte}>
+                        <View style={styles.emailLigne}>
+                            <Feather name="calendar" size={18} color={JOUR.terracotta} />
+                            <Text style={styles.email}>{afficherNaissance(utilisateur.naissance)}</Text>
+                        </View>
+                        <Text style={styles.aideNaissance}>
+                            Visible seulement par toi et l’équipe. Une erreur ? Écris au support.
+                        </Text>
+                    </View>
+                </>
+            )}
+
             {/* Section téléphone (facultatif) */}
             <Text style={styles.sectionTitre}>Téléphone</Text>
             <View style={[styles.carte, styles.formulaire]}>
@@ -318,6 +335,7 @@ const creerStyles = (colors) =>
     },
     banniereTexte: { flex: 1, ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texte },
     sectionTitre: { ...TYPO.h2, color: colors.texte, marginTop: 24, marginBottom: 8 },
+    aideNaissance: { ...TYPO.petit, color: colors.texteDiscret, paddingBottom: 14 },
     aideTel: { ...TYPO.petit, color: colors.texteDiscret },
     carte: {
         backgroundColor: colors.surface,

@@ -202,8 +202,9 @@ const creerStyles = (colors) =>
         // 14,28 % et pas 100/7 : sur Android, l'arrondi au pixel faisait passer le dimanche à la ligne
         case: { width: '14.28%', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
         initiale: { ...TYPO.petit, fontFamily: FONTS.semi, color: colors.texteDiscret, textAlign: 'center' },
-        rond: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-        rondAujourdhui: { borderWidth: 1, borderColor: JOUR.terracotta },
+        // Bordure transparente : sans elle, le jour choisi devenait carré sur Android
+        rond: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+        rondAujourdhui: { borderColor: JOUR.terracotta },
         rondChoisi: { backgroundColor: JOUR.terracotta, borderColor: JOUR.terracotta },
         numero: { ...TYPO.texte, fontFamily: FONTS.medium, color: colors.texte },
         numeroInactif: { color: colors.texteDiscret, opacity: 0.4 },

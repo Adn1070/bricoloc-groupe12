@@ -1,6 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Platform, View, useWindowDimensions } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 // Polices du design system : Inter (texte) et Poppins (titres)
@@ -70,7 +70,13 @@ function Navigation() {
             <StatusBar style={isDark ? 'light' : 'dark'} />
             {/* Sur ordinateur (site web), l'app garde une largeur de téléphone, centrée,
                 au lieu de s'étirer sur tout l'écran */}
-            <View style={{ flex: 1, backgroundColor: colors.fond }}>
+            <KeyboardAvoidingView
+                style={{ flex: 1, backgroundColor: colors.fond }}
+                // Android : l'app rétrécit quand le clavier s'ouvre, sinon il cache le champ qu'on remplit.
+                // (iPhone : chaque écran le gère déjà ; web : le navigateur s'en occupe)
+                behavior="padding"
+                enabled={Platform.OS === 'android'}
+            >
                 <View
                     style={
                         grandEcran
@@ -88,7 +94,7 @@ function Navigation() {
                 >
                     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.fond } }} />
                 </View>
-            </View>
+            </KeyboardAvoidingView>
         </ThemeProvider>
     );
 }

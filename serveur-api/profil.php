@@ -52,6 +52,11 @@ if ($action === 'modifier') {
     }
     if (array_key_exists('role', $d)) {
         if (!in_array($d['role'], ['client', 'bricoleur', 'les_deux'], true)) erreur('Rôle invalide');
+        // Devenir bricoleur demande 18 ans (date inconnue = compte créé avant cette règle)
+        $req = bdd()->prepare('SELECT date_naissance FROM Utilisateur WHERE id = ?');
+        $req->execute([$moi]);
+        $naissance = $req->fetchColumn();
+        if ($naissance) exiger_age($naissance, $d['role']);
         $champs[] = 'role = ?';
         $valeurs[] = $d['role'];
     }

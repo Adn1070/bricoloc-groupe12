@@ -19,7 +19,8 @@ import MainApp from '../components/main-app';
 import Logo from '../components/logo';
 import Bouton from '../components/bouton';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
-import { ageMinimum } from '../data/config';
+import { AGE_CLIENT, ageMinimum } from '../data/config';
+import { ageDepuis, masqueNaissance, naissanceVersSql } from '../utils/dates';
 import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
 import FenetreConditions from '../components/conditions';
@@ -44,8 +45,18 @@ const ROLES = [
   { key: 'les_deux', label: 'Les deux', icon: 'users' },
 ];
 
-// Champ de saisie avec icône à gauche, élément optionnel à droite et message d'erreur dessous
-function Champ({ icone, erreur, droite, styles, colors, ref, ...props }) {
+// Problème avec la date de naissance tapée (null si tout va bien)
+function erreurNaissance(texte, role) {
+  const date = naissanceVersSql(texte);
+  if (!date || ageDepuis(date) < 0) return 'Entre une date valide, par exemple 14/05/2001.';
+  const age = ageDepuis(date);
+  if (age < AGE_CLIENT) return `Il faut avoir au moins ${AGE_CLIENT} ans pour utiliser Brico Loc.`;
+  if (age < ageMinimum(role)) return `Il faut avoir au moins ${ageMinimum(role)} ans pour être bricoleur. Tu peux t'inscrire comme client.`;
+  return null;
+}
+
+// Champ de saisie avec icône à gauche, élément optionnel à droite, puis aide ou erreur dessous
+function Champ({ icone, erreur, aide, droite, styles, colors, ref, ...props }) {
   return (
     <View style={styles.champBloc}>
       <View style={[styles.champ, erreur && { borderColor: JOUR.rouge }]}>
@@ -58,7 +69,7 @@ function Champ({ icone, erreur, droite, styles, colors, ref, ...props }) {
         />
         {droite}
       </View>
-      {erreur && <Text style={styles.erreur}>{erreur}</Text>}
+      {erreur ? <Text style={styles.erreur}>{erreur}</Text> : aide && <Text style={styles.aide}>{aide}</Text>}
     </View>
   );
 }
@@ -82,6 +93,8 @@ export default function LoginScreen() {
   // Connexion : mode dans lequel on veut utiliser l'app (client ou bricoleur)
   const [modeConnexion, setModeConnexion] = useState('client');
   const [nom, setNom] = useState('');
+  // Date de naissance telle qu'elle est tapée : « 14/05/2001 »
+  const [naissance, setNaissance] = useState('');
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [motDePasseVisible, setMotDePasseVisible] = useState(false);
@@ -104,6 +117,7 @@ export default function LoginScreen() {
   const [chargementVisible, setChargementVisible] = useState(true);
 
   // Références des champs pour passer au suivant avec la touche "Suivant"
+  const naissanceRef = useRef(null);
   const emailRef = useRef(null);
   const motDePasseRef = useRef(null);
   // true dès que la session a expiré (évite plusieurs messages d'affilée)
@@ -129,12 +143,19 @@ export default function LoginScreen() {
   // Changement de rôle : vibration de sélection
   const choisirRole = (cle) => {
     Haptics.selectionAsync();
-    if (isSignup) {
-      // L'âge demandé change avec le rôle : la case est à cocher de nouveau
-      if (ageMinimum(cle) !== ageMinimum(role)) setCgu(false);
-      setRole(cle);
-    } else setModeConnexion(cle);
+    if (isSignup) setRole(cle);
+    else setModeConnexion(cle);
   };
+
+  // Date complète : on dit tout de suite si elle ne va pas, sinon on passe au champ e-mail
+  const changerNaissance = (texte) => {
+    const date = masqueNaissance(texte);
+    setNaissance(date);
+    setErreurs((e) => ({ ...e, naissance: undefined }));
+    if (date.length === 10 && date !== naissance && !erreurNaissance(date, role)) emailRef.current?.focus();
+  };
+  // Recalculée à chaque affichage : elle suit aussi le rôle choisi
+  const problemeNaissance = naissance.length === 10 || erreurs.naissance ? erreurNaissance(naissance, role) : null;
 
   // Question Oui / Non qui attend la réponse (fenêtre du téléphone ou du navigateur)
   const demander = (titre, message, oui, non) =>
@@ -171,6 +192,7 @@ export default function LoginScreen() {
   const valider = () => {
     const trouvees = {};
     if (isSignup && !nom.trim()) trouvees.nom = 'Le nom est obligatoire.';
+    if (isSignup && erreurNaissance(naissance, role)) trouvees.naissance = true;
     if (!email.trim() || !email.includes('@')) trouvees.email = 'Entre une adresse email valide.';
     if (motDePasse.length < 8) trouvees.motDePasse = 'Au moins 8 caractères.';
     if (isSignup && !cgu) trouvees.cgu = 'Coche cette case pour créer ton compte.';
@@ -213,7 +235,7 @@ export default function LoginScreen() {
     try {
       // Le serveur vérifie le compte et renvoie le jeton + le profil
       const reponse = isSignup
-        ? await inscriptionApi({ nom: nom.trim(), email: email.trim(), motDePasse, role, cgu })
+        ? await inscriptionApi({ nom: nom.trim(), naissance: naissanceVersSql(naissance), email: email.trim(), motDePasse, role, cgu })
         : await connexionApi(email.trim(), motDePasse);
 
       // Connexion : le mode choisi doit correspondre au compte (sinon on propose « les deux »)
@@ -258,6 +280,7 @@ export default function LoginScreen() {
     // Formulaire vidé : la personne suivante sur ce téléphone ne voit pas le compte précédent
     setMotDePasse('');
     setNom('');
+    setNaissance('');
     setEmail('');
     setCgu(false);
     setIsSignup(false);
@@ -366,10 +389,29 @@ export default function LoginScreen() {
                   value={nom}
                   onChangeText={setNom}
                   placeholder="Nom complet"
-                  // "Suivant" : passe au champ email
+                  // "Suivant" : passe à la date de naissance
                   returnKeyType="next"
                   submitBehavior="submit"
-                  onSubmitEditing={() => emailRef.current?.focus()}
+                  onSubmitEditing={() => naissanceRef.current?.focus()}
+              />
+          )}
+
+          {/* Date de naissance : tapée au clavier (plus rapide qu'un calendrier pour une date ancienne) */}
+          {isSignup && (
+              <Champ
+                  ref={naissanceRef}
+                  styles={styles}
+                  colors={colors}
+                  icone="calendar"
+                  erreur={problemeNaissance}
+                  aide={`${ageMinimum(role)} ans minimum. Les autres utilisateurs ne la voient pas.`}
+                  value={naissance}
+                  onChangeText={changerNaissance}
+                  placeholder="Date de naissance (JJ/MM/AAAA)"
+                  accessibilityLabel="Date de naissance, jour, mois et année"
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={10}
               />
           )}
 
@@ -426,7 +468,7 @@ export default function LoginScreen() {
               </TouchableOpacity>
           )}
 
-          {/* Inscription : âge et acceptation des conditions générales (obligatoire) */}
+          {/* Inscription : acceptation des conditions générales (obligatoire) */}
           {isSignup && (
               <View style={styles.champBloc}>
                 <View style={styles.cguLigne}>
@@ -443,7 +485,7 @@ export default function LoginScreen() {
                     {cgu && <Feather name="check" size={14} color={BLANC} />}
                   </TouchableOpacity>
                   <Text style={styles.cguTexte}>
-                    {`J'ai au moins ${ageMinimum(role)} ans, j'accepte les `}
+                    {"J'accepte les "}
                     <Text style={styles.cguLien} onPress={() => ouvrirDocument('cgu')}>
                       conditions générales
                     </Text>
@@ -534,6 +576,7 @@ const creerStyles = (colors) =>
   },
   champInput: { flex: 1, paddingVertical: 16, ...TYPO.texte, color: colors.texte },
   erreur: { ...TYPO.petit, color: JOUR.rouge, marginTop: 4, marginLeft: 4 },
+  aide: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 4, marginLeft: 4 },
   bouton: { marginTop: 12 },
   // Lien « Mot de passe oublié ? », aligné à droite sous le champ
   oubliZone: { alignSelf: 'flex-end', marginTop: -4, marginBottom: 4, paddingVertical: 4 },

@@ -240,10 +240,34 @@ function envoyer_push_groupe($jetons_push, $titre, $texte, $donnees = []) {
     }
 }
 
+// Âge minimum : 16 ans pour un client, 18 ans dès qu'on travaille comme bricoleur
+// (mêmes valeurs que dans src/data/config.js)
+const AGE_CLIENT = 16;
+const AGE_BRICOLEUR = 18;
+
+// Âge en années à partir d'une date « 2001-05-14 » (null si la date n'existe pas)
+function age_depuis($naissance) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$naissance, $m)) return null;
+    if (!checkdate((int)$m[2], (int)$m[3], (int)$m[1])) return null; // ex. 31 février
+    $bruxelles = new DateTimeZone('Europe/Brussels');
+    $ecart = (new DateTime($naissance, $bruxelles))->diff(new DateTime('today', $bruxelles));
+    return $ecart->invert ? -1 : $ecart->y; // -1 = date dans le futur
+}
+
+// Arrête la requête si la personne est trop jeune pour ce rôle
+function exiger_age($naissance, $role) {
+    $age = age_depuis($naissance);
+    if ($age === null || $age < 0 || $age > 120) erreur('Date de naissance invalide');
+    if ($age < AGE_CLIENT) erreur('Il faut avoir au moins ' . AGE_CLIENT . ' ans pour utiliser Brico Loc', 403);
+    if ($role !== 'client' && $age < AGE_BRICOLEUR) {
+        erreur('Il faut avoir au moins ' . AGE_BRICOLEUR . ' ans pour être bricoleur', 403);
+    }
+}
+
 // Renvoie un utilisateur sans son mot de passe (on ne l'envoie JAMAIS à l'app)
 function utilisateur_public($id) {
     $req = bdd()->prepare(
-        'SELECT id, nom, email, telephone, photo_profil, quartier, latitude, longitude,
+        'SELECT id, nom, email, telephone, date_naissance, photo_profil, quartier, latitude, longitude,
                 role, note_moyenne, date_creation
          FROM Utilisateur WHERE id = ?'
     );

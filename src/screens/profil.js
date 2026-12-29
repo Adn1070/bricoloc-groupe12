@@ -13,6 +13,7 @@ import Etoile from '../components/etoile';
 import PanneauBas from '../components/panneau-bas';
 import Segments from '../components/segments';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
+import { AGE_BRICOLEUR } from '../data/config';
 import { ROLE_LABELS, useUtilisateur } from '../utilisateur';
 import { useMissions } from '../missions';
 import { listeSupportApi } from '../services/api';
@@ -35,8 +36,8 @@ const ONGLETS = [
 // Les 3 rôles du panneau "Mon rôle"
 const ROLES = [
     { key: 'client', icone: 'user', titre: 'Client', description: 'Je publie des missions' },
-    { key: 'bricoleur', icone: 'tool', titre: 'Bricoleur', description: 'Je réalise des missions' },
-    { key: 'les_deux', icone: 'users', titre: 'Les deux', description: 'Je fais les deux' },
+    { key: 'bricoleur', icone: 'tool', titre: 'Bricoleur', description: `Je réalise des missions (dès ${AGE_BRICOLEUR} ans)` },
+    { key: 'les_deux', icone: 'users', titre: 'Les deux', description: `Je fais les deux (dès ${AGE_BRICOLEUR} ans)` },
 ];
 
 // Filtres des avis par note

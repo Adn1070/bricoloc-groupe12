@@ -1,4 +1,4 @@
-import { COMMISSION, JOURS_LIBERATION } from './config';
+import { AGE_BRICOLEUR, AGE_CLIENT, COMMISSION, JOURS_LIBERATION } from './config';
 
 // Questions fréquentes, affichées par components/faq.js (Profil → Aide et support, et écran de connexion).
 // Les chiffres viennent de config.js : ils restent justes si on change la commission ou le délai.
@@ -65,6 +65,23 @@ export const FAQ = [
             {
                 q: 'Le travail est mal fait, que faire ?',
                 r: "Parles-en d'abord dans le chat. Si ça ne suffit pas, ouvre le suivi de la mission et touche « Signaler un problème » : l'argent reste bloqué, puis l'équipe décide.",
+            },
+        ],
+    },
+    {
+        theme: 'La sécurité',
+        questions: [
+            {
+                q: "Que faire en cas d'accident ?",
+                r: "Si quelqu'un est blessé, appelez d'abord le 112. Arrêtez le travail, prenez des photos et prévenez chacun votre assureur. Écris-nous ensuite dans Profil → Aide et support. Brico Loc ne fournit pas d'assurance : vérifie avant la mission ce que la tienne couvre.",
+            },
+            {
+                q: 'Quels travaux sont interdits ?',
+                r: "Le gaz et les chaudières, l'installation électrique (tableau, câblage, nouvelles prises), la toiture et les travaux en hauteur, les murs porteurs et l'amiante. Pour ces travaux, il faut un professionnel qualifié.",
+            },
+            {
+                q: 'Quel âge faut-il avoir ?',
+                r: `Au moins ${AGE_CLIENT} ans pour publier une mission, et au moins ${AGE_BRICOLEUR} ans pour travailler comme bricoleur.`,
             },
         ],
     },

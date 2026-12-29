@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ChoixLieu from '../components/choix-lieu';
 import Bouton from '../components/bouton';
 import EnTete from '../components/en-tete';
+import { PRIX_MAX } from '../data/config';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useUtilisateur } from '../utilisateur';
 
@@ -28,7 +29,6 @@ import { useUtilisateur } from '../utilisateur';
 const MAX_DESCRIPTION = 500;
 const MAX_TITRE = 100;
 const MAX_PHOTOS = 3;
-const PRIX_MAX = 5000; // même limite que le serveur
 
 // Choix proposés pour la durée et le matériel
 const DUREES = ['< 1h', 'Environ 2h', 'Demi-journée'];

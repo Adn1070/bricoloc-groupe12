@@ -19,6 +19,7 @@ import EnTete from '../components/en-tete';
 import MiniCarteMission from '../components/mini-carte-mission';
 import { FONTS, JOUR, TYPO, useTheme } from '../theme';
 import { useMissions } from '../missions';
+import { PRIX_MAX } from '../data/config';
 import { formaterDispo } from '../utils/dates';
 import Introuvable from '../components/introuvable';
 
@@ -38,13 +39,14 @@ export default function MaCandidatureScreen({ missionId, nav }) {
     // Date et heure précises choisies dans le calendrier
     const [dateDispo, setDateDispo] = useState(null);
     const [tarif, setTarif] = useState(existante?.tarif ? String(existante.tarif) : '');
+    const montant = Number(tarif.replace(',', '.'));
+    const tarifTropEleve = montant > PRIX_MAX;
     const lectureSeule = Boolean(existante);
     if (!mission) return <Introuvable onBack={nav.retour} />;
 
     // Envoi : candidature enregistrée en base, puis écran de confirmation.
     // Quand le client accepte, le bricoleur reçoit une notification et le vrai chat s'ouvre entre eux.
     const envoyer = () => {
-        const montant = Number(tarif.replace(',', '.'));
         const ok = candidater(
             mission.id,
             {
@@ -123,7 +125,7 @@ export default function MaCandidatureScreen({ missionId, nav }) {
 
                     {/* Tarif proposé (facultatif) */}
                     <Text style={styles.label}>Mon tarif (facultatif)</Text>
-                    <View style={[styles.input, styles.champLigne]}>
+                    <View style={[styles.input, styles.champLigne, tarifTropEleve && styles.inputErreur]}>
                         <Text style={styles.prefixe}>€</Text>
                         <TextInput
                             style={styles.champInterne}
@@ -137,14 +139,18 @@ export default function MaCandidatureScreen({ missionId, nav }) {
                             editable={!lectureSeule}
                         />
                     </View>
-                    <Text style={styles.aide}>Le prix final est fixé par le client.</Text>
+                    {tarifTropEleve ? (
+                        <Text style={styles.erreur}>Le tarif ne peut pas dépasser {PRIX_MAX.toLocaleString('fr-BE')} €.</Text>
+                    ) : (
+                        <Text style={styles.aide}>Si le client t’accepte, ce tarif devient le prix de la mission.</Text>
+                    )}
 
                     {!lectureSeule && (
                         <Bouton
                             titre="Envoyer ma candidature"
                             icone="send"
                             onPress={envoyer}
-                            desactive={!dateDispo}
+                            desactive={!dateDispo || tarifTropEleve}
                             style={styles.bouton}
                         />
                     )}
@@ -188,5 +194,7 @@ const creerStyles = (colors) =>
     champInterne: { flex: 1, paddingVertical: 14, ...TYPO.texte, color: colors.texte },
     prefixe: { ...TYPO.texte, fontFamily: FONTS.semi, color: colors.texteSecondaire },
     aide: { ...TYPO.petit, color: colors.texteDiscret, marginTop: 6 },
+    inputErreur: { borderColor: JOUR.rouge },
+    erreur: { ...TYPO.petit, color: JOUR.rouge, marginTop: 6 },
     bouton: { marginTop: 24 },
 });

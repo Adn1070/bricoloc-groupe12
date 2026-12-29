@@ -1,4 +1,4 @@
-import { COMMISSION, JOURS_LIBERATION } from './config';
+import { AGE_BRICOLEUR, AGE_CLIENT, COMMISSION, JOURS_LIBERATION } from './config';
 
 // Textes légaux de l'app, affichés par components/conditions.js.
 // Si un texte change : changer aussi sa version.
@@ -8,7 +8,7 @@ export const DOCUMENTS = {
     // --- Conditions générales d'utilisation ---
     cgu: {
         titre: 'Conditions générales',
-        version: '1.3 — décembre 2026',
+        version: '1.4 — décembre 2026',
         sections: [
             {
                 titre: '1. Le service',
@@ -16,7 +16,7 @@ export const DOCUMENTS = {
             },
             {
                 titre: '2. Ton compte',
-                texte: "Tu dois avoir au moins 16 ans et donner des informations exactes. Ton mot de passe est personnel, ne le partage pas. Pour publier, candidater ou écrire dans le chat, tu dois envoyer une photo de ta carte d'identité. Tu peux supprimer ton compte à tout moment dans Profil → Mon compte, sauf si une mission est en cours.",
+                texte: `Tu dois avoir au moins ${AGE_CLIENT} ans pour publier des missions comme client, et au moins ${AGE_BRICOLEUR} ans pour travailler comme bricoleur. Donne des informations exactes. Ton mot de passe est personnel, ne le partage pas. Pour publier, candidater ou écrire dans le chat, tu dois envoyer une photo de ta carte d'identité. Tu peux supprimer ton compte à tout moment dans Profil → Mon compte, sauf si une mission est en cours.`,
             },
             {
                 titre: '3. Prix et commission',
@@ -37,6 +37,14 @@ export const DOCUMENTS = {
             {
                 titre: '7. Bon comportement',
                 texte: 'Sois respectueux dans le chat et dans les avis. Les avis doivent être honnêtes et porter sur une mission réellement faite. Les contenus insultants, frauduleux ou illégaux peuvent entraîner la suppression du compte.',
+            },
+            {
+                titre: '8. Travaux interdits',
+                texte: "Brico Loc sert aux petits travaux. Certains sont trop dangereux et sont interdits, même si les deux personnes sont d'accord :\n• le gaz et les chaudières\n• l'installation électrique : tableau, câblage, nouvelles prises (changer une lampe reste permis, courant coupé)\n• la toiture et les travaux en hauteur\n• les murs porteurs et l'amiante\n\nPour ces travaux, fais appel à un professionnel qualifié. L'équipe peut supprimer une mission interdite.",
+            },
+            {
+                titre: '9. Sécurité et accidents',
+                texte: "Le client signale les dangers qu'il connaît chez lui. Le bricoleur utilise du matériel en bon état et arrête le travail s'il n'est pas sûr. En cas d'accident grave, appelez d'abord le 112.\n\nBrico Loc ne fournit pas d'assurance. Avant de commencer, chacun vérifie avec son assureur ce qui est couvert : une assurance familiale ne couvre pas toujours un travail payé.",
             },
         ],
     },

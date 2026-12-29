@@ -12,13 +12,14 @@ import {
   TouchableWithoutFeedback,
   Alert,
 } from 'react-native';
-import { Feather, FontAwesome } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MainApp from '../components/main-app';
 import Logo from '../components/logo';
 import Bouton from '../components/bouton';
 import { BLANC, FONTS, JOUR, TYPO, useTheme } from '../theme';
+import { ageMinimum } from '../data/config';
 import { UtilisateurProvider, ZONE_PAR_DEFAUT } from '../utilisateur';
 import { MissionsProvider } from '../missions';
 import FenetreConditions from '../components/conditions';
@@ -41,13 +42,6 @@ const ROLES = [
   { key: 'client', label: 'Client', icon: 'user' },
   { key: 'bricoleur', label: 'Bricoleur', icon: 'tool' },
   { key: 'les_deux', label: 'Les deux', icon: 'users' },
-];
-
-// Connexions externes (pas encore branchées)
-const SERVICES = [
-  { key: 'apple', couleur: null },
-  { key: 'google', couleur: '#DB4437' },
-  { key: 'facebook', couleur: '#1877F2' },
 ];
 
 // Champ de saisie avec icône à gauche, élément optionnel à droite et message d'erreur dessous
@@ -135,8 +129,11 @@ export default function LoginScreen() {
   // Changement de rôle : vibration de sélection
   const choisirRole = (cle) => {
     Haptics.selectionAsync();
-    if (isSignup) setRole(cle);
-    else setModeConnexion(cle);
+    if (isSignup) {
+      // L'âge demandé change avec le rôle : la case est à cocher de nouveau
+      if (ageMinimum(cle) !== ageMinimum(role)) setCgu(false);
+      setRole(cle);
+    } else setModeConnexion(cle);
   };
 
   // Question Oui / Non qui attend la réponse (fenêtre du téléphone ou du navigateur)
@@ -157,7 +154,7 @@ export default function LoginScreen() {
     const voulu = modeConnexion === 'client' ? 'client' : 'bricoleur';
     const accepter = await demander(
       `Ton compte est un compte ${libelle}`,
-      `Veux-tu aussi l'utiliser comme ${voulu} ? Ton compte deviendra « Client et bricoleur » (tu pourras changer de mode depuis ton profil).`,
+      `Veux-tu aussi l'utiliser comme ${voulu} ? Ton compte deviendra « Client et bricoleur » (tu pourras changer de mode depuis ton profil).${voulu === 'bricoleur' ? ` Il faut avoir au moins ${ageMinimum('bricoleur')} ans.` : ''}`,
       'Oui',
       `Non, rester ${libelle}`
     );
@@ -176,7 +173,7 @@ export default function LoginScreen() {
     if (isSignup && !nom.trim()) trouvees.nom = 'Le nom est obligatoire.';
     if (!email.trim() || !email.includes('@')) trouvees.email = 'Entre une adresse email valide.';
     if (motDePasse.length < 8) trouvees.motDePasse = 'Au moins 8 caractères.';
-    if (isSignup && !cgu) trouvees.cgu = 'Accepte les conditions générales pour créer ton compte.';
+    if (isSignup && !cgu) trouvees.cgu = 'Coche cette case pour créer ton compte.';
     return trouvees;
   };
 
@@ -248,11 +245,6 @@ export default function LoginScreen() {
     else return false;
     return true;
   });
-
-  // Connexion Apple / Google / Facebook : pas encore disponible
-  const connexionExterne = () => {
-    Alert.alert('Bientôt disponible', 'La connexion avec ce service arrivera avec la version finale.');
-  };
 
   // Déconnexion : retour à l'écran de connexion, formulaire vidé
   // compteSupprime : le compte n'existe plus, rien à prévenir côté serveur
@@ -434,7 +426,7 @@ export default function LoginScreen() {
               </TouchableOpacity>
           )}
 
-          {/* Inscription : acceptation des conditions générales (obligatoire) */}
+          {/* Inscription : âge et acceptation des conditions générales (obligatoire) */}
           {isSignup && (
               <View style={styles.champBloc}>
                 <View style={styles.cguLigne}>
@@ -451,7 +443,7 @@ export default function LoginScreen() {
                     {cgu && <Feather name="check" size={14} color={BLANC} />}
                   </TouchableOpacity>
                   <Text style={styles.cguTexte}>
-                    {"J'accepte les "}
+                    {`J'ai au moins ${ageMinimum(role)} ans, j'accepte les `}
                     <Text style={styles.cguLien} onPress={() => ouvrirDocument('cgu')}>
                       conditions générales
                     </Text>
@@ -486,22 +478,6 @@ export default function LoginScreen() {
           <TouchableOpacity onPress={basculerMode} style={styles.lienZone}>
             <Text style={styles.lien}>{isSignup ? "J'ai déjà un compte" : 'Créer un compte'}</Text>
           </TouchableOpacity>
-
-          {/* Séparateur "Ou continuer avec" */}
-          <View style={styles.separateur}>
-            <View style={styles.ligne} />
-            <Text style={styles.separateurTexte}>Ou continuer avec</Text>
-            <View style={styles.ligne} />
-          </View>
-
-          {/* Connexions externes : Apple, Google, Facebook */}
-          <View style={styles.services}>
-            {SERVICES.map((s) => (
-                <TouchableOpacity key={s.key} style={styles.service} onPress={connexionExterne} activeOpacity={0.85}>
-                  <FontAwesome name={s.key} size={22} color={s.couleur ?? colors.texte} />
-                </TouchableOpacity>
-            ))}
-          </View>
 
           {/* Aide et textes légaux : lisibles même sans compte */}
           <View style={styles.legal}>
@@ -596,21 +572,5 @@ const creerStyles = (colors) =>
     fontFamily: FONTS.semi,
     color: JOUR.terracotta,
     textDecorationLine: 'underline',
-  },
-  // Séparateur : deux lignes fines autour du texte
-  separateur: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24, marginBottom: 16 },
-  ligne: { flex: 1, height: 1, backgroundColor: colors.bordure },
-  separateurTexte: { ...TYPO.petit, color: colors.texteDiscret },
-  // Boutons carrés des connexions externes
-  services: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
-  service: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.bordure,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

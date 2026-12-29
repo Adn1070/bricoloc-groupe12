@@ -99,6 +99,7 @@ if ($action === 'candidater') {
     }
     if (!in_array($dispo, ['aujourdhui', 'demain', 'cette_semaine'], true)) erreur('Choisis une disponibilité');
     if ($tarif !== null && $tarif <= 0) erreur('Le tarif doit être supérieur à 0');
+    if ($tarif !== null && $tarif > 5000) erreur('Le tarif ne peut pas dépasser 5 000 €'); // même limite que le prix d'une mission
 
     try {
         $req = bdd()->prepare(

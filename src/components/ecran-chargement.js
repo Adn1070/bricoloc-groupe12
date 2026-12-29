@@ -59,8 +59,13 @@ export default function EcranChargement({ termine = false, onFini }) {
 }
 
 const styles = StyleSheet.create({
+    // Par-dessus toute la page (absoluteFillObject n'existe plus dans React Native 0.88)
     ecran: {
-        ...StyleSheet.absoluteFillObject,
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,

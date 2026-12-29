@@ -7,7 +7,7 @@ Ce dossier contient ce qui sera déposé sur Moodle. **Aucun retard n'est accept
 | Fichier | État |
 |---|---|
 | Document technique PDF : [Bricoloc_Document_Technique_Final_Groupe12.pdf](Bricoloc_Document_Technique_Final_Groupe12.pdf) | ✅ Complet, comptes de test compris (page 29). À relire par chacun. |
-| Application Android `.apk` | ✅ Version 1.2.0 testée dans un émulateur Android 13 : [télécharger l'APK](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.0/Brico-Loc-v1.2.0.apk). Les APK précédents (1.0.0 et 1.1.0) sont dépassés. |
+| Application Android `.apk` | ✅ Version 1.2.0 testée dans un émulateur Android 13 : [télécharger l'APK](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.0/Brico-Loc-v1.2.0.apk). Remplacé le 29/12 (petit défaut au lancement corrigé) : si tu l'as téléchargé avant, reprends-le. Les APK précédents (1.0.0 et 1.1.0) sont dépassés. |
 
 Le zip du code est barré dans la consigne : il n'est plus demandé.
 

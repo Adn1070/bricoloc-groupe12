@@ -287,6 +287,10 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - L'APK est en pièce jointe d'une **Release GitHub** (trop lourd pour Git).
     - ⚠️ Ne pas supprimer les deux comptes de test de la remise : c'est définitif.
     - **Touche retour d'Android** (`hooks/use-retour-android.js`) : écran précédent, puis accueil, puis on quitte l'app. Avant, elle quittait l'app depuis n'importe quel écran (vu dans l'APK).
+36. **Vidéo de démonstration et APK corrigé** (29/12) :
+    - **Deux vidéos** (sans son, explications à l'écran) dans `Examen/` et dans la Release GitHub, pas dans Git : `Bricoloc_Video_Demo_oral.mp4` (1 min 45, pour les 1 min 50 de démo du script) et `Bricoloc_Video_Demo_complete.mp4` (3 min 49 : but de l'app, inscription, paiement réservé, litige). Filmées dans le simulateur iPhone sur une copie locale du serveur, comptes fictifs.
+    - **Écran de chargement** : `StyleSheet.absoluteFillObject` n'existe plus dans React Native 0.88, un deuxième logo apparaissait sous la page de connexion au lancement (le site n'était pas touché). Remplacé par `position: 'absolute'` + `top/right/bottom/left: 0`. APK recompilé : toujours 1.2.0, **versionCode 4**.
+    - **Oral devant le jury : 15 janvier 2027** (dernier examen d'Adnane).
 
 ### Commits Git
 ```

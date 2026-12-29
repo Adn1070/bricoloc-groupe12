@@ -7,7 +7,7 @@ Ce dossier contient ce qui sera déposé sur Moodle. **Aucun retard n'est accept
 | Fichier | État |
 |---|---|
 | Document technique PDF : [Bricoloc_Document_Technique_Final_Groupe12.pdf](Bricoloc_Document_Technique_Final_Groupe12.pdf) | ✅ Complet, comptes de test compris (page 30). Mis à jour le 29/12 : 32 pages. À relire par chacun. |
-| Application Android `.apk` | ✅ Version 1.2.1 testée dans un émulateur Android 13 : [télécharger l'APK](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.1/Brico-Loc-v1.2.1.apk). Les APK précédents (1.0.0, 1.1.0 et 1.2.0) sont dépassés. |
+| Application Android `.apk` | ✅ Version 1.2.2 testée dans un émulateur Android 13 : [télécharger l'APK](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.2/Brico-Loc-v1.2.2.apk). Les APK précédents (1.0.0 à 1.2.1) sont dépassés. |
 
 Le zip du code est barré dans la consigne : il n'est plus demandé.
 
@@ -42,6 +42,8 @@ L'APK n'est pas dans ce dossier : il pèse environ 125 Mo et Git refuse les fich
 - [x] Ajouter la suppression du compte, le support et les questions fréquentes (version 1.2.0) : app, serveur, PDF et Google Doc
 - [x] Mettre ces nouveautés en ligne : `support_compte.sql`, 5 fichiers PHP et site, fait et vérifié le 28/12
 - [x] Corriger les 5 points relevés à la relecture du 29/12 (version 1.2.1) : tarif d'une candidature limité à 5 000 €, boutons Apple / Google / Facebook retirés, captures de l'aide, du support et de la suppression du compte (page 23), âge minimum (16 ans client, 18 ans bricoleur), accidents et travaux interdits
+- [x] Demander la date de naissance à l'inscription (version 1.2.2) : le serveur calcule l'âge (16 ans client, 18 ans bricoleur). App, site, APK, vidéos, PDF et Google Doc à jour
+- [ ] Mettre la date de naissance en ligne côté serveur : `date_naissance.sql` dans phpMyAdmin **d'abord**, puis `commun.php`, `inscription.php`, `profil.php`, `compte.php` et `identites.php` par FTP
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire
 
 ## À vérifier par le groupe

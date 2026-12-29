@@ -298,6 +298,13 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - **Accidents et travaux interdits** (gaz, électricité, toiture) : conditions v1.4 (sections 8 et 9), FAQ (thème « La sécurité », 15 questions). L'app ne bloque pas ces missions automatiquement.
     - **Document technique : 32 pages**. Nouvelle page 23 (captures aide, support, suppression du compte) : à partir du chapitre 6, tout est décalé d'une page (stores p. 28, données p. 29, comptes de test p. 30). PDF et Google Doc à jour.
     - Vidéos de démonstration : scène d'inscription refilmée sans les boutons.
+38. **Date de naissance à l'inscription — version 1.2.2 / versionCode 6** (29/12) :
+    - Champ JJ/MM/AAAA dans `app/index.js` (barres automatiques, `utils/dates.js`), comme TaskRabbit et Airbnb. Tapée plutôt que choisie dans un calendrier : on la connaît par cœur.
+    - Serveur : `date_naissance.sql` (`Utilisateur.date_naissance`, à exécuter AVANT d'envoyer les PHP), `exiger_age()` dans `commun.php` (16 ans client, 18 ans bricoleur), appelée par `inscription.php` et par le changement de rôle de `profil.php`. Obligatoire pour un nouveau compte ; vide pour les anciens comptes, qui marchent comme avant.
+    - Renvoyée seulement à son propriétaire (Mon compte, non modifiable) et visible par l'équipe dans `identites.php`. Effacée par `compte.php`.
+    - Les APK 1.2.1 et plus anciens ne peuvent plus créer de compte une fois le serveur à jour (la connexion marche toujours).
+    - Android : clavier qui cachait les champs (`KeyboardAvoidingView` dans `_layout.js`) et jour carré du calendrier corrigés.
+    - Conditions v1.5, confidentialité v1.5. Scène d'inscription des deux vidéos refilmée.
 
 ### Commits Git
 ```

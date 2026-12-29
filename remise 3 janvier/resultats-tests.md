@@ -144,7 +144,39 @@ Le parcours connecté n'a pas été rejoué sur ce fichier : il l'avait été su
 | Aide : thème « La sécurité » ; touche retour vers le profil | ✅ |
 | Adresse du vrai serveur, aucun mot de passe dans le fichier | ✅ |
 
-**C'est l'APK à déposer sur Moodle.** Petits défauts d'affichage vus sur Android, sans gêner l'envoi : le clavier couvre le champ « Mon tarif » pendant qu'on tape (faire défiler ferme le clavier) et le jour choisi dans le calendrier est un carré au lieu d'un rond.
+Petits défauts d'affichage vus sur Android, sans gêner l'envoi : le clavier couvre le champ « Mon tarif » pendant qu'on tape (faire défiler ferme le clavier) et le jour choisi dans le calendrier est un carré au lieu d'un rond. **Les deux sont corrigés dans la version 1.2.2.**
+
+## 3 sexies. Version 1.2.2 : date de naissance à l'inscription (29/12)
+
+Serveur, sur la copie locale : 192 contrôles réussis, 0 échec (23 nouveaux sur l'âge, plus les 169 précédents).
+
+| Essai | Résultat |
+|---|---|
+| Date impossible (31 février), dans le futur ou en 1850 | ✅ refusée |
+| Client de 16 ans pile / 16 ans demain | ✅ accepté / refusé |
+| Bricoleur ou « les deux » de 18 ans pile / 18 ans demain | ✅ accepté / refusé |
+| Client de 17 ans qui veut devenir bricoleur | ✅ refusé |
+| Ancien compte sans date de naissance | ✅ marche comme avant |
+| Date visible par les autres utilisateurs | ✅ jamais |
+| Compte supprimé | ✅ date effacée |
+
+APK 1.2.2 / versionCode 6 (build 95b59b5f), dans l'émulateur Android 13 :
+
+| Essai | Résultat |
+|---|---|
+| Bricoleur né en 2010 | ✅ refusé, message sous le champ |
+| Date corrigée, puis création du compte | ✅ date enregistrée dans la base |
+| Adresse du vrai serveur, aucun mot de passe dans le fichier | ✅ |
+
+Même code, dans une version d'essai de l'APK :
+
+| Essai | Résultat |
+|---|---|
+| Champs visibles au-dessus du clavier (mot de passe, « Mon tarif », chat) | ✅ |
+| Jour choisi dans le calendrier : rond | ✅ |
+| Mon compte affiche la date, sans pouvoir la changer | ✅ |
+
+**C'est l'APK à déposer sur Moodle.** Limite : la date est donnée par la personne. L'équipe peut la comparer avec la carte d'identité.
 
 ## 4. Ce qui n'a pas été testé
 

@@ -7,10 +7,10 @@ Projet du cours B3043EC Mobile Technology, EPHEC, décembre 2026.
 
 ## Essayer l'app
 
-- **Android** : [télécharger l'APK 1.2.0](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.0/Brico-Loc-v1.2.0.apk) (Android 7 ou plus récent)
+- **Android** : [télécharger l'APK 1.2.1](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.1/Brico-Loc-v1.2.1.apk) (Android 7 ou plus récent)
 - **Navigateur** : https://bricoloc.expo.app
-- **Vidéo de démonstration** : [version courte, 1 min 45](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.0/Bricoloc_Video_Demo_oral.mp4) ou [version complète, 3 min 49](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.0/Bricoloc_Video_Demo_complete.mp4)
-- **Comptes de test** : page 29 du [document technique](remise%203%20janvier/Bricoloc_Document_Technique_Final_Groupe12.pdf)
+- **Vidéo de démonstration** : [version courte, 1 min 45](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.1/Bricoloc_Video_Demo_oral.mp4) ou [version complète, 3 min 49](https://github.com/Adn1070/bricoloc-groupe12/releases/download/v1.2.1/Bricoloc_Video_Demo_complete.mp4)
+- **Comptes de test** : page 30 du [document technique](remise%203%20janvier/Bricoloc_Document_Technique_Final_Groupe12.pdf)
 
 ## Où trouver quoi
 

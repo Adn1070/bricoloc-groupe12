@@ -5,7 +5,7 @@
 
 ## 1. Test en ligne avec les deux comptes de test (27/12/2026)
 
-Joué sur le vrai serveur (mobile12.mob23.ephec.be), dans la version web, avec le compte client et le compte bricoleur de la page 27 du PDF.
+Joué sur le vrai serveur (mobile12.mob23.ephec.be), dans la version web, avec le compte client et le compte bricoleur du document technique (page 30 du PDF).
 
 | Étape | Résultat |
 |---|---|
@@ -116,7 +116,35 @@ Seulement les nouveautés, sur la copie locale du serveur.
 | Questions fréquentes, inscription, touche retour | ✅ pas de plantage |
 | Adresse du vrai serveur, aucun mot de passe dans le fichier | ✅ |
 
-Le parcours connecté n'a pas été rejoué sur ce fichier : il l'avait été sur les précédents et ce code n'a pas changé. **C'est l'APK à déposer sur Moodle.**
+Le parcours connecté n'a pas été rejoué sur ce fichier : il l'avait été sur les précédents et ce code n'a pas changé. Remplacé par la version 1.2.1 (section 3 quinquies).
+
+## 3 quinquies. Version 1.2.1 : corrections de la relecture (29/12)
+
+| Vérification (copie locale du serveur) | Résultat |
+|---|---|
+| Bug reproduit avant correction : tarif de 99 999 € → erreur du serveur | ✅ reproduit |
+| Après correction : 99 999 € et 5 000,01 € refusés avec un message clair | ✅ |
+| 5 000 € et 45,50 € acceptés ; 0 € et -3 € refusés | ✅ |
+| Les 110 tests du serveur rejoués | ✅ 110 / 110 |
+| App web : bouton bloqué au-dessus de 5 000 €, connexion sans boutons Apple / Google / Facebook | ✅ |
+| App web : case d'âge 16 ou 18 ans selon le rôle, décochée si l'âge demandé change | ✅ |
+| App web : questions sur la sécurité, support avec réponse, suppression du compte, conditions v1.4 | ✅ |
+
+**En ligne** : `candidatures.php` envoyé (14 391 octets, comme sur le Mac), l'API répond, une candidature sans connexion est refusée (401). Le site publié contient les nouveaux textes et plus les boutons. Le tarif trop élevé n'a pas été rejoué en ligne : il faut être connecté avec un compte bricoleur.
+
+**APK final du 29/12 (build 6bce8f8c, 1.2.1 / versionCode 5)**, dans l'émulateur Android 13 relié à la copie locale du serveur :
+
+| Vérification | Résultat |
+|---|---|
+| Installation par-dessus l'ancien APK (même signature), ouverture | ✅ pas de plantage |
+| Écran de connexion sans les boutons externes | ✅ |
+| Inscription d'un bricoleur : 18 ans demandés, refusée tant que la case n'est pas cochée | ✅ |
+| Candidature à 99 999 € : message rouge, bouton grisé, rien n'est envoyé | ✅ |
+| Candidature à 40 € | ✅ enregistrée |
+| Aide : thème « La sécurité » ; touche retour vers le profil | ✅ |
+| Adresse du vrai serveur, aucun mot de passe dans le fichier | ✅ |
+
+**C'est l'APK à déposer sur Moodle.** Petits défauts d'affichage vus sur Android, sans gêner l'envoi : le clavier couvre le champ « Mon tarif » pendant qu'on tape (faire défiler ferme le clavier) et le jour choisi dans le calendrier est un carré au lieu d'un rond.
 
 ## 4. Ce qui n'a pas été testé
 

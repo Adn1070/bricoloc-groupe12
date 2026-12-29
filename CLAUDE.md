@@ -115,7 +115,7 @@
 | Chemin | Rôle |
 |---|---|
 | `app/_layout.js` | Polices, thème, barre d'état, `installerJournal()`, `<GardeErreur>` autour de l'app |
-| `app/index.js` | **Connexion / inscription reliées à l'API** (rôle, champs, œil, Apple/Google/Facebook = « Bientôt disponible »). Relit la session au démarrage. Une fois connecté, rend `UtilisateurProvider > MissionsProvider > MainApp` |
+| `app/index.js` | **Connexion / inscription reliées à l'API** (rôle, champs, œil, case d'âge et de conditions). Relit la session au démarrage. Une fois connecté, rend `UtilisateurProvider > MissionsProvider > MainApp` |
 | `screens/accueil-bricoleur.js` | (ex-`app/home.js`, sorti du dossier des routes le 16/12) Accueil bricoleur : « Bonjour {prénom} », recherche, filtres (Tous / Mon quartier / < 5 km / Prix), panneau rayon + tri, cartes mission, **tirer pour actualiser** (recharge l'API) |
 | `components/main-app.js` | Navigation : onglet actif + **pile d'écrans** (`ouvrir(nom, params, {remplacer})`, `retour()`), conversations du chat, informe le journal de l'écran affiché |
 | `components/` | `bouton`, `badge`, `bottom-nav`, `bouton-ajouter`, `avatar`, `logo`, `choix-lieu` (carte pour choisir l'adresse), `mini-carte-mission`, `panneau-bas`, `en-tete`, `segments`, `etoile`, `coeur`, `ecran-resultat`, `garde-erreur` (écran « Oups » si plantage) |
@@ -277,7 +277,7 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - Photo du chat refusée avec PHP 8.5 (avertissement `imagedestroy()` avant le JSON) → appel retiré de `messages.php`, `photos.php`, `profil.php` (à renvoyer par FTP par sécurité).
     - Formulaire de connexion pas vidé à la déconnexion → vidé.
     - Résultats détaillés pour le groupe : `remise 3 janvier/resultats-tests.md` (PAS dans le PDF du prof, demandé par Adnane).
-34. **Mise en page du document technique** (28/12) : PDF de remise et Google Doc du groupe ont la même structure (31 p.) : page de garde, table des matières cliquable, un chapitre par page, sous-parties numérotées (3.1, 4.1…). Ce sont deux versions séparées : toute correction se fait dans les deux (`Examen/source/6-portfolio.html` + le Google Doc).
+34. **Mise en page du document technique** (28/12) : PDF de remise et Google Doc du groupe ont la même structure (32 p. depuis le 29/12) : page de garde, table des matières cliquable, un chapitre par page, sous-parties numérotées (3.1, 4.1…). Ce sont deux versions séparées : toute correction se fait dans les deux (`Examen/source/6-portfolio.html` + le Google Doc).
 35. **Suppression du compte, support et FAQ — version 1.2.0** (28/12) :
     - **Supprimer son compte** : Profil → Mon compte (tout en bas) → `screens/supprimer-compte.js` (mot de passe + confirmation). Serveur : `compte.php`. Refusé (409) s'il y a une mission `acceptee` / `en_cours` / `realisee`. Le compte est **anonymisé**, pas effacé (le `ON DELETE CASCADE` détruirait l'historique de l'autre personne) : nom « Compte supprimé », e-mail libéré, photos et carte d'identité effacées du serveur, missions ouvertes annulées, messages supprimés. `compte_supprime()` (commun.php) refuse un ancien jeton (401).
     - **Support** : `support.php` (app : envoyer / liste / vu, 5 demandes par jour) et `support_equipe.php?cle=CLE_RAPPORT` (l'équipe répond, une réponse par demande). La réponse s'affiche dans l'app (les e-mails du serveur n'arrivent pas). `screens/support.js`.
@@ -291,6 +291,13 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - **Deux vidéos** (sans son, explications à l'écran) dans `Examen/` et dans la Release GitHub, pas dans Git : `Bricoloc_Video_Demo_oral.mp4` (1 min 45, pour les 1 min 50 de démo du script) et `Bricoloc_Video_Demo_complete.mp4` (3 min 49 : but de l'app, inscription, paiement réservé, litige). Filmées dans le simulateur iPhone sur une copie locale du serveur, comptes fictifs.
     - **Écran de chargement** : `StyleSheet.absoluteFillObject` n'existe plus dans React Native 0.88, un deuxième logo apparaissait sous la page de connexion au lancement (le site n'était pas touché). Remplacé par `position: 'absolute'` + `top/right/bottom/left: 0`. APK recompilé : toujours 1.2.0, **versionCode 4**.
     - **Oral devant le jury : 15 janvier 2027** (dernier examen d'Adnane).
+37. **Corrections de la relecture — version 1.2.1 / versionCode 5** (29/12) :
+    - **Tarif d'une candidature limité à 5 000 €** (99 999 € donnait une erreur 500) : `candidatures.php` (renvoyé par FTP le 29/12) et `ma-candidature.js`. Constantes partagées dans `data/config.js` : `PRIX_MAX`, `AGE_CLIENT` (16), `AGE_BRICOLEUR` (18), `ageMinimum(role)`.
+    - **Boutons Apple / Google / Facebook retirés** de `app/index.js`.
+    - **Âge minimum** : 16 ans client, 18 ans bricoleur. Case à l'inscription, qui se décoche si l'âge demandé change. L'âge est déclaré, pas vérifié.
+    - **Accidents et travaux interdits** (gaz, électricité, toiture) : conditions v1.4 (sections 8 et 9), FAQ (thème « La sécurité », 15 questions). L'app ne bloque pas ces missions automatiquement.
+    - **Document technique : 32 pages**. Nouvelle page 23 (captures aide, support, suppression du compte) : à partir du chapitre 6, tout est décalé d'une page (stores p. 28, données p. 29, comptes de test p. 30). PDF et Google Doc à jour.
+    - Vidéos de démonstration : scène d'inscription refilmée sans les boutons.
 
 ### Commits Git
 ```

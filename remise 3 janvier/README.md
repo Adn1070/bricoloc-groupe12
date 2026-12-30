@@ -43,7 +43,7 @@ L'APK n'est pas dans ce dossier : il pèse environ 125 Mo et Git refuse les fich
 - [x] Mettre ces nouveautés en ligne : `support_compte.sql`, 5 fichiers PHP et site, fait et vérifié le 28/12
 - [x] Corriger les 5 points relevés à la relecture du 29/12 (version 1.2.1) : tarif d'une candidature limité à 5 000 €, boutons Apple / Google / Facebook retirés, captures de l'aide, du support et de la suppression du compte (page 23), âge minimum (16 ans client, 18 ans bricoleur), accidents et travaux interdits
 - [x] Demander la date de naissance à l'inscription (version 1.2.2) : le serveur calcule l'âge (16 ans client, 18 ans bricoleur). App, site, APK, vidéos, PDF et Google Doc à jour
-- [ ] Mettre la date de naissance en ligne côté serveur : `date_naissance.sql` dans phpMyAdmin **d'abord**, puis `commun.php`, `inscription.php`, `profil.php`, `compte.php` et `identites.php` par FTP
+- [x] Mettre la date de naissance en ligne côté serveur : colonne ajoutée dans la base et 5 fichiers PHP envoyés (fait et vérifié en ligne le 30/12)
 - [ ] Déposer l'APK et le PDF sur Moodle, avec la clé d'administration en commentaire
 
 ## À vérifier par le groupe

@@ -304,6 +304,8 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - Renvoyée seulement à son propriétaire (Mon compte, non modifiable) et visible par l'équipe dans `identites.php`. Effacée par `compte.php`.
     - Les APK 1.2.1 et plus anciens ne peuvent plus créer de compte une fois le serveur à jour (la connexion marche toujours).
     - Android : clavier qui cachait les champs (`KeyboardAvoidingView` dans `_layout.js`) et jour carré du calendrier corrigés.
+    - Mis en ligne le 30/12 (SQL la veille, 5 fichiers PHP, site). Les refus d'âge et de date absente ont été vérifiés sur le vrai serveur.
+    - ⚠️ **FTP sur un mauvais Wi-Fi** : un envoi bloqué laisse un fichier de **0 octet** sur le serveur, donc une API en panne (arrivé le 29/12 avec `commun.php`). Changer de réseau (partage de connexion) et renvoyer. Après une reconnexion, FileZilla revient à la racine `/` : rouvrir `/api` avant d'envoyer.
     - Conditions v1.5, confidentialité v1.5. Scène d'inscription des deux vidéos refilmée.
 
 ### Commits Git

@@ -308,6 +308,8 @@ Tables : `Utilisateur`, `Mission`, `Photo_Mission`, `Candidature`, `Paiement`, `
     - ⚠️ **FTP sur un mauvais Wi-Fi** : un envoi bloqué laisse un fichier de **0 octet** sur le serveur, donc une API en panne (arrivé le 29/12 avec `commun.php`). Changer de réseau (partage de connexion) et renvoyer. Après une reconnexion, FileZilla revient à la racine `/` : rouvrir `/api` avant d'envoyer.
     - Conditions v1.5, confidentialité v1.5. Scène d'inscription des deux vidéos refilmée.
 
+39. **Schéma du parcours dans le document technique** (01/01/2027) : page 6, « le chemin d'une mission » en 8 étapes (client / bricoleur / équipe), à la place des deux listes. SVG dans `6-portfolio.html` ; même image `source/images/portfolio/parcours-mission.png` dans le Google Doc. Toujours 32 pages.
+
 ### Commits Git
 ```
 1c7d8b4 Envoi des photos de mission et journal des bugs
